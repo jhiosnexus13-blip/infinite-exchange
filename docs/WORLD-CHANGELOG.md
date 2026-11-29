@@ -1,11 +1,21 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-N--sunny-froyo-1f7d52.netlify.app/world?v=131
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=132
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never labelled (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v131 — visitors in every gfx layer, instanced fronts, park alley, unlabelled Sturdee-curve terrace, Barnard mural, indoor fix (this pass)
+## v132 — road-clear fronts, enterable Sturdee row, Cunningham on the N–S avenue, west-wall tags (this pass)
+Joseph walked preview PR #21 (v131) and reported: instanced fronts spawning in the road (Archive / Beatty / Sturdee / Cunningham / Madden and others); roof-sized black rectangles on upper facades; gaps in the Sturdee-curve terrace and houses not enterable; Cunningham flats sitting across roads and other buildings; OOPS! / A / J on the north wall of the community centre instead of the west; visitors and the camera clipping into walls.
+
+- **Front kit:** the large two-tone facade slabs (including the upper instanced layer whose unset instance colours rendered black, and whose 7.2 m boxes read as buildings in the carriageway) are dropped. The kit now only attaches lintels, dog-tooth, and (when the strip is clear) low walls, lawns and bins to existing v128 door footprints. Every placement is tested against the OSM road network with a clearance buffer past the carriageway half-width; anything on a road is skipped. Reserved plots (GYnet palm terrace, one reserved Newtown house, the custom Sturdee-curve row) stay as built. Toggle still `IE_V131_FRONTS`.
+- **Sturdee terrace:** a continuous unlabelled cream row now follows the east side of the curve (the streets filler never placed plots on the short curve segments, which left empty plots and exposed party walls). The confirmed mid-terrace on the curve behind the community centre still has the special interior; the rest of the row registers in the collision grid with pinned road-facing doors and polygon (not axis-aligned) solids so the approach stays walkable and the shared v128 interiors hook up. No number, no name.
+- **Cunningham flats:** moved off the east–west arm (where they sat in the road and other buildings) onto the east side of the north–south avenue itself (front at e=-90, n=2494–2540), clear of the 5.5 m carriageway. Outside stairs are stepped flights in front of the walkway, not a grey ramp through the wall. The park alley stops south of Cunningham so its brick retaining walls no longer block the road, and a wall-free pavement runs west and around the bend to the south gable. Street-name plaque only.
+- **Community centre tags:** OOPS! / A / J (and the grated window) move to the west wall. The north-face sign, windows and door stay put.
+- **Minor:** visitor figures keep depth-testing and are not drawn while they sit inside a solid; a cheap camera pull-back stops the near plane sinking into brick.
+- Cache-bust `?v=132`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v131 — visitors in every gfx layer, instanced fronts, park alley, unlabelled Sturdee-curve terrace, Barnard mural, indoor fix
 
 - **Visitors (`world-presence.js`):** other people were only easy to see in NEON. LITE used the same additive glow shader (washed out on the day sky); SOLID/REAL used lit materials that tone-mapped away. LITE/SOLID/REAL now use unlit `MeshBasicMaterial` (`toneMapped: false`, `fog: false`) with per-visitor colour. The cyan glow stays NEON-only. `IE_V120_FIG=false` still forces the old glow everywhere.
 - **Indoors:** off-map rooms (v128 + the special interior) were missing from the indoor speed check, so the town distance-boost made walking far too fast, and the 3500–6000 m camera far plane let the town show through thin/BackSide walls. Indoor walk speed is ~45% of the plaza speed; walls and ceilings are opaque and double-sided with a ceiling cap and a dark outer shell; camera far plane tightens to 36 m while inside; the town bounds clamp is skipped so a room past z=−4700 is not pushed back into the world. Toggle: none (bugfix). `window.__ieInside` covers these rooms as well as the existing v87 / office flags.

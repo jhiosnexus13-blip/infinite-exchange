@@ -15,8 +15,8 @@ export function initStreets(o, X) {
   const park = P(X.park.poly); addBox(park); for (const f of X.green_extra || []) addBox(P(f)); if (X.centre) addBox(P(X.centre.poly)); const TR = X.terrace; if (TR) { const hs = TR.houses; boxes.push([TR.front - TR.depth - 3, hs[0][0] - 1, TR.front + 4, hs[hs.length - 1][0] + TR.w + 1]); }
   boxes.push([-155, 2286, -75, 2362]); // v60: Beatty Close flats + green + flanking blocks + bungalows plot
   boxes.push([-217, 2325, -176, 2375]); // v56: The Avenue pub + forecourt (built below) keeps filler terraces off its plot
-  boxes.push([-142, 2419, -119, 2449]); // v131: unlabelled 4-house terrace on the Sturdee curve (custom fronts)
-  boxes.push([-96, 2464, -40, 2490]); // v131: Cunningham Avenue flats (Beatty-style block)
+  boxes.push([-140, 2414, -116, 2473]); // v132: unlabelled continuous terrace on the east side of the Sturdee curve
+  boxes.push([-91, 2492, -80, 2542]); // v132: Cunningham Avenue flats lining the N–S avenue, east of the road
   const hit = (x, y) => boxes.some(q => x > q[0] && x < q[2] && y > q[1] && y < q[3]);
   const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
   const nearRoad = (p, skip) => roads.some(([n, R]) => n !== skip && R.some((a, i) => i < R.length - 1 && dseg(p, a, R[i + 1]) < 7));

@@ -1,6 +1,9 @@
-/* v131 — lean fix pass (preview only). Instanced street-front kit, Newtown park alley,
-   community-centre trim, unlabelled Sturdee-curve mid-terrace, Cunningham flats,
+/* v131/v132 — lean fix pass (preview only). Instanced street-front kit, Newtown park alley,
+   community-centre trim, unlabelled Sturdee-curve terrace, Cunningham flats,
    Barnard underpass mural. Houses are never labelled or numbered.
+   v132: kit no longer spawns facade boxes in the road (road-clearance + trim-only);
+   drop the black upper-instance layer; continuous enterable Sturdee-curve row;
+   Cunningham flats on the N–S avenue; OOPS!/A/J on the west wall of the centre.
    Toggles (default on): IE_V131=false disables all; IE_V131_FRONTS, IE_V131_PARK,
    IE_V131_TERRACE, IE_V131_FLATS, IE_V131_BARNARD. */
 const on = k => window['IE_V131_' + k] !== false;
@@ -33,27 +36,59 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
   const CAP = phone ? 220 : 480, R = phone ? 80 : 110, MOVE = 18;
   const grp = new T.Group(); grp.name = 'v131-fronts'; S.add(grp);
   const unit = new T.BoxGeometry(1, 1, 1);
-  const mk = (col, n, vc) => {
+  const mk = (col, n) => {
     const m = new T.InstancedMesh(unit, new T.MeshBasicMaterial({ color: col, fog: true }), n);
     m.count = 0; m.frustumCulled = false; m.raycast = () => {};
-    if (vc) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.material.color.setHex(0xffffff); }
     grp.add(m); return m;
   };
-  const brick = mk(0x9a4a32, CAP * 3), upper = mk(0xece4cf, CAP, true), lintel = mk(0x8a3a28, CAP * 4);
-  const zig = mk(0x8a3a28, CAP * 6), wall = mk(0xc9a24a, CAP * 2), pillar = mk(0x9a4a32, CAP * 3);
+  /* v132: drop the large two-tone facade slabs (7.2×3.3 upper quads were black /
+     mis-rotated and read as buildings in the carriageway). Only attach trim to
+     existing v128 door footprints, and skip any piece that overlaps a road. */
+  const lintel = mk(0x8a3a28, CAP * 4), zig = mk(0x8a3a28, CAP * 6);
+  const wall = mk(0xc9a24a, CAP * 2), brick = mk(0x9a4a32, CAP * 3), pillar = mk(0x9a4a32, CAP * 3);
   const lawn = mk(0x4a7a38, CAP), binG = mk(0x2f6b3a, CAP), binK = mk(0x1e1e20, CAP);
-  const PASTELS = [0xece4cf, 0xe8d5c4, 0xd9c4b0, 0xc9d6c4, 0xc8d4e0, 0xd5c8e0, 0xe0b868, 0xd8c8b0];
-  const o3 = new T.Object3D(), tmpC = new T.Color();
+  const o3 = new T.Object3D();
   const put = (im, i, x, y, z, ry, sx, sy, sz) => {
     if (i >= im.instanceMatrix.count) return i;
     o3.position.set(x, y, z); o3.rotation.set(0, ry, 0); o3.scale.set(sx, sy, sz); o3.updateMatrix();
     im.setMatrixAt(i, o3.matrix); return i + 1;
   };
+  /* road-segment hash from the OSM bake; clearance = half-width + buffer */
+  let onRoad = () => false;
+  const dseg = (e, n, e0, n0, e1, n1) => {
+    const dx = e1 - e0, dy = n1 - n0, l = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
+    return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
+  };
+  fetch('/assets/data/gy-roads-v121.json?v=132').then(r => r.json()).then(D => {
+    const CELL = 32, grid = new Map();
+    const add = (e0, n0, e1, n1, hw) => {
+      const rec = [e0, n0, e1, n1, hw];
+      const x0 = Math.floor(Math.min(e0, e1) / CELL), x1 = Math.floor(Math.max(e0, e1) / CELL);
+      const y0 = Math.floor(Math.min(n0, n1) / CELL), y1 = Math.floor(Math.max(n0, n1) / CELL);
+      for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) {
+        const k = i + ':' + j; (grid.get(k) || grid.set(k, []).get(k)).push(rec);
+      }
+    };
+    for (const [, width, , , f] of D.roads) {
+      for (let i = 0; i + 2 < f.length; i += 2) add(f[i], f[i + 1], f[i + 2], f[i + 3], width * 0.5);
+    }
+    onRoad = (e, n, buf = 1.6) => {
+      const ci = Math.floor(e / CELL), cj = Math.floor(n / CELL);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const L = grid.get((ci + a) + ':' + (cj + b)); if (!L) continue;
+        for (const [e0, n0, e1, n1, hw] of L) if (dseg(e, n, e0, n0, e1, n1) < hw + buf) return true;
+      }
+      return false;
+    };
+    info.roadsReady = true;
+    try { rebuild(P.pos.x, P.pos.z); } catch (_) {}
+  }).catch(() => {});
   const st = { cx: 1e9, cz: 1e9, t: -9, tries: 0 };
   function rebuild(px, pz) {
     const list = (fx.v128 && fx.v128.info && fx.v128.info.list && fx.v128.info.list()) || [];
     if (!list.length) { st.tries++; return; }
-    let ib = 0, iu = 0, il = 0, iz = 0, iw = 0, ip = 0, ia = 0, ig = 0, ik = 0;
+    let il = 0, iz = 0, iw = 0, ib = 0, ip = 0, ia = 0, ig = 0, ik = 0;
     const cand = [];
     for (const d of list) {
       const dx = d.x - px, dz = d.z - pz, d2 = dx * dx + dz * dz;
@@ -61,53 +96,57 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     }
     cand.sort((a, b) => a[0] - b[0]);
     const n = Math.min(cand.length, CAP);
-    const reserved = (e, n) => (e > -150 && e < -130 && n > 2447 && n < 2483) || (e > -62 && e < -52 && n > 2401 && n < 2411);
+    /* GYnet palm terrace, one reserved Newtown house, and the custom Sturdee-curve row stay as built */
+    const reserved = (e, nn) => (e > -150 && e < -130 && nn > 2447 && nn < 2483) || (e > -62 && e < -52 && nn > 2401 && nn < 2411) || (e > -141 && e < -116 && nn > 2410 && nn < 2474);
+    let used = 0;
     for (let i = 0; i < n; i++) {
       const d = cand[i][1], ox = d.ox, oz = d.oz, ang = Math.atan2(ox, oz);
-      if (reserved(d.x, -d.z)) continue; /* GYnet palm terrace and one reserved Newtown house stay plain */
+      if (!d.b) continue; /* only attach to an existing footprint, never a free-floating box */
+      const ee = d.x, nn = -d.z;
+      if (reserved(ee, nn)) continue;
+      if (onRoad(ee, nn, 1.2)) continue; /* door itself sits in a carriageway — skip */
       const y0 = d.y0 || 0, seed = (d.seed || 0) + ((d.x * 13 + d.z * 7) | 0);
-      const pastel = PASTELS[Math.abs(seed) % PASTELS.length];
-      /* two-tone front slabs, slightly proud of the wall */
-      const fx_ = d.x + ox * 0.16, fz_ = d.z + oz * 0.16;
-      ib = put(brick, ib, fx_, y0 + 1.3, fz_, ang, 7.2, 2.55, 0.12);
-      iu = put(upper, iu, fx_, y0 + 4.45, fz_, ang, 7.2, 3.3, 0.12);
-      if (upper.setColorAt && iu) upper.setColorAt(iu - 1, tmpC.setHex(pastel));
-      /* red-brick lintels over ground windows / door */
-      il = put(lintel, il, d.x + ox * 0.2, y0 + 2.15, d.z + oz * 0.2, ang, 1.15, 0.14, 0.14);
-      il = put(lintel, il, d.x + ox * 0.2 + (-oz) * 3.2, y0 + 2.25, d.z + oz * 0.2 + ox * 3.2, ang, 1.5, 0.14, 0.14);
-      il = put(lintel, il, d.x + ox * 0.2 - (-oz) * 3.2, y0 + 2.25, d.z + oz * 0.2 - ox * 3.2, ang, 1.5, 0.14, 0.14);
-      /* dog-tooth / zigzag above some doors */
+      /* lintels over the v128 door / ground windows — thin, on the wall, road-tested */
+      const lx = d.x + ox * 0.2, lz = d.z + oz * 0.2;
+      if (!onRoad(lx, -lz, 0.8)) {
+        il = put(lintel, il, lx, y0 + 2.15, lz, ang, 1.15, 0.14, 0.14);
+        const t1e = lx + (-oz) * 3.2, t1n = -(lz + ox * 3.2), t2e = lx - (-oz) * 3.2, t2n = -(lz - ox * 3.2);
+        if (!onRoad(t1e, t1n, 0.8)) il = put(lintel, il, d.x + ox * 0.2 + (-oz) * 3.2, y0 + 2.25, d.z + oz * 0.2 + ox * 3.2, ang, 1.5, 0.14, 0.14);
+        if (!onRoad(t2e, t2n, 0.8)) il = put(lintel, il, d.x + ox * 0.2 - (-oz) * 3.2, y0 + 2.25, d.z + oz * 0.2 - ox * 3.2, ang, 1.5, 0.14, 0.14);
+      }
       if ((seed & 3) !== 2) {
         for (let k = -2; k <= 2; k++) {
           const odd = k & 1;
-          iz = put(zig, iz, d.x + ox * 0.22 + (-oz) * k * 0.22, y0 + 2.42 + (odd ? 0.1 : 0), d.z + oz * 0.22 + ox * k * 0.22, ang, 0.2, 0.2, 0.12);
+          const zx = d.x + ox * 0.22 + (-oz) * k * 0.22, zz = d.z + oz * 0.22 + ox * k * 0.22;
+          if (onRoad(zx, -zz, 0.8)) continue;
+          iz = put(zig, iz, zx, y0 + 2.42 + (odd ? 0.1 : 0), zz, ang, 0.2, 0.2, 0.12);
         }
       }
-      /* low front wall + pillars + lawn, skipped on tight pavements by seed */
+      /* low front wall + pillars + lawn: only when the whole strip is clear of the carriageway */
       if ((seed & 5) !== 1) {
         const wx = d.x + ox * 2.7, wz = d.z + oz * 2.7;
-        const wcol = (seed & 8) ? 0x9a4a32 : 0xc9a24a;
-        /* wall mesh is yellow or red via two instanced sets: use wall for buff, pillar colour for red segments */
-        const useRed = !!(seed & 8);
-        if (!useRed) iw = put(wall, iw, wx, y0 + 0.4, wz, ang, 5.6, 0.7, 0.22);
-        else ib = put(brick, ib, wx, y0 + 0.4, wz, ang, 5.6, 0.7, 0.22);
-        for (const s of [-2.7, 0, 2.7]) ip = put(pillar, ip, wx + (-oz) * s, y0 + 0.55, wz + ox * s, ang, 0.32, 1.05, 0.32);
-        ia = put(lawn, ia, d.x + ox * 1.7, y0 + 0.04, d.z + oz * 1.7, ang, 5.4, 0.06, 2.2);
+        const corners = [[wx, wz], [wx + (-oz) * 2.7, wz + ox * 2.7], [wx - (-oz) * 2.7, wz - ox * 2.7], [d.x + ox * 1.7, d.z + oz * 1.7]];
+        if (!corners.some(p => onRoad(p[0], -p[1], 1.4))) {
+          const useRed = !!(seed & 8);
+          if (!useRed) iw = put(wall, iw, wx, y0 + 0.4, wz, ang, 5.6, 0.7, 0.22);
+          else ib = put(brick, ib, wx, y0 + 0.4, wz, ang, 5.6, 0.7, 0.22);
+          for (const s of [-2.7, 0, 2.7]) ip = put(pillar, ip, wx + (-oz) * s, y0 + 0.55, wz + ox * s, ang, 0.32, 1.05, 0.32);
+          ia = put(lawn, ia, d.x + ox * 1.7, y0 + 0.04, d.z + oz * 1.7, ang, 5.4, 0.06, 2.2);
+        }
       }
-      /* bins on the pavement, not every house */
       if ((seed % 5) < 2) {
         const bx = d.x + ox * 3.3 + (-oz) * 1.6, bz = d.z + oz * 3.3 + ox * 1.6;
-        ig = put(binG, ig, bx, y0 + 0.5, bz, ang, 0.45, 0.95, 0.42);
-        if ((seed % 5) === 0) ik = put(binK, ik, bx + (-oz) * 0.55, y0 + 0.5, bz + ox * 0.55, ang, 0.45, 0.95, 0.42);
+        if (!onRoad(bx, -bz, 1.4)) {
+          ig = put(binG, ig, bx, y0 + 0.5, bz, ang, 0.45, 0.95, 0.42);
+          if ((seed % 5) === 0) ik = put(binK, ik, bx + (-oz) * 0.55, y0 + 0.5, bz + ox * 0.55, ang, 0.45, 0.95, 0.42);
+        }
       }
+      used++;
     }
-    brick.count = ib; upper.count = iu; lintel.count = il; zig.count = iz;
-    wall.count = iw; pillar.count = ip; lawn.count = ia; binG.count = ig; binK.count = ik;
-    for (const im of [brick, upper, lintel, zig, wall, pillar, lawn, binG, binK]) {
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    }
-    info.fronts = n; st.cx = px; st.cz = pz;
+    lintel.count = il; zig.count = iz; wall.count = iw; brick.count = ib;
+    pillar.count = ip; lawn.count = ia; binG.count = ig; binK.count = ik;
+    for (const im of [lintel, zig, wall, brick, pillar, lawn, binG, binK]) im.instanceMatrix.needsUpdate = true;
+    info.fronts = used; st.cx = px; st.cz = pz;
   }
   fx.v131Fronts = () => {
     const px = P.pos.x, pz = P.pos.z, t = performance.now() / 1000;
@@ -124,11 +163,16 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   /* Existing centre stays SOUTH of the park (confirmed). E–W path along the south
      edge continues east to the back of an unlabelled house, then steps down into
      a back alley: south to Beatty Close (steps + ramp), north to Cunningham flats. */
-  const EA = -51.2, EC = -49.8, NT = 2478, NJ = 2416.5, NB = 2347.5, DIP = 1.65;
+  /* v132: stop the alley south of Cunningham Avenue (E–W arm at n≈2480, width 5.5)
+     so the brick retaining walls no longer sit in the carriageway. A pavement then
+     runs west, south of the road, around the bend to the N–S flats. */
+  const EA = -51.2, EC = -49.8, NT = 2475.2, NJ = 2416.5, NB = 2347.5, DIP = 1.65;
   /* alley slab (sunken) */
   box(0x6a6560, 2.4, 0.08, NT - NB, EC, (NT + NB) / 2, 0.05 - DIP);
-  /* brick retaining walls along the alley */
+  /* brick retaining walls along the alley (stopped at NT, short of the road) */
   for (const s of [-1.35, 1.35]) box(0x8a4a33, 0.22, 1.7, NT - NB, EC + s, (NT + NB) / 2, 0.85 - DIP * 0.35);
+  solid(EC + 1.2, NB + 1, EC + 1.5, NT - 0.4, -9, 9);
+  solid(EC - 1.5, NB + 1, EC - 1.2, NT - 0.4, -9, 9);
   /* bow-top rail on the east wall */
   box(0x6f757a, 0.05, 0.05, NT - NB, EC + 1.45, (NT + NB) / 2, 1.55);
   for (let n = NB; n <= NT; n += 2.4) box(0x6f757a, 0.05, 0.9, 0.05, EC + 1.45, n, 1.1);
@@ -149,6 +193,11 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   }
   box(0x6a6560, 2.4, 0.06, 6, EC - 0.2, NB + 3.6, 0.08); /* landing */
   box(0x6a6560, 28, 0.06, 2.3, -64, 2345.6, 0.08); /* link west to Beatty Close */
+
+  /* v132: pavement south of Cunningham E–W, then around the bend to the N–S flats.
+     No walls on this link — a brick wall here was sitting in the carriageway. */
+  box(0x6a6560, 40.4, 0.06, 2.0, -70.0, 2475.2, 0.08);
+  box(0x6a6560, 2.2, 0.06, 20, -90.4, 2485.2, 0.08);
 
   const foot = y => (y == null ? 1.7 : y) - 1.7;
   const along = (x, z) => { const e = x, n = -z; return { e, n }; };
@@ -177,10 +226,10 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   /* white / light-grey windows + door on the north (path) face */
   for (const de of [-9, -4.5, 4.5, 9]) box(0xe8eef2, 1.5, 1.15, 0.08, cx + de, north + 0.06, 1.85);
   box(0xf2f4f6, 1.15, 2.15, 0.08, cx + 1.6, north + 0.07, 1.15); /* door */
-  /* grated window for the tags */
-  box(0xcfd6dc, 1.4, 1.1, 0.08, cx - 2.2, north + 0.07, 1.7);
-  for (const dy of [-0.35, 0, 0.35]) box(0x4a4a4e, 1.35, 0.04, 0.04, cx - 2.2, north + 0.12, 1.7 + dy);
-  for (const dx of [-0.45, 0, 0.45]) box(0x4a4a4e, 0.04, 1.05, 0.04, cx - 2.2 + dx, north + 0.12, 1.7);
+  /* grated window for the tags — west wall of the community centre */
+  box(0xcfd6dc, 0.08, 1.1, 1.4, west - 0.07, cy - 1.4, 1.7);
+  for (const dy of [-0.35, 0, 0.35]) box(0x4a4a4e, 0.04, 0.04, 1.35, west - 0.12, cy - 1.4, 1.7 + dy);
+  for (const dn of [-0.45, 0, 0.45]) box(0x4a4a4e, 0.04, 1.05, 0.04, west - 0.12, cy - 1.4 + dn, 1.7);
 
   /* public building sign on the north face */
   { const c = document.createElement('canvas'); c.width = 1024; c.height = 220;
@@ -194,7 +243,7 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     const m = new T.Mesh(new T.PlaneGeometry(4.6, 1.0), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide, fog: true, depthWrite: true }));
     const p = warp(cx, north + 0.14); m.position.set(p.x, 3.05, p.z); grp.add(m); }
 
-  /* keep the existing tags on the north wall, under the grated window: OOPS! , A beside, J under. Public wall, no names. */
+  /* OOPS! / A / J on the WEST wall of the community centre, under the grated window. Public wall, no names. */
   { const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const g = c.getContext('2d');
     g.clearRect(0, 0, 512, 512);
@@ -208,47 +257,50 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     g.fillText('J', 300, 430);
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.PlaneGeometry(3.2, 3.2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: T.DoubleSide, fog: true }));
-    const p = warp(cx - 2.2, north + 0.13); m.position.set(p.x, 1.15, p.z); grp.add(m); }
+    const p = warp(west - 0.13, cy - 1.4); m.position.set(p.x, 1.15, p.z); m.rotation.y = -Math.PI / 2; grp.add(m); }
 
   info.park = true;
 }
 
-/* ---------------- Cunningham Avenue flats, same language as Beatty Close ---------------- */
+/* ---------------- Cunningham Avenue flats, lining the N–S avenue ---------------- */
 function buildCunninghamFlats(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phone) {
-  const x0 = -88, x1 = -46, L = x1 - x0, xc = (x0 + x1) / 2, nf = 2474, D = 9, nc = nf - D / 2, H = 5.8;
+  /* v132: Cunningham Avenue runs N–S at e≈-95, just east of the Sturdee curve /
+     community-centre block. Flats line the EAST side, clear of the 5.5 m carriageway
+     (kerb ≈ e=-92.25). The park-alley pavement reaches the south gable. */
+  const ef = -90.0, D = 9, xc = ef + D / 2, n0 = 2494, n1 = 2540, L = n1 - n0, nc = (n0 + n1) / 2, H = 5.8;
   const BR = 0x8a4a33, CR = 0xe9e2cf, WH = 0xf4f6f8, GR = 0x8c9298, TL = 0x34302e;
-  box(BR, L, H, D, xc, nc, H / 2);
-  /* pitched roof */
+  box(BR, D, H, L, xc, nc, H / 2);
+  /* pitched roof, ridge running N–S */
   { const sh = new T.Shape([new T.Vector2(-(D + 0.6) / 2, 0), new T.Vector2((D + 0.6) / 2, 0), new T.Vector2(0, 3.2)]);
     const rg = new T.ExtrudeGeometry(sh, { depth: L + 0.6, bevelEnabled: false }); rg.translate(0, 0, -(L + 0.6) / 2);
-    const p = warp(xc, nc); const m = new T.Mesh(rg, M(TL)); m.position.set(p.x, H, p.z); m.rotation.y = Math.PI / 2; grp.add(m); }
+    const p = warp(xc, nc); const m = new T.Mesh(rg, M(TL)); m.position.set(p.x, H, p.z); grp.add(m); }
   for (const s2 of [-1, 1]) {
-    const sl = Math.hypot(D / 2 + 0.3, 3.2), ang = Math.atan2(3.2, D / 2 + 0.3);
-    box(WH, 0.18, 0.3, sl, x0 - 0.35, nc + s2 * (D / 2 + 0.3) / 2, H + 1.6, 0);
+    const sl = Math.hypot(D / 2 + 0.3, 3.2);
+    box(WH, sl, 0.3, 0.18, xc + s2 * (D / 2 + 0.3) / 2, n0 - 0.35, H + 1.6, 0);
   }
-  for (let x = x0 + 4; x < x1 - 2; x += 9.5) box(0x8f5a40, 0.9, 1.6, 0.9, x, nc, H + 3.2);
-  for (let x = x0 + 2.4; x < x1 - 1; x += 4.8) for (const y of [1.5, 4.3]) box(WH, 1.3, 1.2, 0.1, x, nf + 0.06, y);
-  for (const y of [1.5, 4.3]) box(WH, 0.1, 1.1, 1.7, x0 - 0.06, nc - 1.2, y);
-  box(CR, L, 0.25, 1.7, xc, nf + 0.85, 2.9); box(CR, L, 0.9, 0.14, xc, nf + 1.7, 3.45);
-  box(GR, L, 0.06, 0.06, xc, nf + 1.7, 4.15);
-  for (let x = x0; x <= x1; x += 2) box(GR, 0.05, 0.3, 0.05, x, nf + 1.7, 4.0);
-  for (let x = x0 + 1; x <= x1; x += 6.4) box(CR, 0.25, 2.8, 0.25, x, nf + 1.55, 1.4);
-  /* two outside stairs onto the walkway (visual + a cheap ground ramp) */
-  for (const sx of [x0 + 6, x1 - 10]) {
-    box(CR, 1.6, 0.25, 1.6, sx - 0.8, nf + 2.6, 2.9);
-    const len = Math.hypot(4, 2.9);
-    const m = box(GR, 0.18, len, 1.1, sx + 2, nf + 2.6, 1.45, 0);
-    m.rotation.z = Math.atan2(2.9, 4);
-    box(CR, 0.2, 1.1, 1.6, sx - 1.6, nf + 2.6, 2.4);
+  for (let n = n0 + 4; n < n1 - 2; n += 9.5) box(0x8f5a40, 0.9, 1.6, 0.9, xc, n, H + 3.2);
+  /* windows on the west (road) face, plus a couple on the south gable */
+  for (let n = n0 + 2.4; n < n1 - 1; n += 4.8) for (const y of [1.5, 4.3]) box(WH, 0.1, 1.2, 1.3, ef - 0.06, n, y);
+  for (const y of [1.5, 4.3]) box(WH, 1.7, 1.1, 0.1, xc - 1.2, n0 - 0.06, y);
+  /* first-floor walkway on the west face, entirely west of the wall */
+  box(CR, 1.7, 0.25, L, ef - 0.85, nc, 2.9);
+  box(CR, 0.14, 0.9, L, ef - 1.7, nc, 3.45);
+  box(GR, 0.06, 0.06, L, ef - 1.7, nc, 4.15);
+  for (let n = n0; n <= n1; n += 2) box(GR, 0.05, 0.3, 0.05, ef - 1.7, n, 4.0);
+  for (let n = n0 + 1; n <= n1; n += 6.4) box(CR, 0.25, 2.8, 0.25, ef - 1.55, n, 1.4);
+  /* outside stairs at the south and north ends, in front of the walkway, not through the wall */
+  for (const sn of [n0 + 5, n1 - 5]) {
+    for (let i = 0; i < 8; i++) box(CR, 0.36, 0.14, 1.5, ef - 0.25 - i * 0.36, sn, 2.9 - (i + 1) * (2.9 / 8));
+    box(CR, 0.2, 1.1, 1.6, ef - 0.15, sn - 0.95, 2.4);
   }
-  solid(x0, nc - D / 2, x1, nf + 0.4, -9, 9);
+  /* collision is the block only, east of the road, not the walkway or stairs */
+  solid(ef, n0, ef + D, n1, -9, 9);
   gp.unshift((x, z) => {
     const e = x, n = -z;
-    if (e > x0 - 0.4 && e < x1 + 0.4 && n > nf + 0.2 && n < nf + 2.0 && Math.abs((n) - (nf + 1.1)) < 1.0)
-      return 2.9; /* first-floor walkway */
+    if (e > ef - 1.8 && e < ef - 0.15 && n > n0 + 0.2 && n < n1 - 0.2) return 2.9;
     return null;
   });
-  /* street-name plaque on the west gable — a street sign, not a home label */
+  /* street-name plaque on the south gable — a street sign, not a home label */
   { const c = document.createElement('canvas'); c.width = 512; c.height = 86;
     const k = c.getContext('2d');
     k.fillStyle = '#1f5c3a'; k.fillRect(0, 0, 512, 86);
@@ -257,56 +309,98 @@ function buildCunninghamFlats(T, S, LITE, warp, fx, info, grp, box, M, solid, gp
     k.fillText('CUNNINGHAM AVENUE', 256, 46);
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     const bs = new T.Mesh(new T.PlaneGeometry(2.2, 0.36), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
-    const bw = warp(x0 - 0.12, nc + 1.5); bs.position.set(bw.x, 2.9, bw.z); bs.rotation.y = -Math.PI / 2; S.add(bs); }
+    const bw = warp(xc + 1.5, n0 - 0.12); bs.position.set(bw.x, 2.9, bw.z); S.add(bs); }
   info.flats = true;
 }
 
-/* ---------------- unlabelled 4-house cream terrace on the Sturdee curve ---------------- */
+/* ---------------- unlabelled cream terrace on the Sturdee curve ---------------- */
 function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
-  /* Mid-terrace of four, east side of the Sturdee Avenue curve, north of the
-     community centre. Cream render upper, red-brick ground, grey roof. No number, no name. */
-  const U = [-0.35538791648674556, -0.9347189036363873];
-  const N = [0.9347189036363873, -0.35538791648674556];
-  const mid = [-129.46913123772703, 2434.157273856011];
-  const SS = [-9, -3, 3, 9], HW = 2.95, HD = 4.05, H = 6.2, MID = 2;
-  const at = (s, u, v) => [mid[0] + U[0] * s + N[0] * v, mid[1] + U[1] * s + N[1] * v];
-  const ry = Math.atan2(-N[0], N[1]); /* front faces the road (−N) */
+  /* Continuous unlabelled terrace on the east side of the Sturdee Avenue curve,
+     north of the community centre. The streets filler never placed plots on the
+     short curve segments, which left gaps and exposed party walls. One mid-terrace
+     (the house on the curve behind the centre) has the special interior; the rest
+     share the ordinary v128 room hookup. No number, no name. */
+  const ST = [[-132.1, 2620.4], [-131.5, 2468.1], [-135.4, 2447.4], [-142.7, 2428.2], [-154.7, 2412.0], [-165.8, 2400.8]];
+  const HW = 2.95, HD = 4.05, H = 6.2, OFF = 6.2, STEP = HW * 2, ICON = [-130.54, 2431.35];
   const CREAM = 0xece4cf, BRICK = 0x9a4a32, ROOF = 0x5b6068, WH = 0xf4f6f8, DOOR = 0xf2f4f6;
-  const ptsOf = s => {
-    const c = at(s, 0, 0);
-    return [[-HW, -HD], [HW, -HD], [HW, HD], [-HW, HD]].map(([u, v]) => [c[0] + U[0] * u + N[0] * v, c[1] + U[1] * u + N[1] * v]);
+  const samples = [];
+  let acc = 0;
+  for (let i = 0; i < ST.length - 1; i++) {
+    const a = ST[i], b = ST[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const te = (b[0] - a[0]) / L, tn = (b[1] - a[1]) / L;
+    let ne = -tn, nn = te; if (ne < 0) { ne = -ne; nn = -nn; }
+    for (let s = 0; s < L; s += 0.4) samples.push({ e: a[0] + te * s, n: a[1] + tn * s, te, tn, ne, nn, s: acc + s });
+    acc += L;
+  }
+  const atS = s => {
+    let lo = samples[0], hi = samples[samples.length - 1];
+    for (const q of samples) { if (q.s <= s) lo = q; if (q.s >= s && q.s < hi.s) hi = q; }
+    if (hi.s === lo.s) return lo;
+    const a = (s - lo.s) / (hi.s - lo.s);
+    const te = lo.te + (hi.te - lo.te) * a, tn = lo.tn + (hi.tn - lo.tn) * a, l = Math.hypot(te, tn) || 1;
+    let ne = lo.ne + (hi.ne - lo.ne) * a, nn = lo.nn + (hi.nn - lo.nn) * a, ln = Math.hypot(ne, nn) || 1;
+    return { e: lo.e + (hi.e - lo.e) * a, n: lo.n + (hi.n - lo.n) * a, te: te / l, tn: tn / l, ne: ne / ln, nn: nn / ln };
   };
-  for (let i = 0; i < 4; i++) {
-    const s = SS[i], c = at(s, 0, 0);
-    box(BRICK, HW * 2, 2.7, HD * 2, c[0], c[1], 1.35, ry);
-    box(CREAM, HW * 2 + 0.04, 3.3, HD * 2 + 0.04, c[0], c[1], 4.35, ry);
-    /* grey pitched roof */
+  /* last east-side filler block on the straight ends around n≈2474; stop before it and before the centre */
+  const houses = [];
+  const sMin = samples.find(q => q.n <= 2472 && q.n >= 2414);
+  const sMaxList = samples.filter(q => q.n <= 2472 && q.n >= 2414);
+  if (!sMin || !sMaxList.length) return;
+  let s = sMaxList[0].s + STEP / 2, sEnd = sMaxList[sMaxList.length - 1].s - STEP / 2;
+  /* samples are north-to-south along Sturdee, so s increases as n drops */
+  if (s > sEnd) { const t = s; s = sEnd; sEnd = t; }
+  while (s <= sEnd + 0.01) {
+    const q = atS(s);
+    const c = [q.e + q.ne * (OFF + HD), q.n + q.nn * (OFF + HD)];
+    if (c[1] < 2415 || c[1] > 2473) { s += STEP; continue; }
+    /* keep clear of the park (e -105..-66, n 2419..2452) and the centre */
+    const back = [c[0] + q.ne * HD, c[1] + q.nn * HD];
+    if (back[0] > -108 && back[0] < -66 && back[1] > 2419 && back[1] < 2452) { s += STEP; continue; }
+    houses.push({ c, te: q.te, tn: q.tn, ne: q.ne, nn: q.nn, s });
+    s += STEP;
+  }
+  /* snap the nearest house to the confirmed mid-terrace on the curve */
+  let midI = 0, midD = 1e9;
+  for (let i = 0; i < houses.length; i++) {
+    const d = Math.hypot(houses[i].c[0] - ICON[0], houses[i].c[1] - ICON[1]);
+    if (d < midD) { midD = d; midI = i; }
+  }
+  if (houses[midI]) {
+    /* keep the original tangent at the iconic plot so the special interior lines up */
+    houses[midI].c = ICON.slice();
+    houses[midI].te = -0.35538791648674556; houses[midI].tn = -0.9347189036363873;
+    houses[midI].ne = 0.9347189036363873; houses[midI].nn = -0.35538791648674556;
+  }
+  const at = (h, u, v) => [h.c[0] + h.te * u + h.ne * v, h.c[1] + h.tn * u + h.nn * v];
+  for (let i = 0; i < houses.length; i++) {
+    const h = houses[i], ry = Math.atan2(-h.ne, h.nn); /* front faces the road (−N) */
+    box(BRICK, HW * 2, 2.7, HD * 2, h.c[0], h.c[1], 1.35, ry);
+    box(CREAM, HW * 2 + 0.04, 3.3, HD * 2 + 0.04, h.c[0], h.c[1], 4.35, ry);
     { const sh = new T.Shape([new T.Vector2(-HD - 0.3, 0), new T.Vector2(HD + 0.3, 0), new T.Vector2(0, 2.4)]);
       const rg = new T.ExtrudeGeometry(sh, { depth: HW * 2 + 0.4, bevelEnabled: false }); rg.translate(0, 0, -(HW * 2 + 0.4) / 2);
-      const p = warp(c[0], c[1]); const m = new T.Mesh(rg, M(ROOF)); m.position.set(p.x, H, p.z); m.rotation.y = ry; grp.add(m); }
-    box(0x9a4a32, 0.7, 1.4, 0.55, ...at(s, 0, 0.4), H + 2.2, ry); /* chimney */
-    /* front door (white uPVC) + zigzag + lintels + windows */
-    const door = at(s, 0, -HD - 0.08);
+      const p = warp(h.c[0], h.c[1]); const m = new T.Mesh(rg, M(ROOF)); m.position.set(p.x, H, p.z); m.rotation.y = ry; grp.add(m); }
+    box(0x9a4a32, 0.7, 1.4, 0.55, ...at(h, 0, 0.4), H + 2.2, ry);
+    const door = at(h, 0, -HD - 0.08);
     box(DOOR, 0.95, 2.05, 0.08, door[0], door[1], 1.05, ry);
-    box(WH, 1.15, 0.12, 0.1, ...at(s, 0, -HD - 0.1), 2.18, ry);
-    /* red-brick zigzag / dog-tooth above the door */
-    for (let k = -2; k <= 2; k++) box(0x8a3a28, 0.2, 0.2, 0.12, ...at(s, k * 0.22, -HD - 0.14), 2.42 + (k & 1 ? 0.1 : 0), ry);
-    /* windows + red-brick lintels, both floors */
+    box(WH, 1.15, 0.12, 0.1, ...at(h, 0, -HD - 0.1), 2.18, ry);
+    for (let k = -2; k <= 2; k++) box(0x8a3a28, 0.2, 0.2, 0.12, ...at(h, k * 0.22, -HD - 0.14), 2.42 + (k & 1 ? 0.1 : 0), ry);
     for (const u of [-1.7, 1.7]) {
-      box(WH, 1.15, 1.1, 0.08, ...at(s, u, -HD - 0.08), 1.55, ry);
-      box(0x8a3a28, 1.3, 0.14, 0.12, ...at(s, u, -HD - 0.12), 2.2, ry);
-      box(WH, 1.15, 1.1, 0.08, ...at(s, u, -HD - 0.08), 4.35, ry);
-      box(0x8a3a28, 1.3, 0.14, 0.12, ...at(s, u, -HD - 0.12), 5.0, ry);
+      box(WH, 1.15, 1.1, 0.08, ...at(h, u, -HD - 0.08), 1.55, ry);
+      box(0x8a3a28, 1.3, 0.14, 0.12, ...at(h, u, -HD - 0.12), 2.2, ry);
+      box(WH, 1.15, 1.1, 0.08, ...at(h, u, -HD - 0.08), 4.35, ry);
+      box(0x8a3a28, 1.3, 0.14, 0.12, ...at(h, u, -HD - 0.12), 5.0, ry);
     }
-    /* low brick front wall with pillars, lawn, bins */
-    box(0x9a4a32, HW * 2 - 0.6, 0.7, 0.22, ...at(s, 0, -HD - 2.6), 0.35, ry);
-    for (const u of [-HW + 0.15, HW - 0.15]) box(0x9a4a32, 0.34, 1.05, 0.34, ...at(s, u, -HD - 2.6), 0.52, ry);
-    box(0x4a7a38, HW * 2 - 0.8, 0.06, 2.2, ...at(s, 0, -HD - 1.4), 0.04, ry);
-    box(0x2f6b3a, 0.45, 0.95, 0.42, ...at(s, 1.5, -HD - 3.15), 0.48, ry);
-    box(0x1e1e20, 0.45, 0.95, 0.42, ...at(s, 2.05, -HD - 3.15), 0.48, ry);
-    const pts = ptsOf(s);
-    const rec = { p: pts, x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])), h: H, storeys: 2 };
-    if (i === MID) rec.special = 'bedroom-23';
+    box(0x9a4a32, HW * 2 - 0.6, 0.7, 0.22, ...at(h, 0, -HD - 2.6), 0.35, ry);
+    for (const u of [-HW + 0.15, HW - 0.15]) box(0x9a4a32, 0.34, 1.05, 0.34, ...at(h, u, -HD - 2.6), 0.52, ry);
+    box(0x4a7a38, HW * 2 - 0.8, 0.06, 2.2, ...at(h, 0, -HD - 1.4), 0.04, ry);
+    box(0x2f6b3a, 0.45, 0.95, 0.42, ...at(h, 1.5, -HD - 3.15), 0.48, ry);
+    box(0x1e1e20, 0.45, 0.95, 0.42, ...at(h, 2.05, -HD - 3.15), 0.48, ry);
+    const pts = [[-HW, -HD], [HW, -HD], [HW, HD], [-HW, HD]].map(([u, v]) => at(h, u, v));
+    const rec = { p: pts, x0: Math.min(...pts.map(q => q[0])), x1: Math.max(...pts.map(q => q[0])), y0: Math.min(...pts.map(q => q[1])), y1: Math.max(...pts.map(q => q[1])), h: H, storeys: 2 };
+    if (i === midI) rec.special = 'bedroom-23';
+    /* pin the enterable door to the road-facing edge so frontOf cannot pick a gable */
+    const len = HW * 2;
+    rec.f128 = { e0: pts[0][0], n0: pts[0][1], dx: h.te, dy: h.tn, len, nx: -h.ne, ny: -h.nn, out: 0.05, door: len * 0.5 };
     if (fx.COL && fx.COLC) {
       for (let a = Math.floor(rec.x0 / fx.COLC); a <= Math.floor(rec.x1 / fx.COLC); a++)
         for (let b = Math.floor(rec.y0 / fx.COLC); b <= Math.floor(rec.y1 / fx.COLC); b++) {
@@ -314,17 +408,18 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
           (fx.COL.get(k) || fx.COL.set(k, []).get(k)).push(rec);
         }
     }
-    solid(rec.x0, rec.y0, rec.x1, rec.y1, -9, 9);
+    /* polygon solid (not the AABB) so the approach to the door stays walkable on the curve */
+    if (fx.addSolid) fx.addSolid(pts, -9, 9);
   }
-  /* diamond motif on both gable ends of the block */
-  const diamond = (s, end) => {
-    const m = box(0x8a3a28, 0.7, 0.7, 0.1, ...at(s, end * (HW + 0.06), 0.2), 4.6, ry);
-    m.rotation.x = 0; m.rotation.z = Math.PI / 4;
+  const diamond = (h, end) => {
+    const m = box(0x8a3a28, 0.7, 0.7, 0.1, ...at(h, end * (HW + 0.06), 0.2), 4.6, Math.atan2(-h.ne, h.nn));
+    m.rotation.z = Math.PI / 4;
   };
-  diamond(SS[0], 1); diamond(SS[3], -1);
+  if (houses.length) { diamond(houses[0], 1); diamond(houses[houses.length - 1], -1); }
   try { if (fx.v128 && fx.v128.info) fx.v128.info.dirty = 1; } catch (_) {}
   info.terrace = true;
-  info.house23 = { e: -130.54, n: 2431.35 };
+  info.house23 = { e: ICON[0], n: ICON[1] };
+  info.terraceN = houses.length;
 }
 
 /* ---------------- Barnard underpass mural + path + west terraces ---------------- */

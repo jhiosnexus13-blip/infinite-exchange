@@ -18,7 +18,7 @@ export function initPresence(o) {
     for (const [g0, x, y, z, rz = 0] of parts) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); g.rotateZ(rz); g.translate(x, y, z); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); g.dispose(); g0.dispose(); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return geo; };
   const geo = build(false, false);
-  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: { value: 0 }, uGlow: window.__glowU || { value: 1 } },
+  const mat = new T.ShaderMaterial({ transparent: true, depthTest: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: { value: 0 }, uGlow: window.__glowU || { value: 1 } },
     vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vY = position.y;
       vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform float uTime; uniform float uGlow; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fr = pow(1.0 - abs(dot(normalize(vN), vV)), 1.6);
@@ -77,7 +77,9 @@ export function initPresence(o) {
   const o3 = new T.Object3D();
   function update(t, dt) { mat.uniforms.uTime.value = t; let i = 0;
     const tn = tierNow(); if (tn !== DET) { for (const m of meshes) { m.count = 0; m.visible = false; } DET = tn; meshes = setFor(DET); mesh = meshes[0]; for (const m of meshes) m.visible = true; } const k = Math.min(1, dt * 1.6);
+    const C = window.__collide;
     for (const [key, v] of others) { if (i >= MAX) break; v.x += (v.tx - v.x) * k; v.z += (v.tz - v.z) * k; let dh = v.th - v.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); v.h += dh * k;
+      if (C && C(v.x, v.z, 0.4)) { if (v.gx != null) { v.x = v.gx; v.z = v.gz; } else continue; } else { v.gx = v.x; v.gz = v.z; }
       v.y = groundY(v.x, v.z); o3.position.set(v.x, v.y, v.z); o3.rotation.set(0, v.h, 0); o3.updateMatrix();
       for (const m of meshes) { m.setMatrixAt(i, o3.matrix); if (m.instanceColor) m.setColorAt(i, col.setHex(v.c ?? (v.c = tint(key)))); } i++; }
     for (const m of meshes) { m.count = i; if (i) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }

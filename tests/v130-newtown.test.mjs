@@ -9,12 +9,13 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=131'), 'world.html cache-bust is v=131');
+ok(html.includes('?v=132'), 'world.html cache-bust is v=132');
+ok(!html.includes('?v=131'), 'world.html has no leftover ?v=131');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=131')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=131')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=132')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=132')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -53,8 +54,14 @@ ok(world.includes('camera.far = 36') || world.includes('camera.far = 36'), 'came
 
 const v131 = read('assets/js/world-v131.js');
 ok(v131.includes('OOPS!'), 'community centre tags kept');
+ok(v131.includes('WEST wall') && v131.includes('west - 0.13'), 'OOPS!/A/J sit on the west wall of the community centre');
 ok(v131.includes('CUNNINGHAM AVENUE'), 'Cunningham flats use a street plaque only');
+ok(v131.includes('n0 = 2494') && v131.includes('ef = -90.0'), 'Cunningham flats line the N–S avenue, east of the road');
+ok(!v131.includes('x0 = -88, x1 = -46'), 'old E–W Cunningham flats placement is gone');
+ok(v131.includes('onRoad') && v131.includes('only attach to an existing footprint'), 'front kit tests road clearance and existing footprints');
+ok(!/put\(upper,/.test(v131), 'black upper facade instance layer is dropped');
 ok(v131.includes('special') && v131.includes('bedroom-23'), 'unlabelled mid-terrace wires the special interior');
+ok(v131.includes('f128') && v131.includes('addSolid(pts'), 'Sturdee terrace doors are pinned and use polygon collision');
 ok(v131.includes('DOPE') && v131.includes('GOAL!'), 'Barnard underpass mural tags');
 ok(!/No\.?\s*23|23 Sturdee Avenue/.test(v131), 'v131 does not paint a house number');
 
