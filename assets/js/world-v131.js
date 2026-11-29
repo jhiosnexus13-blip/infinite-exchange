@@ -61,8 +61,10 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     }
     cand.sort((a, b) => a[0] - b[0]);
     const n = Math.min(cand.length, CAP);
+    const reserved = (e, n) => (e > -150 && e < -130 && n > 2447 && n < 2483) || (e > -62 && e < -52 && n > 2401 && n < 2411);
     for (let i = 0; i < n; i++) {
       const d = cand[i][1], ox = d.ox, oz = d.oz, ang = Math.atan2(ox, oz);
+      if (reserved(d.x, -d.z)) continue; /* GYnet palm terrace and one reserved Newtown house stay plain */
       const y0 = d.y0 || 0, seed = (d.seed || 0) + ((d.x * 13 + d.z * 7) | 0);
       const pastel = PASTELS[Math.abs(seed) % PASTELS.length];
       /* two-tone front slabs, slightly proud of the wall */
@@ -122,7 +124,7 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   /* Existing centre stays SOUTH of the park (confirmed). E–W path along the south
      edge continues east to the back of an unlabelled house, then steps down into
      a back alley: south to Beatty Close (steps + ramp), north to Cunningham flats. */
-  const EA = -61.5, EC = -60.4, NT = 2478, NJ = 2416.5, NB = 2347.5, DIP = 1.65;
+  const EA = -51.2, EC = -49.8, NT = 2478, NJ = 2416.5, NB = 2347.5, DIP = 1.65;
   /* alley slab (sunken) */
   box(0x6a6560, 2.4, 0.08, NT - NB, EC, (NT + NB) / 2, 0.05 - DIP);
   /* brick retaining walls along the alley */
@@ -132,11 +134,9 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   for (let n = NB; n <= NT; n += 2.4) box(0x6f757a, 0.05, 0.9, 0.05, EC + 1.45, n, 1.1);
 
   /* E–W path from the park (e≈-66, n≈2416.5) to the house back, then steps down */
-  box(0x6a6560, 8.5, 0.06, 2.1, -70.5, NJ, 0.08);
-  /* unlabelled private house at the east end of the path — plain back only, no door number */
-  box(0x9a5a3e, 7.2, 5.6, 8.0, -52.5, NJ + 0.4, 2.8);
-  box(0x5b6068, 7.8, 0.35, 8.6, -52.5, NJ + 0.4, 5.7);
-  solid(-56.2, NJ - 3.8, -48.8, NJ + 4.4, -9, 9);
+  /* E–W path continues east along the south of the park, to the back of the
+     existing unlabelled house just east of the centre (that house is left plain). */
+  box(0x6a6560, 14, 0.06, 2.1, -64, NJ, 0.08);
 
   /* steps down from the path into the alley (heading east, then down) */
   const STEPS = 6, rise = DIP / STEPS, run = 0.32;
@@ -148,7 +148,7 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     box(0x8a8680, 2.3, 0.08, run + 0.04, EC, NB + 0.4 + i * run, 0.05 - DIP + rise * (i + 1));
   }
   box(0x6a6560, 2.4, 0.06, 6, EC - 0.2, NB + 3.6, 0.08); /* landing */
-  box(0x6a6560, 16, 0.06, 2.3, -70, 2345.6, 0.08); /* link west to Beatty Close */
+  box(0x6a6560, 28, 0.06, 2.3, -64, 2345.6, 0.08); /* link west to Beatty Close */
 
   const foot = y => (y == null ? 1.7 : y) - 1.7;
   const along = (x, z) => { const e = x, n = -z; return { e, n }; };
@@ -163,7 +163,7 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     if (Math.abs(e - EC) < 1.4 && n > NB && n < NB + STEPS * run + 1) {
       const k = Math.max(0, Math.min(STEPS, (n - NB) / run)); return foot(y) >= -DIP + rise * k - 0.4 ? -DIP + rise * k : null;
     }
-    if (Math.abs(n - 2345.6) < 1.4 && e > -79 && e < -61) return 0.08;
+    if (Math.abs(n - 2345.6) < 1.4 && e > -79 && e < -48) return 0.08;
     return null;
   });
 
