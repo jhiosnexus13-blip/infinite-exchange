@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=134').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=135').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -225,11 +225,11 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     const rg = new T.ExtrudeGeometry(sh, { depth: (north - south) + 1.2, bevelEnabled: false });
     rg.translate(0, 0, -((north - south) + 1.2) / 2);
     const p = warp(cx, cy); const m = new T.Mesh(rg, M(0x6a5344)); m.position.set(p.x, 3.2, p.z); m.rotation.y = Math.PI / 2; grp.add(m); }
-  /* white / light-grey windows + door on the north (path) face */
-  for (const de of [-9, -4.5, 4.5, 9]) box(0xe8eef2, 1.5, 1.15, 0.08, cx + de, north + 0.06, 1.85);
+  /* north-path windows: dark glass so they do not read as blank white */
+  for (const de of [-9, -4.5, 4.5, 9]) box(0x1a2832, 1.5, 1.15, 0.08, cx + de, north + 0.06, 1.85);
   box(0xf2f4f6, 1.15, 2.15, 0.08, cx + 1.6, north + 0.07, 1.15); /* door */
   /* grated window for the tags — west wall of the community centre */
-  box(0xcfd6dc, 0.08, 1.1, 1.4, west - 0.07, cy - 1.4, 1.7);
+  box(0x1a2832, 0.08, 1.1, 1.4, west - 0.07, cy - 1.4, 1.7);
   for (const dy of [-0.35, 0, 0.35]) box(0x4a4a4e, 0.04, 0.04, 1.35, west - 0.12, cy - 1.4, 1.7 + dy);
   for (const dn of [-0.45, 0, 0.45]) box(0x4a4a4e, 0.04, 1.05, 0.04, west - 0.12, cy - 1.4 + dn, 1.7);
 

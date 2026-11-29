@@ -137,7 +137,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
       tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.needsUpdate = true;
       numTex.set(num, tex);
     }
-    return new T.MeshBasicMaterial({ map: tex, fog: true, toneMapped: false });
+    return new T.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false, depthWrite: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
   function clearPlates() {
     while (numGrp.children.length) {
@@ -147,11 +147,11 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     }
   }
   function putPlate(num, x, y, z, ang, ox, oz, tx, tz) {
-    const m = new T.Mesh(new T.PlaneGeometry(0.32, 0.18), plateMat(num));
-    m.position.set(x + tx * 0.72 + ox * 0.18, y, z + tz * 0.72 + oz * 0.18);
-    m.rotation.y = ang; numGrp.add(m);
+    const m = new T.Mesh(new T.PlaneGeometry(0.55, 0.32), plateMat(num));
+    m.position.set(x + tx * 0.85 + ox * 0.28, y + 0.08, z + tz * 0.85 + oz * 0.28);
+    m.rotation.y = ang; m.renderOrder = 3; numGrp.add(m);
   }
-  fetch('/assets/data/gy-housenumbers-v134.json?v=134').then(r => r.json()).then(d => {
+  fetch('/assets/data/gy-housenumbers-v134.json?v=135').then(r => r.json()).then(d => {
     if (d && d.points) { indexNums(d.points); info.housenumbers = d.count; st.cx = 1e9; }
   }).catch(() => {});
 

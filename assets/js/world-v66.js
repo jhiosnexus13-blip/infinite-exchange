@@ -78,7 +78,8 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
     fetch('/assets/data/audience-regions.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject())).catch(() => fetch('/assets/data/audience-regions.example.json?v=87').then(r => r.json())).then(d => {
       example = !!d.example; regions = (d.regions || []).filter(r => isFinite(r.lat) && isFinite(r.lon) && r.value > 0).sort((a, b) => b.value - a.value); const max = regions[0] ? regions[0].value : 1;
       for (const r of regions) { const s = 0.1 + 0.25 * Math.sqrt(r.value / max), m = new T.Mesh(new T.OctahedronGeometry(s), new T.MeshBasicMaterial({ color: 0xffb347 })); m.position.copy(GB.toVec(r.lat, r.lon, GB.R + 0.25)); pins.add(m); }
-      if (example && LBL) { try { const l = LBL('PLACEHOLDER DATA · REAL ANALYTICS PENDING', '#ffb347'); if (l) { l.scale.multiplyScalar(0.3); l.position.set(GB.globe.position.x, 1.4, GB.globe.position.z + 5.5); S.add(l); } } catch {} } }).catch(() => {}); }
+      /* v135: hide the placeholder caption until real analytics exist */
+    }).catch(() => {}); }
   const api = (u, o) => fetch(u, o).then(r => r.json().then(d => (r.ok ? d : Promise.reject(d.error || 'error'))));
   function refreshNames(q = '') { return api('/api/names?sid=' + sid + '&q=' + encodeURIComponent(q)).then(d => { st.names = d.total; return d; }); }
   refreshNames().catch(() => {});

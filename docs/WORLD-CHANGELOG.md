@@ -1,11 +1,24 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=134
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=135
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v134 — exits always work, stair well into the bedroom, back doors, OSM door numbers (this pass)
+## v135 — night-readable ground, Newtown/seafront stops, harbour cleanup (this pass)
+Joseph asked to get the world near-complete before the map expands with Shaun. Scout reports on the v134 preview (29 Nov, evening): ground and roads going black, missing stops, Harbour Mouth clutter, and a set of medium/low HUD and map issues.
+
+- **Ground / roads:** the black map-wide ground was not a CORE=5500 warp slip (Tower / Wellington / Pleasure Beach sit well inside the old 4600 m identity radius). MeshStandard terrain and roads were falling to black at night under ACES (exposure ~0.32, sun min 0.04). Night fill, a higher exposure floor, a faint aerial emissive on the terrain, and slightly heavier haze keep the ground readable without forcing daytime. The REAL toggle no longer re-applies the same level (which flashed the ground black) and the graphics chip is only cloned once.
+- **Stops:** Sturdee Avenue, Sturdee curve (mid-terrace front door; the stop is unlabelled by house number or 'my house'), Cunningham Avenue, Beatty Road, Joyland, Royal Assembly Rooms, and Wellington Pier (on the deck, facing the pavilion). STOPS > Tower now lands on the prom in front of the shaft, looking at it.
+- **Harbour Mouth:** spawn stands on the South Pier facing the lighthouse; a cleanup pass hides huge tilted cream slabs and floating black polygons around the landing. The lighthouse model is kept.
+- **Arc Cinema:** the black doorway now has a CLOSED plate and an on-the-spot 'Arc Cinema — closed' prompt (no invented interior).
+- **Door numbers:** plates are larger, pushed out from the wall, unfogged and double-sided so they read in REAL. OSM still has no `addr:housenumber` in Newtown (Beatty Close, the park, Cunningham, Sturdee), so those doors stay unnumbered — nothing was guessed.
+- **West edge:** heavier fog plus a haze wall and ground skirt so the walkable cutoff fades instead of a hard black plain.
+- **HUD:** weather pill and visitor count are stacked, credits sit above the player bar, the plaza globe's 'PLACEHOLDER DATA · REAL ANALYTICS PENDING' world label is hidden until real analytics exist.
+- **Other:** Newtown Archive wire cage scaled down to a modest marker (the community centre is the real building); community-centre windows are dark glass; 2D map 'YOU ARE HERE' sits below the arrow, north labels stagger, PLAZA is a ring not a second cyan marker; M (KeyM) is a capture-phase binding with a missing-map guard; Beatty tilted grey slabs and Britannia deck z-fighting get a cleanup pass; Tower magenta missing-texture slabs are retinted (intentional blue glazing is left).
+- Cache-bust `?v=135`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v134 — exits always work, stair well into the bedroom, back doors, OSM door numbers
 Joseph could not get back out of the mid-terrace on the Sturdee curve once he was inside, the upstairs bedroom had no open stair well, houses only had a front door, and he then approved real door numbers (29 Nov 16:49 Europe/London).
 
 - **Exits:** ENTER / F at the door still leaves, and an EXIT control stays up from any room (including upstairs). F / Enter also leave from anywhere inside, not only when the prompt is showing or when standing in a tight downstairs door zone. The mid-terrace button sits at z-index 140 so it is not buried under other UI.

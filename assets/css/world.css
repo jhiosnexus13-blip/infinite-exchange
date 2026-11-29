@@ -79,3 +79,11 @@ body.viper-stage-on #scene{background:transparent!important}
 
 /* v114: joystick zones on top (full gutter rules injected by world-v114-ui.js) */
 body.touch .stick{z-index:90;pointer-events:auto}
+
+/* v135: keep weather, visitor count, credits and the player bar from sitting on top of each other */
+#wxhud{top:calc(env(safe-area-inset-top) + 10.5rem)!important;right:8px;z-index:30}
+.wpresence{top:calc(env(safe-area-inset-top) + 13.4rem)!important;right:calc(.5rem + env(safe-area-inset-right));z-index:31}
+@media (max-width:640px){#wxhud{top:calc(env(safe-area-inset-top) + 12.2rem)!important}.wpresence{top:calc(env(safe-area-inset-top) + 15.2rem)!important}}
+.wcredits{z-index:28;left:.5rem;right:auto;bottom:calc(var(--player-h) + 2.4rem + env(safe-area-inset-bottom));max-width:min(520px, 58vw);line-height:1.25;pointer-events:auto;background:rgba(0,8,10,.55);padding:.15rem .35rem;border-radius:4px}
+.player, body.world .player, #player{z-index:80}
+.ytbox.min{z-index:45;bottom:calc(var(--player-h) + 0.6rem + env(safe-area-inset-bottom))!important}

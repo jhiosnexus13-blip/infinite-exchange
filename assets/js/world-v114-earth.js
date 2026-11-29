@@ -118,7 +118,9 @@ export function initV114Earth(o) {
     aerialTex.needsUpdate = true;
     const mat = new T.MeshStandardMaterial({
       map: aerialTex, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.35,
-      color: 0xffffff, flatShading: false
+      color: 0xffffff, flatShading: false,
+      /* v135: a faint emissive of the aerial so the ground never drops to black at night / before HDRI */
+      emissive: 0xffffff, emissiveMap: aerialTex, emissiveIntensity: 0.22
     });
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'v114-terrain';
@@ -147,7 +149,7 @@ export function initV114Earth(o) {
   /* v121: adaptive edge blend (<= ~7% slope at dune / river-bank / beach edges) + the v121 street network in the flat mask (tools/bake-dtm-v121.py).
      IE_V121_SLOPES=false loads the v120 images. */
   const dv = window.IE_V121_SLOPES === false ? 'v120' : 'v121';
-  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=134` : `/assets/img/gy-dtm-${dv}.png?v=134`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
+  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=135` : `/assets/img/gy-dtm-${dv}.png?v=135`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
   const aerUrl = lite ? '/assets/img/gy-s2-2025-lite.jpg?v=114' : '/assets/img/gy-s2-2025.jpg?v=114';
 
   Promise.all([loadImg(dtmUrl), loadImg(aerUrl)]).then(([dimg, aimg]) => {
@@ -193,20 +195,22 @@ export function initV114Earth(o) {
       const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
       sunLight.target.position.set(px, 0, pz);
       sunLight.position.copy(sun).multiplyScalar(280).add(sunLight.target.position);
-      sunLight.intensity = Math.max(0.04, day * (2.35 - gloom * 1.15));
+      /* v135: never let the sun drop so low that MeshStandard ground/roads read as black */
+      sunLight.intensity = Math.max(0.45, day * (2.35 - gloom * 1.15));
       sunLight.color.setHSL(0.09 + day * 0.04, 0.32, 0.93 - (1 - day) * 0.15);
     }
-    if (hemi) hemi.intensity = 0.18 + day * 0.42 * (1 - gloom * 0.4);
-    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.32 + day * (lite ? 0.65 : 0.82);
+    if (hemi) hemi.intensity = 0.55 + day * 0.35 * (1 - gloom * 0.4);
+    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.78 + day * (lite ? 0.35 : 0.45);
     if (sky) {
       sky.material.uniforms.turbidity.value = 2.8 + gloom * 8 + (1 - day) * 2;
       sky.material.uniforms.rayleigh.value = 0.6 + (1 - gloom) * 1.5 * day + (1 - day) * 0.2;
     }
     if (S.fog) {
-      S.fog.color.setHex(day > 0.35 ? (gloom > 0.5 ? 0x8a97a0 : 0xb7c8d4) : 0x0b1218);
+      S.fog.color.setHex(day > 0.35 ? (gloom > 0.5 ? 0x8a97a0 : 0xb7c8d4) : 0x1a2430);
       const k = E && E.fogK ? E.fogK : 1;
-      S.fog.density = (lite ? 0.00085 : 0.00062) * k;
-      if (E) { E.fogD0 = lite ? 0.00085 : 0.00062; if (E.fogC0) E.fogC0.set(S.fog.color); }
+      /* v135: slightly heavier haze so the west-edge cutoff fades instead of a hard black plain */
+      S.fog.density = (lite ? 0.00115 : 0.0009) * k;
+      if (E) { E.fogD0 = lite ? 0.00115 : 0.0009; if (E.fogC0) E.fogC0.set(S.fog.color); }
     }
     if (E && E.amb) for (const a of E.amb) a.intensity = 0.16 + day * 0.22;
     if (window.IE_V114_OLDSEA !== true && fx.sea && fx.sea.visible) { fx.sea.visible = false; info.oldSeaHidden = true; }

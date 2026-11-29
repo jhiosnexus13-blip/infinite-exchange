@@ -59,7 +59,7 @@ export function initV116(o) {
        phones (Joseph reviews on a phone); SOLID only on the LOW path. */
     return LOW ? 'solid' : 'real';
   }
-  let gfx = pickDefault();
+  let gfx = pickDefault(), appliedGfx = false;
   window.__gfx = gfx; window.IE_GFX = gfx;
   try { localStorage.setItem('IE_GFX', gfx); } catch (_) {}
 
@@ -196,7 +196,7 @@ export function initV116(o) {
   /* ---------- load CC0 maps (replace procedural when ready) ---------- */
   const loader = new T.TextureLoader(); loader.crossOrigin = 'anonymous';
   function loadMap(file, matKey, kind /* 'map' | 'normal' */, rx, ry) {
-    loader.load(TEX + file + '?v=134', tx => {
+    loader.load(TEX + file + '?v=135', tx => {
       if (tx.colorSpace !== undefined && kind === 'map') tx.colorSpace = T.SRGBColorSpace;
       tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.anisotropy = (R && R.capabilities && R.capabilities.getMaxAnisotropy) ? Math.min(8, R.capabilities.getMaxAnisotropy()) : 4;
       if (rx) tx.repeat.set(rx, ry);
@@ -220,7 +220,7 @@ export function initV116(o) {
   let envMap = null;
   if (R) {
     try {
-      new RGBELoader().setDataType(T.HalfFloatType).load(TEX + 'overcast_soil_puresky_1k.hdr?v=134', (hdr) => {
+      new RGBELoader().setDataType(T.HalfFloatType).load(TEX + 'overcast_soil_puresky_1k.hdr?v=135', (hdr) => {
         const pmrem = new T.PMREMGenerator(R); pmrem.compileEquirectangularShader();
         envMap = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); pmrem.dispose();
         info.hdri = true;
@@ -868,9 +868,13 @@ export function initV116(o) {
     }
     const host = document.getElementById('wlite');
     if (host) {
-      /* stop the old v80 reload-on-click handler by replacing the node */
-      const fresh = host.cloneNode(false); host.parentNode.replaceChild(fresh, host); fresh.id = 'wlite';
-      fill(fresh);
+      if (host.dataset.v116ui === '1') { fill(host); }
+      else {
+        /* stop the old v80 reload-on-click handler by replacing the node once */
+        const fresh = host.cloneNode(false); host.parentNode.replaceChild(fresh, host); fresh.id = 'wlite';
+        fresh.dataset.v116ui = '1';
+        fill(fresh);
+      }
     }
     /* #wlite is the first widget the v115 MENU gathers, so GRAPHICS is at the top of the menu.
        Do not insert a second #v116gfx — that duplicated the switcher. */
@@ -886,6 +890,9 @@ export function initV116(o) {
   /* ---------- apply level (runtime, no reload; neon layers are hidden, never deleted) ---------- */
   function setLevel(id, fromPick) {
     if (!LEVELS.some(l => l.id === id)) id = 'real';
+    /* v135: re-applying the same already-applied level should not flash the ground black */
+    if (appliedGfx && gfx === id && window.__gfx === id) { refreshUI(); return; }
+    appliedGfx = true;
     gfx = id; window.__gfx = id; window.IE_GFX = id;
     try { localStorage.setItem('IE_GFX', id); } catch (_) {}
     /* compatibility with the old 0/1/2 ladder (facades, shadows, etc.) without a forced reload */
@@ -974,7 +981,7 @@ export function initV116(o) {
         sky.material.uniforms.rayleigh.value = 0.25;
       }
       if (S.fog) { S.fog.color.setHex(0x141a28); S.fog.density = phone ? 0.0011 : 0.00085; }
-      if (R && R.toneMappingExposure != null) R.toneMappingExposure = 0.42 + night * 0.08;
+      if (R && R.toneMappingExposure != null) R.toneMappingExposure = Math.max(R.toneMappingExposure || 0, 0.72);
       if (hemi) hemi.intensity = 0.16 + (1 - gloom) * 0.08;
       if (S.background && S.background.isColor) S.background.setHex(0x10141e);
     }

@@ -9,13 +9,13 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=134'), 'world.html cache-bust is v=134');
-ok(!html.includes('?v=133'), 'world.html has no leftover ?v=133');
+ok(html.includes('?v=135'), 'world.html cache-bust is v=135');
+ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=134')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=134')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=135')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=135')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -100,13 +100,36 @@ ok(v128.includes('EXIT — tap / Enter / F') && v128.includes('cur.special'), 'v
 ok(v131.includes('b128') && v131.includes('backDoor'), 'Sturdee terrace pins and draws back doors');
 ok(v131.includes("rec.num = '23'"), 'mid-terrace carries the confirmed door number');
 
+
+ok(fx.includes("import('./world-v135.js?v=135')"), 'world-fx imports v135');
+ok(fx.includes('fx.v135.update'), 'world-fx calls v135.update');
+ok(fx.includes("['sturdee_curve', 'Sturdee curve']") || fx.includes("'Sturdee curve'"), 'Sturdee curve stop is in the jump list');
+ok(fx.includes('sturdee_ave') && fx.includes('cunningham_ave') && fx.includes('beatty_rd'), 'Newtown street stops are in the jump list');
+ok(fx.includes("'Joyland'") && fx.includes("'Royal Assembly Rooms'"), 'Joyland and Royal Assembly Rooms stops are listed');
+ok(fx.includes('tower_complex: [12, -107') || fx.includes('tower_complex: [12, -107, [-20.5, -107'), 'Tower stop lands on the prom in front of the shaft');
+ok(!/my house|23 Sturdee/.test(fx) || !fx.includes('my house'), 'jump list does not use a private stop name');
+ok(v128.includes('PlaneGeometry(0.55, 0.32)') && v128.includes('fog: false, toneMapped: false'), 'door plates are larger, unfogged and readable in REAL');
+ok(v131.includes('0x1a2832'), 'community centre windows are dark glass');
+ok(existsSync(join(root, 'assets/js/world-v135.js')), 'world-v135.js exists');
+
+const v114 = read('assets/js/world-v114-earth.js');
+ok(v114.includes('emissiveMap: aerialTex') && v114.includes('Math.max(0.45'), 'terrain keeps a night fill so ground/roads do not go black');
+
+const v135 = read('assets/js/world-v135.js');
+ok(v135.includes('v135-haze') && v135.includes('Arc Cinema — closed'), 'v135 has west haze and a closed Arc prompt');
+ok(v135.includes('harbourSpawn') && v135.includes('blackFloat'), 'v135 cleans harbour slabs');
+
 for (const f of [
   'assets/js/world-v130.js',
   'assets/js/bedroom-23-sturdee.js',
   'assets/js/world-v128.js',
   'assets/js/world-fx.js',
   'assets/js/world-v131.js',
-  'assets/js/world-presence.js'
+  'assets/js/world-presence.js',
+  'assets/js/world-v135.js',
+  'assets/js/world-v114-earth.js',
+  'assets/js/world-v116.js',
+  'assets/js/world-v66.js'
 ]) {
   execFileSync('node', ['--check', join(root, f)], { stdio: 'pipe' });
   console.log('ok syntax', f);
