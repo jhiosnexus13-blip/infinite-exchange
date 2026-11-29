@@ -33,6 +33,8 @@ RESERVED = [
     (-98, 2396, -68, 2416, 'youth-centre-path'),
     (-104, 2419, -66, 2452, 'newtown-park'),
     (-260, 2665, -180, 2720, 'racecourse-gate'),
+    (-140, 2414, -116, 2473, 'sturdee-curve-terrace'),
+    (-91, 2492, -80, 2542, 'cunningham-flats'),
 ]
 # Roads that already have a purpose-built model or shouldn't get housing
 SKIP_NAMES = {
@@ -116,7 +118,7 @@ def blocked(e, n, exist, extra, polys=()):
             return 'new'
     return None
 
-def walk_road(pts, exist, extra, name, polys):
+def walk_road(pts, exist, extra, name, polys, width=5.5):
     out = []
     for i in range(len(pts) - 1):
         a, b = pts[i], pts[i + 1]
@@ -146,11 +148,10 @@ def walk_road(pts, exist, extra, name, polys):
                 ]
                 if any(blocked(e, n, exist, extra, polys) for e, n in corners):
                     continue
-                # also keep off the carriageway
-                if any(abs((e - cx) * nx + (n - cy) * ny) < 5.5 and abs((e - cx) * tx + (n - cy) * ty) < hw + 1 for e, n in corners):
-                    # centre is already at OFF=9, this just rejects if a corner swings in
-                    if min(abs((e - cx) * nx + (n - cy) * ny) for e, n in corners) < 5.0:
-                        continue
+                # keep every corner off this road's carriageway (real half-width + 1.6 m buffer)
+                kerb = (width or 5.5) * 0.5 + 1.6
+                if min(abs((e - cx) * nx + (n - cy) * ny) for e, n in corners) < kerb:
+                    continue
                 pts4 = [
                     [round(mx + tx * hw + nx * sign * hd, 1), round(my + ty * hw + ny * sign * hd, 1)],
                     [round(mx - tx * hw + nx * sign * hd, 1), round(my - ty * hw + ny * sign * hd, 1)],
@@ -190,39 +191,63 @@ def main():
         # keep a road if any vertex is in the expanded bbox
         if not any(BB[0] <= p[0] <= BB[2] and BB[1] <= p[1] <= BB[3] for p in pts):
             continue
-        added = walk_road(pts, exist, extra, name, polys)
+        added = walk_road(pts, exist, extra, name, polys, _w)
         if added:
             fills.extend(added)
             by_road[name] = by_road.get(name, 0) + len(added)
-    # 23 Sturdee: unlabelled two-storey house on the east side, 5th odd
-    # house from the south (3, 7, 11, 13, 23). OSM has no house numbers;
-    # location is the first east-side UPRN cluster on the N–S stretch.
-    # Never write a number or address into any visible world string.
-    house23 = {
-        'pts': [-127.6, 2409.0, -121.4, 2409.0, -121.4, 2415.2, -127.6, 2415.2],
-        'h': 6.2,
-        'storeys': 2,
-        'cx': -124.5,
-        'cy': 2412.0,
-        'road': 'Sturdee Avenue',
-        'special': 'bedroom-23',
-    }
-    fills.append(house23)
+    # Drop plots whose corners sit in *any* carriageway (junctions with a
+    # wider or crossing road are the usual leftovers after the own-road test).
+    segs = []
+    for r in R['roads']:
+        cls, w, _fl, ni, coords = r
+        pts = flat(coords)
+        hw = (w or 5.5) * 0.5 + 1.6
+        for a, b in zip(pts, pts[1:]):
+            segs.append((a, b, hw))
+
+    def corner_in_road(pts4):
+        for p in pts4:
+            for a, b, hw in segs:
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                L = dx * dx + dy * dy or 1
+                t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L))
+                if math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < hw:
+                    return True
+        return False
+
+    kept = []
+    for rec in fills:
+        pts4 = flat(rec['pts'])
+        if corner_in_road(pts4):
+            by_road[rec['road']] = by_road.get(rec['road'], 1) - 1
+            if by_road.get(rec['road']) <= 0:
+                by_road.pop(rec['road'], None)
+            continue
+        kept.append(rec)
+    fills = kept
+
+    # The unlabelled mid-terrace on the Sturdee curve is built in world-v131.js,
+    # not as a fill plot. Never write a number or address into the data.
     out = {
         'note': (
-            'v130 Newtown gap-fill. OSM building ways in this bbox were already '
+            'v130/v133 Newtown gap-fill. OSM building ways in this bbox were already '
             'in yarmouth-geo.json (0 missing outlines). Plots below are unlabelled '
             'generic terraces along OSM road centrelines where no building outline '
-            'exists (Barnard area especially). No house numbers or addresses. '
-            'The Sturdee east-side special house is unlabelled; its interior is '
-            'wired in bedroom-23-sturdee.js. © OpenStreetMap contributors (ODbL).'
+            'exists (Barnard area especially). v133: plots are tested against each '
+            'road\'s real carriageway width plus a 1.6 m buffer. No house numbers '
+            'or addresses. The Sturdee-curve mid-terrace is unlabelled and is built '
+            'in world-v131.js. © OpenStreetMap contributors (ODbL).'
         ),
         'bbox': list(BB),
         'counts': {
             'plots': len(fills),
             'by_road': dict(sorted(by_road.items(), key=lambda kv: (-kv[1], kv[0]))),
         },
-        'house23': {'e': -124.5, 'n': 2412.0},
+        'house23': {
+            'e': -130.54,
+            'n': 2431.35,
+            'note': 'Unlabelled mid-terrace on the Sturdee Avenue curve, north of the community centre. Built in world-v131.js, not as a fill plot.',
+        },
         'buildings': fills,
     }
     OUT.write_text(json.dumps(out, separators=(',', ':')) + '\n')

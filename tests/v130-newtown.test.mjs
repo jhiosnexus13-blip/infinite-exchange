@@ -9,16 +9,21 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=132'), 'world.html cache-bust is v=132');
-ok(!html.includes('?v=131'), 'world.html has no leftover ?v=131');
+ok(html.includes('?v=133'), 'world.html cache-bust is v=133');
+ok(!html.includes('?v=132'), 'world.html has no leftover ?v=132');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=132')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=132')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=133')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=133')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
+
+ok(fx.includes('CORE = 5500'), 'walkable town is true-scale out to 5500 m (no radial crush on the map edge)');
+ok(fx.includes('fx.v121Data'), 'world map prefers the v121 OSM road network');
+ok(existsSync(join(root, 'tools/audit-alignment-v133.py')), 'alignment audit script exists');
+
 
 ok(existsSync(join(root, 'assets/js/world-v130.js')), 'world-v130.js exists');
 ok(existsSync(join(root, 'assets/js/bedroom-23-sturdee.js')), 'bedroom-23-sturdee.js exists');
@@ -55,6 +60,7 @@ ok(world.includes('camera.far = 36') || world.includes('camera.far = 36'), 'came
 const v131 = read('assets/js/world-v131.js');
 ok(v131.includes('OOPS!'), 'community centre tags kept');
 ok(v131.includes('WEST wall') && v131.includes('west - 0.13'), 'OOPS!/A/J sit on the west wall of the community centre');
+ok(v131.includes('west = -95') && v131.includes('north = 2411'), 'community centre west/north/south follow the OSM footprint');
 ok(v131.includes('CUNNINGHAM AVENUE'), 'Cunningham flats use a street plaque only');
 ok(v131.includes('n0 = 2494') && v131.includes('ef = -90.0'), 'Cunningham flats line the N–S avenue, east of the road');
 ok(!v131.includes('x0 = -88, x1 = -46'), 'old E–W Cunningham flats placement is gone');

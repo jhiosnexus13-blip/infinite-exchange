@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=132').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=133').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -217,11 +217,12 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   });
 
   /* community centre trim: windows, door, roof edge, sign, tags — centre stays put */
-  const cx = -83, cy = 2406.5, north = 2413.05, west = -96, east = -70;
+  /* v133: west/north/south snapped to the OSM footprint (e -95..-83, n 2403..2411); east stays at -70 for the larger hall. */
+  const cx = -82.5, cy = 2407, north = 2411, south = 2403, west = -95, east = -70;
   /* grey/brown pitched-roof overlay */
   { const sh = new T.Shape([new T.Vector2(-(east - west) / 2 - 0.5, 0), new T.Vector2((east - west) / 2 + 0.5, 0), new T.Vector2(0, 2.4)]);
-    const rg = new T.ExtrudeGeometry(sh, { depth: (north - 2400) + 1.2, bevelEnabled: false });
-    rg.translate(0, 0, -((north - 2400) + 1.2) / 2);
+    const rg = new T.ExtrudeGeometry(sh, { depth: (north - south) + 1.2, bevelEnabled: false });
+    rg.translate(0, 0, -((north - south) + 1.2) / 2);
     const p = warp(cx, cy); const m = new T.Mesh(rg, M(0x6a5344)); m.position.set(p.x, 3.2, p.z); m.rotation.y = Math.PI / 2; grp.add(m); }
   /* white / light-grey windows + door on the north (path) face */
   for (const de of [-9, -4.5, 4.5, 9]) box(0xe8eef2, 1.5, 1.15, 0.08, cx + de, north + 0.06, 1.85);

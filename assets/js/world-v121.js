@@ -71,13 +71,13 @@ export function initV121(o) {
     dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-dashes', 2);
     S.add(grp);
     for (const nm of ['v69-roads', 'v69-pave', 'v69-marks', 'v66-sheen']) { const m = S.getObjectByName(nm); if (m) { m.visible = false; info.hidden.push(nm); } }
-    info.ready = true; console.info('[IE] v121 roads', info);
+    info.ready = true; fx.v121Data = D; if (fx.bm) fx.bm.bake = null; console.info('[IE] v121 roads', info);
   };
   /* wait for the v120 ground + the hand-built bridges/streets, then build once */
   const t0 = performance.now();
   const wait = (D) => { const earthOk = !fx.earth || (fx.earth.info && fx.earth.info.ready) || (fx.earth.info && fx.earth.info.off);
     const mods = ['v69-roads', 'v116', 'v63', 'newtown-streets'].every(n => S.getObjectByName(n)); const late = performance.now() - t0 > 25000;
     if ((earthOk && mods) || late) { try { go(D); } catch (e) { console.warn('v121 roads', e); } } else setTimeout(() => wait(D), 500); };
-  fetch('/assets/data/gy-roads-v121.json?v=132').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
+  fetch('/assets/data/gy-roads-v121.json?v=133').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
   return { info, update() { const d = window.__detail ?? 1; if (paveM) paveM.visible = d >= 1; if (dashM) dashM.visible = d >= 1; } };
 }

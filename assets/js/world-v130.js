@@ -20,12 +20,12 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
   if (on('FILL')) fillPlots(T, S, warp, fx, info, LITE);
   if (on('STAIRS')) beattyStairs(T, S, warp, fx, info);
-  if (on('SIGNS')) fetch('/assets/data/gy-roads-v121.json?v=132').then(r => r.json()).then(D => {
+  if (on('SIGNS')) fetch('/assets/data/gy-roads-v121.json?v=133').then(r => r.json()).then(D => {
     try { placeSigns(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 signs', e); }
   }).catch(e => console.warn('v130 signs data', e));
 
   if (on('23')) {
-    import('./bedroom-23-sturdee.js?v=132').then(m => {
+    import('./bedroom-23-sturdee.js?v=133').then(m => {
       fx.bedroom23 = m.initBedroom23({ T, S, CAM, P, LITE, warp, fx });
       fx.interiorFor = d => (fx.bedroom23 && fx.bedroom23.owns(d)) ? fx.bedroom23 : null;
       info.house23 = !!(fx.bedroom23 && fx.bedroom23.info && fx.bedroom23.info.ready);
@@ -40,7 +40,7 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
 /* ---------------- 1. gap-fill plots ---------------- */
 function fillPlots(T, S, warp, fx, info, LITE) {
-  fetch('/assets/data/newtown-v130-fill.json?v=132').then(r => r.json()).then(D => {
+  fetch('/assets/data/newtown-v130-fill.json?v=133').then(r => r.json()).then(D => {
     try { buildFill(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 fill', e); }
   }).catch(e => console.warn('v130 fill data', e));
 }

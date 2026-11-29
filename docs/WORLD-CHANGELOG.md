@@ -1,11 +1,23 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=132
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=133
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never labelled (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v132 — road-clear fronts, enterable Sturdee row, Cunningham on the N–S avenue, west-wall tags (this pass)
+## v133 — town-wide alignment: true-scale walkable map, v121 roads on the map, fill plots off carriageways (this pass)
+Joseph reported buildings misplaced, misaligned or distorted versus the real road layout across the world map.
+
+An audit (`tools/audit-alignment-v133.py`) of 10,563 OSM footprints, 398 fill plots and the hand-placed Newtown blocks against the v121 road network found no global origin/projection slip (mean OSM-building vs road-centre offset only −0.7 m east, −0.3 m north). The systematic distortion was radial: `CORE` was 4600 m, but the walkable map's north-west corner sits at r≈4965 m, so about 600 buildings from just outside the walkable box were compressed onto the north/west edge of the world map and no longer sat on the real road layout. A second, local cause: the v130 gap-fill baker used a fixed 5 m kerb instead of each road's real width, so 69 fill plots sat in their own carriageway, and more clipped a crossing street at junctions. The 2D map was also still drawing the older 1 m-simplified `G.roads` layer (p95 3 m, outliers up to ~50 m from the live v121 roads).
+
+- **Scale:** `CORE` raised from 4600 m to 5500 m so the whole walkable map (and 3D town inside the existing clamp) is true scale. Far fringe buildings are no longer crushed into the north edge. `FAR` compression still applies past 5500 m.
+- **World map:** bakes the v121 OSM road network (same data as the 3D world) once those roads have loaded, and invalidates the previous bitmap so the next open rebakes.
+- **Fill plots:** baker now rejects any corner inside `width/2 + 1.6 m` of the road it was placed on (the old baker used a fixed 5 m kerb, which was too tight for wide streets such as Jellicoe), then drops any leftover plot that still clips a *crossing* carriageway at a junction. Also reserves the Sturdee-curve terrace and Cunningham flats. Regenerated: 398 → 300 plots (Jellicoe 52 → 18). No house numbers.
+- **Hand-placed snaps:** Iron Duke already matched its OSM way. The community centre's west/north/south edges now follow the OSM footprint (e=−95, n=2403–2411); the east edge stays at e=−70 because the OSM way is only a 12×8 m box and the larger hall south of the park was already confirmed. Sturdee row, Cunningham flats, Barnard west terraces and Beatty Close flats have no matching OSM footprints (they fill gaps) and already clear the carriageway, so they were left in place.
+- Audit script lists overlap/rotation counts and top streets; rotation flags on ordinary OSM plots are noisy (corner plots, yards) and were not mass-rotated.
+- Cache-bust `?v=133`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v132 — road-clear fronts, enterable Sturdee row, Cunningham on the N–S avenue, west-wall tags
 Joseph walked preview PR #21 (v131) and reported: instanced fronts spawning in the road (Archive / Beatty / Sturdee / Cunningham / Madden and others); roof-sized black rectangles on upper facades; gaps in the Sturdee-curve terrace and houses not enterable; Cunningham flats sitting across roads and other buildings; OOPS! / A / J on the north wall of the community centre instead of the west; visitors and the camera clipping into walls.
 
 - **Front kit:** the large two-tone facade slabs (including the upper instanced layer whose unset instance colours rendered black, and whose 7.2 m boxes read as buildings in the carriageway) are dropped. The kit now only attaches lintels, dog-tooth, and (when the strip is clear) low walls, lawns and bins to existing v128 door footprints. Every placement is tested against the OSM road network with a clearance buffer past the carriageway half-width; anything on a road is skipped. Reserved plots (GYnet palm terrace, one reserved Newtown house, the custom Sturdee-curve row) stay as built. Toggle still `IE_V131_FRONTS`.
