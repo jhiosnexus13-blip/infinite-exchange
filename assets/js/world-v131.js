@@ -1,6 +1,6 @@
-/* v131/v132 — lean fix pass (preview only). Instanced street-front kit, Newtown park alley,
-   community-centre trim, unlabelled Sturdee-curve terrace, Cunningham flats,
-   Barnard underpass mural. Houses are never labelled or numbered.
+/* v131/v132/v134 — lean fix pass (preview only). Instanced street-front kit, Newtown park alley,
+   community-centre trim, Sturdee-curve terrace, Cunningham flats,
+   Barnard underpass mural. Names are never painted; front doors may show an OSM housenumber.
    v132: kit no longer spawns facade boxes in the road (road-clearance + trim-only);
    drop the black upper-instance layer; continuous enterable Sturdee-curve row;
    Cunningham flats on the N–S avenue; OOPS!/A/J on the west wall of the centre.
@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=133').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=134').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -101,6 +101,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     let used = 0;
     for (let i = 0; i < n; i++) {
       const d = cand[i][1], ox = d.ox, oz = d.oz, ang = Math.atan2(ox, oz);
+      if (d.side === 'back') continue;
       if (!d.b) continue; /* only attach to an existing footprint, never a free-floating box */
       const ee = d.x, nn = -d.z;
       if (reserved(ee, nn)) continue;
@@ -384,6 +385,9 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     const door = at(h, 0, -HD - 0.08);
     box(DOOR, 0.95, 2.05, 0.08, door[0], door[1], 1.05, ry);
     box(WH, 1.15, 0.12, 0.1, ...at(h, 0, -HD - 0.1), 2.18, ry);
+    const backDoor = at(h, 0, HD + 0.08);
+    box(DOOR, 0.95, 2.05, 0.08, backDoor[0], backDoor[1], 1.05, ry);
+    box(WH, 1.15, 0.12, 0.1, ...at(h, 0, HD + 0.1), 2.18, ry);
     for (let k = -2; k <= 2; k++) box(0x8a3a28, 0.2, 0.2, 0.12, ...at(h, k * 0.22, -HD - 0.14), 2.42 + (k & 1 ? 0.1 : 0), ry);
     for (const u of [-1.7, 1.7]) {
       box(WH, 1.15, 1.1, 0.08, ...at(h, u, -HD - 0.08), 1.55, ry);
@@ -398,10 +402,11 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     box(0x1e1e20, 0.45, 0.95, 0.42, ...at(h, 2.05, -HD - 3.15), 0.48, ry);
     const pts = [[-HW, -HD], [HW, -HD], [HW, HD], [-HW, HD]].map(([u, v]) => at(h, u, v));
     const rec = { p: pts, x0: Math.min(...pts.map(q => q[0])), x1: Math.max(...pts.map(q => q[0])), y0: Math.min(...pts.map(q => q[1])), y1: Math.max(...pts.map(q => q[1])), h: H, storeys: 2 };
-    if (i === midI) rec.special = 'bedroom-23';
-    /* pin the enterable door to the road-facing edge so frontOf cannot pick a gable */
+    if (i === midI) { rec.special = 'bedroom-23'; rec.num = '23'; }
+    /* pin the enterable doors so frontOf cannot pick a gable; back faces the garden/alley */
     const len = HW * 2;
     rec.f128 = { e0: pts[0][0], n0: pts[0][1], dx: h.te, dy: h.tn, len, nx: -h.ne, ny: -h.nn, out: 0.05, door: len * 0.5 };
+    rec.b128 = { e0: pts[3][0], n0: pts[3][1], dx: h.te, dy: h.tn, len, nx: h.ne, ny: h.nn, out: 0.05, door: len * 0.5 };
     if (fx.COL && fx.COLC) {
       for (let a = Math.floor(rec.x0 / fx.COLC); a <= Math.floor(rec.x1 / fx.COLC); a++)
         for (let b = Math.floor(rec.y0 / fx.COLC); b <= Math.floor(rec.y1 / fx.COLC); b++) {

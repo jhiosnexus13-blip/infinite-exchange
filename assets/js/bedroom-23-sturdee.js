@@ -1,5 +1,7 @@
-/* v130 — unlabelled house on Sturdee Avenue, east side: walk-in two-storey interior
-   with Joseph's old messy bedroom upstairs. Never draw a name, number or address.
+/* v130/v134 — house on Sturdee Avenue, east side: walk-in two-storey interior
+   with Joseph's old messy bedroom upstairs. Never draw a name or street address
+   in this module; the front-door number is applied town-wide from OSM (this
+   mid-terrace uses the confirmed door number).
    Ref (room details only, no people):
    WEST wall: off-white/grey, floor-to-ceiling pen/marker scrawl and doodles, a gold
    spray-paint JOE tag with a cross inside the O. Lower band + side wall deep red / orange-red.
@@ -13,8 +15,8 @@
    Toggle: IE_V130_23=false disables the special interior (generic v128 room is used). */
 const RX = -1480, RZ = -4720, FY = -230;
 const W = 8.2, D = 7.4, H1 = 2.7, H2 = 2.85;
-/* Unlabelled target (east side of Sturdee). Do not surface these as a label. */
-const AT = { e: -130.54, n: 2431.35, r: 8 }; /* mid-terrace on the Sturdee curve, north of the community centre. Unlabelled. */
+/* Mid-terrace on the Sturdee curve, north of the community centre. Door number is applied on the front, not as a floating label. */
+const AT = { e: -130.54, n: 2431.35, r: 8 };
 
 const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -161,12 +163,17 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   const B = (a, b, c) => new T.BoxGeometry(a, b, c);
 
   /* ---------- downstairs hall (dingy, simple) ---------- */
+  /* Floor + four walls only — no ceiling, so the stair well opens into the bedroom. */
   const down = new T.Group(); down.name = 'b23-down'; g.add(down);
-  { const mats = [M(0x4a342c), M(0x4a342c), M(0x2a221c), M(0x5a4a3c), M(0x4a342c), M(0x4a342c)];
-    const hall = new T.Mesh(B(W, H1, D), mats); hall.position.y = H1 / 2; down.add(hall);
-    const hallCap = new T.Mesh(B(W - 0.02, 0.14, D - 0.02), M(0x2a221c)); hallCap.position.y = H1 - 0.02; down.add(hallCap); }
-  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, D / 2 - 0.04); /* front door (exit) */
-  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, D / 2 - 0.02);
+  add(down, B(W, 0.06, D), 0x5a4a3c, 0, 0.03, 0);
+  add(down, B(0.08, H1, D), 0x4a342c, -W / 2 + 0.04, H1 / 2, 0);
+  add(down, B(0.08, H1, D), 0x4a342c, W / 2 - 0.04, H1 / 2, 0);
+  add(down, B(W, H1, 0.08), 0x4a342c, 0, H1 / 2, D / 2 - 0.04);
+  add(down, B(W, H1, 0.08), 0x4a342c, 0, H1 / 2, -D / 2 + 0.04);
+  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, D / 2 - 0.08); /* front door (exit) */
+  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, D / 2 - 0.06);
+  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, -D / 2 + 0.08); /* back door (garden/alley) */
+  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, -D / 2 + 0.06);
   add(down, B(0.9, 0.8, 0.4), 0x3b2a22, -3.2, 0.4, -2.8); /* side table */
   add(down, B(1.6, 0.7, 0.5), 0x2a2a2e, 3.0, 0.35, -3.2);
   add(down, B(0.08, 0.7, 1.1), 0x6a8090, 4.05, 1.6, 0.8); /* window glow */
@@ -178,7 +185,7 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     add(stairs, B(1.15, 0.08, run + 0.02), 0x5a4a3c, xS, rise * (i + 1) - 0.04, z0 - run * i - run / 2);
     add(stairs, B(0.06, rise * (i + 1), 0.06), 0x3a3a3e, xS - 0.58, rise * (i + 1) / 2, z0 - run * i - run / 2);
   }
-  add(stairs, B(1.2, 0.08, 1.1), 0x5a4a3c, xS, H1 + 0.04, z0 - run * STEPS - 0.4); /* top landing */
+  add(stairs, B(1.2, 0.08, 0.9), 0x5a4a3c, xS, H1 + 0.04, z0 - run * STEPS - 0.55); /* top landing, on the upstairs floor */
 
   /* ---------- upstairs bedroom ---------- */
   const up = new T.Group(); up.name = 'b23-up'; up.position.y = H1; g.add(up);
@@ -194,10 +201,12 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   add(up, B(0.06, H2, D), redM, W / 2 - 0.03, H2 / 2, 0);
   add(up, B(W, H2, 0.06), redM, 0, H2 / 2, D / 2 - 0.03);
   add(up, B(W, 0.06, D), ceilM, 0, H2 - 0.03, 0);
-  add(up, B(W, 0.06, D), floorM, 0, 0.03, 0);
-  /* opening for the stairs (west-back of upstairs floor is solid; hole toward west-front) */
-  /* stair arrives at x=-2.9, z ≈ 1.6-2.4 = -0.8 relative to hall; hall z is shared. Hole in floor already by not blocking — a darker well: */
-  add(up, B(1.3, 0.1, 2.6), 0x1a1410, xS, 0.02, 0.4);
+  /* real stair well: four floor slabs leave a hole where the flight arrives */
+  const hx0 = xS - 0.65, hx1 = xS + 0.65, hz0 = -0.6, hz1 = 1.85;
+  add(up, B(W / 2 - hx1, 0.06, D), floorM, (hx1 + W / 2) / 2, 0.03, 0);
+  add(up, B(hx0 + W / 2, 0.06, D), floorM, (-W / 2 + hx0) / 2, 0.03, 0);
+  add(up, B(hx1 - hx0, 0.06, hz0 + D / 2), floorM, (hx0 + hx1) / 2, 0.03, (-D / 2 + hz0) / 2);
+  add(up, B(hx1 - hx0, 0.06, D / 2 - hz1), floorM, (hx0 + hx1) / 2, 0.03, (hz1 + D / 2) / 2);
 
   /* striped shirt hanging, top left of north wall */
   add(up, B(0.55, 0.95, 0.08), new T.MeshBasicMaterial({ map: shirtT }), -2.6, H2 - 0.7, -D / 2 + 0.12);
@@ -250,7 +259,7 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     if (btn) return btn;
     btn = document.createElement('button');
     btn.id = 'ie-b23-btn'; btn.type = 'button';
-    btn.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:40;display:none;padding:10px 16px;font:700 14px/1 system-ui,sans-serif;color:#111;background:#f4f0e6;border:0;border-radius:8px;letter-spacing:.04em';
+    btn.style.cssText = 'position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:140;display:none;padding:12px 20px;font:bold 16px Arial,sans-serif;color:#e8e2d2;background:#0b0e12;border:2px solid #b9a97f;border-radius:8px;cursor:pointer;pointer-events:auto;touch-action:manipulation;letter-spacing:.04em';
     document.body.appendChild(btn);
     const go = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (act) act(); };
     btn.onclick = go; btn.ontouchend = go;
@@ -264,14 +273,14 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   const ground = (x, z) => {
     if (!cur) return null;
     const lx = x - RX, lz = z - RZ;
-    /* stairs: x around xS, z from z0 down to z0-2.4, y from 0 to H1 */
-    const sx0 = xS - 0.7, sx1 = xS + 0.7, zTop = z0 - 2.4, zBot = z0 + 0.15;
-    if (lx > sx0 && lx < sx1 && lz < zBot && lz > zTop - 0.3) {
+    /* stairs: x around xS, z from z0 down through the well, y from 0 to H1 */
+    const sx0 = xS - 0.7, sx1 = xS + 0.7, zTop = -0.6, zBot = z0 + 0.15;
+    if (lx > sx0 && lx < sx1 && lz < zBot && lz > zTop - 0.15) {
       const t = Math.max(0, Math.min(1, (zBot - lz) / (zBot - zTop)));
       return FY + t * H1;
     }
     if (/* upstairs, not in the well */ Math.abs(lx) < W / 2 - 0.2 && Math.abs(lz) < D / 2 - 0.2) {
-      const onWell = lx > sx0 - 0.1 && lx < sx1 + 0.1 && lz > zTop - 0.2 && lz < z0 + 0.2;
+      const onWell = lx > sx0 - 0.1 && lx < sx1 + 0.1 && lz > zTop - 0.15 && lz < zBot;
       if (!onWell && (P.pos.y - FY) > H1 * 0.55) return FY + H1;
     }
     return FY;
@@ -298,20 +307,36 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     if (cur || busy) return; busy = 1; hide(); fadeOn(); info.enters++;
     setTimeout(() => {
       g.visible = true; cur = d; info.inside = true; window.__ieInside = true; fx.cullT = 0;
-      P.pos.set(RX, FY + 1.7, RZ + D / 2 - 1.6); P.yaw = Math.PI; P.pitch = 0; /* face into the house, away from the door */
+      const back = d && d.side === 'back';
+      P.pos.set(RX, FY + 1.7, RZ + (back ? -D / 2 + 1.6 : D / 2 - 1.6));
+      P.yaw = back ? 0 : Math.PI; P.pitch = 0; /* face into the house, away from the door used */
       busy = 0; dwell = 0; exitAt = performance.now();
     }, 180);
   }
+  function pickExit() {
+    const d = cur; if (!d) return null;
+    const lz = P.pos.z - RZ;
+    const mate = d.mate || null;
+    if (lz < -D / 2 + 1.7 && mate) return mate;
+    if (lz > D / 2 - 1.7 && d.side === 'back' && mate) return mate;
+    return d;
+  }
   function leave() {
     if (!cur || busy) return; busy = 1; hide(); fadeOn(); info.exits++;
-    const d = cur;
+    const d = pickExit() || cur;
     setTimeout(() => {
       g.visible = false; cur = null; info.inside = false; window.__ieInside = false;
-      let x = d.x + d.ox * 1.7, z = d.z + d.oz * 1.7;
+      const ox = d.ox || 0, oz = d.oz || 1, dx0 = d.x, dz0 = d.z;
+      let x = dx0 + ox * 1.7, z = dz0 + oz * 1.7;
       const clearOK = (x, z) => { const C = window.__collide; return !C || !C(x, z, 0.8); };
-      for (const k of [1.7, 2.4, 3.2, 4.2]) { x = d.x + d.ox * k; z = d.z + d.oz * k; if (clearOK(x, z)) break; }
+      for (const k of [1.7, 2.4, 3.2, 4.2, 5.5]) {
+        x = dx0 + ox * k; z = dz0 + oz * k;
+        if (clearOK(x, z)) break;
+        if (clearOK(x - oz * 1.2, z + ox * 1.2)) { x = x - oz * 1.2; z = z + ox * 1.2; break; }
+        if (clearOK(x + oz * 1.2, z - ox * 1.2)) { x = x + oz * 1.2; z = z - ox * 1.2; break; }
+      }
       const hAt = (x, z) => { try { return fx.earth && fx.earth.heightAt ? Math.max(0, fx.earth.heightAt(x, z)) : 0; } catch (_) { return 0; } };
-      P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-d.ox, -d.oz); P.pitch = 0;
+      P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-ox, -oz); P.pitch = 0;
       fx.cullT = 0; busy = 0; exitAt = performance.now(); dwell = 0;
     }, 180);
   }
@@ -333,17 +358,21 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
       }
     }
     const lx = P.pos.x - RX, lz = P.pos.z - RZ;
-    const nearDoor = Math.abs(lx) < 1.3 && lz > D / 2 - 1.5 && (P.pos.y - FY) < 2.2;
-    const fz = Math.cos(P.yaw); /* door is at +z, leaving is looking toward +z ≈ yaw 0? player yaw: we entered with yaw=PI looking -z. Exit looking +z means yaw ≈ 0, cos(yaw)>0. */
-    if (nearDoor && !busy) {
-      show('EXIT — tap / Enter / F', leave);
+    const nearFront = Math.abs(lx) < 1.3 && lz > D / 2 - 1.5;
+    const nearBack = Math.abs(lx) < 1.3 && lz < -D / 2 + 1.5;
+    /* EXIT is always available from any room, including upstairs */
+    if (!busy) show('EXIT — tap / Enter / F', leave);
+    if (nearFront && !busy) {
       dwell = (lz > D / 2 - 1.1 && Math.cos(P.yaw) > 0.5) ? dwell + 1 / 60 : 0;
       if (dwell > 0.4 && performance.now() - exitAt > 900) leave();
-    } else if (!busy) { hide(); dwell = 0; }
+    } else if (nearBack && !busy) {
+      dwell = (lz < -D / 2 + 1.1 && Math.cos(P.yaw) < -0.5) ? dwell + 1 / 60 : 0;
+      if (dwell > 0.4 && performance.now() - exitAt > 900) leave();
+    } else dwell = 0;
   }
 
   addEventListener('keydown', e => {
-    if (!cur || !btn || btn.style.display !== 'block') return;
+    if (!cur || busy) return;
     if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); leave(); }
   });
 

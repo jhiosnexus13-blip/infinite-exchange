@@ -1,11 +1,20 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=133
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=134
 
-Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never labelled (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v133 — town-wide alignment: true-scale walkable map, v121 roads on the map, fill plots off carriageways (this pass)
+## v134 — exits always work, stair well into the bedroom, back doors, OSM door numbers (this pass)
+Joseph could not get back out of the mid-terrace on the Sturdee curve once he was inside, the upstairs bedroom had no open stair well, houses only had a front door, and he then approved real door numbers (29 Nov 16:49 Europe/London).
+
+- **Exits:** ENTER / F at the door still leaves, and an EXIT control stays up from any room (including upstairs). F / Enter also leave from anywhere inside, not only when the prompt is showing or when standing in a tight downstairs door zone. The mid-terrace button sits at z-index 140 so it is not buried under other UI.
+- **Stairs:** the existing flight is kept. The downstairs hall no longer has a solid ceiling, and the upstairs floor is four slabs around a real well, so the stair arrives in the bedroom.
+- **Back doors:** ordinary enterable houses (and the Sturdee-curve row) get an enterable back door onto the garden/alley where that edge is free. Indoor exit at the back wall leaves through that door.
+- **Door numbers:** town-wide plates on or beside front doors only, from OSM `addr:housenumber` in the Norfolk extract (1,957 tagged points; no guessed numbers, and Shaun's Caister set was not waited for). The mid-terrace shows its confirmed number, which is not in the OSM extract. Names and street addresses are still not painted.
+- Cache-bust `?v=134`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v133 — town-wide alignment: true-scale walkable map, v121 roads on the map, fill plots off carriageways
 Joseph reported buildings misplaced, misaligned or distorted versus the real road layout across the world map.
 
 An audit (`tools/audit-alignment-v133.py`) of 10,563 OSM footprints, 398 fill plots and the hand-placed Newtown blocks against the v121 road network found no global origin/projection slip (mean OSM-building vs road-centre offset only −0.7 m east, −0.3 m north). The systematic distortion was radial: `CORE` was 4600 m, but the walkable map's north-west corner sits at r≈4965 m, so about 600 buildings from just outside the walkable box were compressed onto the north/west edge of the world map and no longer sat on the real road layout. A second, local cause: the v130 gap-fill baker used a fixed 5 m kerb instead of each road's real width, so 69 fill plots sat in their own carriageway, and more clipped a crossing street at junctions. The 2D map was also still drawing the older 1 m-simplified `G.roads` layer (p95 3 m, outliers up to ~50 m from the live v121 roads).

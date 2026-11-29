@@ -9,13 +9,13 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=133'), 'world.html cache-bust is v=133');
-ok(!html.includes('?v=132'), 'world.html has no leftover ?v=132');
+ok(html.includes('?v=134'), 'world.html cache-bust is v=134');
+ok(!html.includes('?v=133'), 'world.html has no leftover ?v=133');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=133')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=133')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=134')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=134')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -78,6 +78,27 @@ ok(v128.includes('interiorFor'), 'v128 hands off to fx.interiorFor');
 const v130 = read('assets/js/world-v130.js');
 ok(v130.includes('__groundParts'), 'Beatty stairs hook ground height');
 ok(v130.includes('white') && v130.includes('#111111'), 'UK white/black street plates');
+
+
+const nums = JSON.parse(read('assets/data/gy-housenumbers-v134.json'));
+ok(nums.count === nums.points.length && nums.count > 1000, 'OSM housenumber bake has a town-wide set: ' + nums.count);
+ok(nums.src && nums.src.includes('OpenStreetMap'), 'housenumber bake cites OSM');
+ok(nums.points.every(p => p.num && p.num !== 'None' && /\d/.test(p.num)), 'every baked point has a real housenumber, none guessed as None');
+ok(!nums.points.some(p => Math.abs(p.e + 130.54) < 8 && Math.abs(p.n - 2431.35) < 8), 'OSM extract has no number on the mid-terrace plot (confirmed number is applied in code)');
+ok(v128.includes('gy-housenumbers-v134.json'), 'v128 loads the housenumber bake');
+
+ok(bed.includes('EXIT — tap / Enter / F') && bed.includes('if (!cur || busy) return'), 'bedroom F/Enter leaves without requiring the button to be showing');
+ok(bed.includes('hx0') && bed.includes('stair well'), 'bedroom upstairs floor has a real stair well');
+ok(bed.includes('back door') && bed.includes("d.side === 'back'"), 'bedroom has a back-door exit');
+ok(bed.includes('z-index:140') || bed.includes('z-index: 140'), 'bedroom EXIT is above other UI');
+
+ok(v128.includes('backOf') && v128.includes("side: 'back'"), 'v128 places enterable back doors');
+ok(v128.includes('gy-housenumbers-v134.json') && v128.includes('numFor') && v128.includes('putPlate'), 'v128 plates front doors from the OSM bake');
+ok(v128.includes("b.special === 'bedroom-23'") && v128.includes("return '23'"), 'mid-terrace door number is applied when OSM has no tag');
+ok(v128.includes('EXIT — tap / Enter / F') && v128.includes('cur.special'), 'v128 EXIT stays available from any room');
+
+ok(v131.includes('b128') && v131.includes('backDoor'), 'Sturdee terrace pins and draws back doors');
+ok(v131.includes("rec.num = '23'"), 'mid-terrace carries the confirmed door number');
 
 for (const f of [
   'assets/js/world-v130.js',
