@@ -9,12 +9,14 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=130'), 'world.html cache-bust is v=130');
+ok(html.includes('?v=131'), 'world.html cache-bust is v=131');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=130')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v130.js?v=131')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=131')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
+ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
 
 ok(existsSync(join(root, 'assets/js/world-v130.js')), 'world-v130.js exists');
@@ -23,7 +25,8 @@ ok(existsSync(join(root, 'assets/data/newtown-v130-fill.json')), 'fill json exis
 
 const fill = JSON.parse(read('assets/data/newtown-v130-fill.json'));
 ok(fill.buildings.length > 50, 'fill has a useful number of plots: ' + fill.buildings.length);
-ok(fill.buildings.some(b => b.special === 'bedroom-23'), 'special unlabelled Sturdee house is in the fill data');
+ok(!fill.buildings.some(b => b.special === 'bedroom-23'), 'special plot moved off the fill data onto the v131 terrace');
+ok(fill.house23 && Math.abs(fill.house23.e + 130.54) < 0.05 && Math.abs(fill.house23.n - 2431.35) < 0.05, 'fill notes the relocated unlabelled mid-terrace');
 ok(!JSON.stringify(fill).includes('23 Sturdee'), 'fill JSON never writes the house number as a visible/world string key');
 ok(fill.counts.by_road['Barnard Avenue'] > 10, 'Barnard Avenue has gap-fill plots');
 ok(fill.counts.by_road['Barnard Crescent'] > 5, 'Barnard Crescent has gap-fill plots');
@@ -36,6 +39,24 @@ ok(bed.includes('cross inside the O') || bed.includes('cross inside'), 'cross in
 ok(bed.includes('FLASH') && bed.includes('1.5'), 'strobe is 1.5 Hz');
 ok(bed.includes('prefers-reduced-motion'), 'reduced-motion fallback');
 ok(!/label\(.*23|23 Sturdee Avenue|No\.?\s*23/.test(bed), 'bedroom module does not paint an address label');
+ok(bed.includes('-130.54') && bed.includes('2431.35'), 'bedroom target moved to the Sturdee curve mid-terrace');
+ok(bed.includes('DoubleSide') && bed.includes('depthWrite: true'), 'bedroom walls are opaque and double-sided');
+
+
+const pres = read('assets/js/world-presence.js');
+ok(pres.includes('MeshBasicMaterial') && pres.includes('toneMapped: false'), 'visitor figures are unlit and skip tone mapping in solid layers');
+ok(pres.includes("__gfx === 'neon'"), 'cyan glow is gated to the NEON layer');
+
+const world = read('assets/js/world.js');
+ok(world.includes('__fx128') && world.includes('0.45'), 'indoor walk speed covers v128 rooms and is about half of outdoor');
+ok(world.includes('camera.far = 36') || world.includes('camera.far = 36'), 'camera far plane tightens indoors');
+
+const v131 = read('assets/js/world-v131.js');
+ok(v131.includes('OOPS!'), 'community centre tags kept');
+ok(v131.includes('CUNNINGHAM AVENUE'), 'Cunningham flats use a street plaque only');
+ok(v131.includes('special') && v131.includes('bedroom-23'), 'unlabelled mid-terrace wires the special interior');
+ok(v131.includes('DOPE') && v131.includes('GOAL!'), 'Barnard underpass mural tags');
+ok(!/No\.?\s*23|23 Sturdee Avenue/.test(v131), 'v131 does not paint a house number');
 
 const v128 = read('assets/js/world-v128.js');
 ok(v128.includes('isTwoStorey'), 'v128 has two-storey interiors');
@@ -49,7 +70,9 @@ for (const f of [
   'assets/js/world-v130.js',
   'assets/js/bedroom-23-sturdee.js',
   'assets/js/world-v128.js',
-  'assets/js/world-fx.js'
+  'assets/js/world-fx.js',
+  'assets/js/world-v131.js',
+  'assets/js/world-presence.js'
 ]) {
   execFileSync('node', ['--check', join(root, f)], { stdio: 'pipe' });
   console.log('ok syntax', f);

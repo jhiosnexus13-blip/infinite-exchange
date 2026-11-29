@@ -14,7 +14,7 @@
 const RX = -1480, RZ = -4720, FY = -230;
 const W = 8.2, D = 7.4, H1 = 2.7, H2 = 2.85;
 /* Unlabelled target (east side of Sturdee). Do not surface these as a label. */
-const AT = { e: -124.5, n: 2412.0, r: 9 };
+const AT = { e: -130.54, n: 2431.35, r: 8 }; /* mid-terrace on the Sturdee curve, north of the community centre. Unlabelled. */
 
 const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -150,7 +150,9 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   if (window.IE_V130_23 === false) return { info, owns: () => false, enter() {}, leave() {}, update() {} };
 
   const g = new T.Group(); g.name = 'bedroom-23-sturdee'; g.position.set(RX, FY, RZ); g.visible = false; S.add(g);
-  const M = (col, extra) => new T.MeshBasicMaterial(Object.assign({ color: col }, extra || {}));
+  const _outer = new T.Mesh(new T.BoxGeometry(W + 1.2, H1 + H2 + 1.4, D + 1.2), new T.MeshBasicMaterial({ color: 0x0b0c0e, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }));
+  _outer.position.y = (H1 + H2) / 2; _outer.renderOrder = -2; g.add(_outer);
+  const M = (col, extra) => new T.MeshBasicMaterial(Object.assign({ color: col, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }, extra || {}));
   const add = (par, geo, mat, x, y, z, rx, ry, rz) => {
     const m = new T.Mesh(geo, typeof mat === 'number' ? M(mat) : mat);
     m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
@@ -161,8 +163,8 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   /* ---------- downstairs hall (dingy, simple) ---------- */
   const down = new T.Group(); down.name = 'b23-down'; g.add(down);
   { const mats = [M(0x4a342c), M(0x4a342c), M(0x2a221c), M(0x5a4a3c), M(0x4a342c), M(0x4a342c)];
-    mats.forEach(m => m.side = T.BackSide);
-    const hall = new T.Mesh(B(W, H1, D), mats); hall.position.y = H1 / 2; down.add(hall); }
+    const hall = new T.Mesh(B(W, H1, D), mats); hall.position.y = H1 / 2; down.add(hall);
+    const hallCap = new T.Mesh(B(W - 0.02, 0.14, D - 0.02), M(0x2a221c)); hallCap.position.y = H1 - 0.02; down.add(hallCap); }
   add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, D / 2 - 0.04); /* front door (exit) */
   add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, D / 2 - 0.02);
   add(down, B(0.9, 0.8, 0.4), 0x3b2a22, -3.2, 0.4, -2.8); /* side table */
@@ -181,9 +183,9 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   /* ---------- upstairs bedroom ---------- */
   const up = new T.Group(); up.name = 'b23-up'; up.position.y = H1; g.add(up);
   const westT = texWest(T), northT = texNorth(T), redT = texRed(T), shirtT = texShirt(T);
-  const westM = new T.MeshBasicMaterial({ map: westT, side: T.DoubleSide });
-  const northM = new T.MeshBasicMaterial({ map: northT, side: T.DoubleSide });
-  const redM = new T.MeshBasicMaterial({ map: redT, side: T.DoubleSide });
+  const westM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: westT, side: T.DoubleSide });
+  const northM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: northT, side: T.DoubleSide });
+  const redM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: redT, side: T.DoubleSide });
   const ceilM = M(0x2a2420, { side: T.DoubleSide });
   const floorM = M(0x3a2a22, { side: T.DoubleSide });
   /* walls: +z is south (toward stairs/door below), -z is NORTH, -x is WEST, +x is east/side */
@@ -295,7 +297,7 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   function enter(d) {
     if (cur || busy) return; busy = 1; hide(); fadeOn(); info.enters++;
     setTimeout(() => {
-      g.visible = true; cur = d; info.inside = true; fx.cullT = 0;
+      g.visible = true; cur = d; info.inside = true; window.__ieInside = true; fx.cullT = 0;
       P.pos.set(RX, FY + 1.7, RZ + D / 2 - 1.6); P.yaw = Math.PI; P.pitch = 0; /* face into the house, away from the door */
       busy = 0; dwell = 0; exitAt = performance.now();
     }, 180);
@@ -304,7 +306,7 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     if (!cur || busy) return; busy = 1; hide(); fadeOn(); info.exits++;
     const d = cur;
     setTimeout(() => {
-      g.visible = false; cur = null; info.inside = false;
+      g.visible = false; cur = null; info.inside = false; window.__ieInside = false;
       let x = d.x + d.ox * 1.7, z = d.z + d.oz * 1.7;
       const clearOK = (x, z) => { const C = window.__collide; return !C || !C(x, z, 0.8); };
       for (const k of [1.7, 2.4, 3.2, 4.2]) { x = d.x + d.ox * k; z = d.z + d.oz * k; if (clearOK(x, z)) break; }

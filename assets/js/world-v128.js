@@ -106,10 +106,13 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
   }
   function buildRoom() {
     const g = new T.Group(); g.name = 'v128-room'; g.position.set(RX, FY, RZ); g.visible = false; S.add(g);
-    const M = c => new T.MeshBasicMaterial({ color: c });
+    const M = c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false });
     const shell = [M(0xd8d0c0), M(0xd8d0c0), M(0xf4f1ea), M(0x8a6a46), M(0xcfc7b6), M(0xcfc7b6)];
-    shell.forEach(m => m.side = T.BackSide);
     const box = new T.Mesh(new T.BoxGeometry(W, HH, D), shell); box.position.y = HH / 2; g.add(box);
+    /* v131: opaque ceiling cap + dark outer shell so the town cannot show through */
+    const cap = new T.Mesh(new T.BoxGeometry(W - 0.02, 0.16, D - 0.02), M(0xefe8dc)); cap.position.y = HH - 0.02; g.add(cap);
+    const outer = new T.Mesh(new T.BoxGeometry(W + 0.8, HH + 1.0, D + 0.8), new T.MeshBasicMaterial({ color: 0x0b0c0e, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }));
+    outer.position.y = HH / 2; outer.renderOrder = -2; g.add(outer);
     const B = (a, b, c) => new T.BoxGeometry(a, b, c);
     const add = (par, geo, col, x, y, z, ry = 0) => { const m = new T.Mesh(geo, M(col)); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; };
     /* shared door, window glow, ceiling light — same exit wall every variant */
@@ -240,7 +243,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
   function enter(d) {
     if (cur || busy || !on('ENTER')) return;
     const sp = fx.interiorFor && fx.interiorFor(d);
-    if (sp) { d.special = sp; cur = d; info.inside = true; info.kind = 'special'; info.enters++; sp.enter(d); return; }
+    if (sp) { d.special = sp; cur = d; info.inside = true; window.__ieInside = true; info.kind = 'special'; info.enters++; sp.enter(d); return; }
     busy = 1; hide(); fadeOn(); info.enters++;
     try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {}
     setTimeout(() => {
@@ -252,7 +255,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
         for (const k in room.variants) room.variants[k].visible = k === kind;
         const u = room.variants[kind].userData;
         room.wall.forEach(m => m.color.setHex(u.wall)); room.floor.color.setHex(u.floor); room.ceil.material.color.setHex(u.light);
-        room.g.visible = true; cur = d; info.inside = true; fx.cullT = 0;
+        room.g.visible = true; cur = d; info.inside = true; window.__ieInside = true; fx.cullT = 0;
         P.pos.set(RX, FY + 1.7, RZ + 2.4); P.yaw = 0; P.pitch = 0;
       } catch (err) { console.warn('v128 enter', err); cur = null; info.inside = false; }
       busy = 0; dwell = 0; exitAt = performance.now();
@@ -260,17 +263,17 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
   }
   function leave() {
     if (!cur || busy) return;
-    if (cur.special) { const sp = cur.special; cur = null; info.inside = false; hide(); sp.leave(); return; }
+    if (cur.special) { const sp = cur.special; cur = null; info.inside = false; window.__ieInside = false; hide(); sp.leave(); return; }
     busy = 1; hide(); fadeOn(); info.exits++; const d = cur;
     setTimeout(() => {
       let x = d.x + d.ox * 1.7, z = d.z + d.oz * 1.7;
       for (const k of [1.7, 2.4, 3.2, 4.2]) { x = d.x + d.ox * k; z = d.z + d.oz * k; if (clearOK(x, z)) break; if (clearOK(x - d.oz * 1.2, z + d.ox * 1.2)) { x = x - d.oz * 1.2; z = z + d.ox * 1.2; break; } if (clearOK(x + d.oz * 1.2, z - d.ox * 1.2)) { x = x + d.oz * 1.2; z = z - d.ox * 1.2; break; } }
-      cur = null; info.inside = false; if (room) room.g.visible = false;
+      cur = null; info.inside = false; window.__ieInside = false; if (room) room.g.visible = false;
       P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-d.ox, -d.oz); P.pitch = 0; fx.cullT = 0; busy = 0; exitAt = performance.now(); dwell = 0; st.cx = 1e9;
     }, 180);
   }
   let wrapped = false;
-  const wrapClear = () => { if (wrapped || !fx.clearRoomState) return; wrapped = true; const o = fx.clearRoomState; fx.clearRoomState = function () { if (cur) { if (cur.special) { try { cur.special.leave(); } catch (_) {} } cur = null; info.inside = false; if (room) room.g.visible = false; busy = 0; hide(); exitAt = performance.now(); } return o.apply(this, arguments); }; };
+  const wrapClear = () => { if (wrapped || !fx.clearRoomState) return; wrapped = true; const o = fx.clearRoomState; fx.clearRoomState = function () { if (cur) { if (cur.special) { try { cur.special.leave(); } catch (_) {} } cur = null; info.inside = false; window.__ieInside = false; if (room) room.g.visible = false; busy = 0; hide(); exitAt = performance.now(); } return o.apply(this, arguments); }; };
 
   let tk = 0;
   function update(t) {

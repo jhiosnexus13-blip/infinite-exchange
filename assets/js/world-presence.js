@@ -24,14 +24,22 @@ export function initPresence(o) {
     fragmentShader: `uniform float uTime; uniform float uGlow; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fr = pow(1.0 - abs(dot(normalize(vN), vV)), 1.6);
       float a = (0.18 + 0.85 * fr) * (0.85 + 0.15 * sin(uTime * 2.0 + vY * 4.0)); gl_FragColor = vec4(vec3(0.45, 0.95, 1.0) * (0.8 + fr), clamp(a * uGlow, 0.0, 0.95)); }` });
   /* three lazily-built sets, switched at runtime with the NEON/LITE/SOLID/REAL switcher (window.__detail) */
-  const tierNow = () => window.IE_V120_FIG === false ? 0 : Math.max(0, Math.min(2, window.__detail ?? (LITE ? 0 : 1)));
+  const tierNow = () => {
+    if (window.IE_V120_FIG === false) return 0;
+    /* NEON keeps the additive cyan glow. LITE used to share that L0 shader and washed out
+       on the realistic sky; SOLID/REAL used lit materials that tone-mapped away. */
+    if (window.__gfx === 'neon') return 0;
+    const d = window.__detail ?? (LITE ? 1 : 1);
+    return Math.max(1, Math.min(2, d || 1));
+  };
   const SETS = [], mk = (g, m, col) => { const im = new T.InstancedMesh(g, m, MAX); if (col) im.setColorAt(0, new T.Color(0x6fd8e8)); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.name = 'presence'; S.add(im); return im; };
   /* v122: SOLID/REAL visitors were too faint at distance: brighter emissive body, never fogged, plus the glow shell on L1 too.
      IE_V122_FIGS=false restores the v120 materials. */
   const BRIGHT = window.IE_V122_FIGS !== false, shell = () => mk(geo.clone().scale(1.05, 1.02, 1.05), mat);
+  const bodyMat = () => new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
   const setFor = t => SETS[t] || (SETS[t] = t === 0 ? [mk(geo, mat)]
-    : t === 1 ? (BRIGHT ? [mk(geo, new T.MeshLambertMaterial({ emissive: 0x3a6878, fog: false }), true), shell()] : [mk(geo, new T.MeshLambertMaterial({ emissive: 0x1c2630 }), true)])
-    : [mk(build(true, true), BRIGHT ? new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0.05, emissive: 0x2f5866, fog: false }) : new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 }), true), shell()]);
+    : t === 1 ? [mk(geo, bodyMat(), true)]
+    : [mk(build(true, true), bodyMat(), true)]);
   let DET = tierNow(), meshes = setFor(DET), mesh = meshes[0];
   const PAL = [0x5f8fd8, 0xd8566a, 0x6fbf6a, 0xe8e2d4, 0x9a7ad8, 0xf08a4a, 0x5ac8e8, 0xf0d050, 0x6fe8f0, 0xff8fc8], col = new T.Color();
   const tint = k => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return PAL[Math.abs(h) % PAL.length]; };
@@ -68,7 +76,7 @@ export function initPresence(o) {
   addEventListener('pagehide', () => { try { navigator.sendBeacon && navigator.sendBeacon('/api/presence', new Blob([JSON.stringify({ sid, x: 0, z: 0, bye: 1 })], { type: 'application/json' })); } catch (_) {} });
   const o3 = new T.Object3D();
   function update(t, dt) { mat.uniforms.uTime.value = t; let i = 0;
-    const tn = tierNow(); if (tn !== DET) { for (const m of meshes) m.count = 0; DET = tn; meshes = setFor(DET); mesh = meshes[0]; } const k = Math.min(1, dt * 1.6);
+    const tn = tierNow(); if (tn !== DET) { for (const m of meshes) { m.count = 0; m.visible = false; } DET = tn; meshes = setFor(DET); mesh = meshes[0]; for (const m of meshes) m.visible = true; } const k = Math.min(1, dt * 1.6);
     for (const [key, v] of others) { if (i >= MAX) break; v.x += (v.tx - v.x) * k; v.z += (v.tz - v.z) * k; let dh = v.th - v.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); v.h += dh * k;
       v.y = groundY(v.x, v.z); o3.position.set(v.x, v.y, v.z); o3.rotation.set(0, v.h, 0); o3.updateMatrix();
       for (const m of meshes) { m.setMatrixAt(i, o3.matrix); if (m.instanceColor) m.setColorAt(i, col.setHex(v.c ?? (v.c = tint(key)))); } i++; }

@@ -514,16 +514,16 @@ const relayout = () => { resize(); setTimeout(resize, 150); setTimeout(resize, 6
 addEventListener('orientationchange', relayout); if (window.visualViewport) visualViewport.addEventListener('resize', resize); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', relayout);
 /* environment module is loaded dynamically: if it (or its data) fails, the lanes, plaza and controls keep running */
 let updateWorldFX = () => {};
-import('./world-v114-ui.js?v=130').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
-import('./world-v115-ui.js?v=130').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=130').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-v114-ui.js?v=131').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
+import('./world-v115-ui.js?v=131').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
+import('./world-fx.js?v=131').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
   .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));
 /* v58: gamepad (world-gamepad.js) drives the same actions: centre tap = pick(), the same panel / map functions, and the same move/look sums as the touch sticks */
 let pad = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, poll() { return this; } };
 const nearScreens = () => { const v = new THREE.Vector3(), out = []; for (const o of clickables) { if (o.visible === false || (o.parent && o.parent.visible === false)) continue; o.getWorldPosition(v); const d = Math.hypot(v.x - player.pos.x, v.z - player.pos.z); if (d < 40 && d > 1) out.push({ o, x: v.x, y: v.y, z: v.z, a: Math.atan2(-(v.x - player.pos.x), -(v.z - player.pos.z)) }); } return out.sort((p, q) => p.a - q.a); };
-Promise.all([import('./world-gamepad.js?v=130'), import('./world-ui.js?v=130')]).then(([m, U]) => { const ui = U.initUI({ openPanel }); window.__ui = ui; const ctr = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+Promise.all([import('./world-gamepad.js?v=131'), import('./world-ui.js?v=131')]).then(([m, U]) => { const ui = U.initUI({ openPanel }); window.__ui = ui; const ctr = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   pad = m.initGamepad({ ui, pickCentre: h => !!pick(...ctr(), h), peekCentre: () => { if (window.__mapOpen) return null; const h = hitAt(...ctr()); if (!h) return null; const u = h.object.userData, t = u.track && window.JX && JX.tracks.find(x => x.id === u.track);
       return { hit: h, label: u.track ? 'PLAY TRACK' + (t || u.title ? ' · ' + (t ? t.title : u.title) : '') : u.popup ? 'OPEN · ' + (u.title || 'panel') : u.link ? 'OPEN LINK · ' + (u.title || u.label || 'link') : u.lane ? 'PLAY LANE · ' + u.lane : 'USE' }; }, openPanel,
   openMap: () => window.__world.openMap && window.__world.openMap(), closeMap: () => window.__world.closeMap && window.__world.closeMap(), nearScreens,
@@ -550,9 +550,13 @@ function tick() {
   if (!window.__mapOpen) player.pitch += (stickR.y + gp.ly) * TURN * 0.7 * dt;  // stick up = look up
   player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch));
   fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-  /* v109: interiors sit kilometres off-map — distance boost hit ~42 m/s indoors; clamp to plaza stroll while a room is active */
-  const indoors = !!((window.__fx87 && window.__fx87.inside) || (window.__jhiosOffice && window.__jhiosOffice.inside));
-  const SPD = (gp.sprint ? 2 : 1) * MOVE * (indoors ? 1 : (1 + Math.min(5, Math.max(0, (Math.hypot(player.pos.x - PZ[0], player.pos.z - PZ[1]) - 60) / 40)))); // stroll in the lane plaza / rooms, cruise speed out in the real-scale town
+  /* v109/v131: interiors sit kilometres off-map — distance boost made walk speed huge in v128 / special rooms
+     (those flags were missing from the indoor check). ~45% of the plaza walk speed while indoors.
+     Also tighten the camera far plane so the town cannot bleed through room walls. */
+  const indoors = !!(window.__ieInside || (window.__fx87 && window.__fx87.inside) || (window.__jhiosOffice && window.__jhiosOffice.inside) || (window.__fx128 && window.__fx128.inside) || (window.__b23 && window.__b23.inside));
+  const SPD = (gp.sprint ? 2 : 1) * MOVE * (indoors ? 0.45 : (1 + Math.min(5, Math.max(0, (Math.hypot(player.pos.x - PZ[0], player.pos.z - PZ[1]) - 60) / 40)))); // stroll in the lane plaza / rooms, cruise speed out in the real-scale town
+  if (indoors) { if (camera.userData._far == null) camera.userData._far = camera.far; if (camera.far !== 36) { camera.far = 36; camera.near = Math.min(camera.near, 0.1); camera.updateProjectionMatrix(); } }
+  else if (camera.userData._far != null) { camera.far = camera.userData._far; camera.userData._far = null; camera.updateProjectionMatrix(); }
   if (window.__mapOpen) { mv = 0; st = 0; } // jump map overlay is up: no walking under it
   window.__footY = player.pos.y - 1.7; // v63: collide() uses it for height-banded solids (bridge decks / embankments)
   { const dx = (fwd.x * mv + right.x * st) * SPD * dt, dz = (fwd.z * mv + right.z * st) * SPD * dt, C = window.__collide, px = player.pos.x, pz = player.pos.z;
@@ -560,7 +564,7 @@ function tick() {
     else { player.pos.x += dx; player.pos.z += dz; } }
   /* v62: walkable levels: bridge decks / ramps and the sunken Newtown path (modules push height functions into window.__groundParts) */
   if (!window.__trainRiding) { let g = 0; for (const f of window.__groundParts || []) { const v = f(player.pos.x, player.pos.z, player.pos.y); if (v != null) { g = v; break; } } window.__groundNow = g; const want = 1.7 + g; player.pos.y += (want - player.pos.y) * Math.min(1, dt * 12); if (Math.abs(want - player.pos.y) > 6) player.pos.y = want; }
-  player.pos.x = Math.max(-1600, Math.min(700, player.pos.x)); player.pos.z = Math.max(-4700, Math.min(3600, player.pos.z)); // real-scale Great Yarmouth: Breydon side to the piers, Caister road to Gorleston
+  if (!indoors) { player.pos.x = Math.max(-1600, Math.min(700, player.pos.x)); player.pos.z = Math.max(-4700, Math.min(3600, player.pos.z)); } // real-scale town clamp; skip in off-map rooms (one interior sits past z=-4700)
   if (window.__camUnclip) window.__camUnclip(player); /* v123: if a jump or a gap left you inside a wall, push the player back out */
   if (renderer.xr && renderer.xr.isPresenting && window.__vrFrame) window.__vrFrame(player, dt); /* v122 WebXR: headset drives the camera inside a rig at the player's feet */
   else { camera.position.copy(player.pos); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
