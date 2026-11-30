@@ -1,20 +1,20 @@
-/* v130 — unlabelled house on Sturdee Avenue, east side: walk-in two-storey interior
-   with Joseph's old messy bedroom upstairs. Never draw a name, number or address.
-   Ref (room details only, no people):
-   WEST wall: off-white/grey, floor-to-ceiling pen/marker scrawl and doodles, a gold
-   spray-paint JOE tag with a cross inside the O. Lower band + side wall deep red / orange-red.
-   NORTH wall: off-white scrawl on the top band, Bob Marley-style poster + striped shirt
-   hanging at the top left; deep-red lower two-thirds with black marker and a few white
-   phrases; double plug on the right of the red; dark poster/flag high on the right;
-   red mattress on the floor along the wall with white clothes piled on it; messy bedding
-   and clothes over the floor. Dim warm grungy light. A small STROBE in the ceiling
-   corner (phone-safe ~1.5 Hz, not seizure-fast; prefers-reduced-motion = steady glow).
-   Light switch on the red wall, small cabinet/table in the corner, music gear, clutter.
-   Toggle: IE_V130_23=false disables the special interior (generic v128 room is used). */
+/* v130/v136 — house on Sturdee Avenue, east side: walk-in two-storey interior
+   with Joseph's old messy bedroom upstairs. Never draw a name or street address
+   in this module. Door numbers come from OSM only (no hardcoded plate).
+   Ref (room details only, no people — faces in the source photos are not reproduced):
+   WEST wall (bedroom-wall-crew.jpg): cream/white upper covered in marker scrawl, gold
+   spray JOE tag with a cross inside the O (Joe: gold; the photo shows it darker), deep-red
+   lower band, plug socket bottom right, strobe in the top ceiling corner.
+   NORTH wall (bedroom-wall-red-white.jpg): white upper with writing, striped shirt hanging
+   top left, BOB MARLEY ONE LOVE poster, dark poster top right, red lower half with writing
+   (including 'I H8 SHAVE'), plug socket on the right, red mattress with white clothes.
+   East and south walls: plausible cream/red continuation — no photos, flagged uncertain.
+   Whole-room strobe (Viper-style ceiling wash) at 2 Hz, prefers-reduced-motion = steady glow,
+   behind the shared LIGHTS / STROBE switch. Toggle: IE_V130_23=false uses the generic room. */
 const RX = -1480, RZ = -4720, FY = -230;
 const W = 8.2, D = 7.4, H1 = 2.7, H2 = 2.85;
-/* Unlabelled target (east side of Sturdee). Do not surface these as a label. */
-const AT = { e: -124.5, n: 2412.0, r: 9 };
+/* Mid-terrace on the Sturdee curve, north of the community centre. Door number is applied on the front, not as a floating label. */
+const AT = { e: -130.54, n: 2431.35, r: 8 };
 
 const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -74,58 +74,114 @@ function joeTag(ctx, cx, cy, s) {
   ctx.restore();
 }
 
+function phrases(ctx, list, col, font) {
+  ctx.save(); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  for (const [txt, x, y, size, rot, alpha] of list) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 0.8 : alpha;
+    ctx.font = (font || 'bold ') + (size || 28) + 'px Arial,sans-serif';
+    ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.fillText(txt, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+
+function socket(ctx, x, y) {
+  ctx.save();
+  ctx.fillStyle = '#e6e2da'; ctx.fillRect(x, y, 92, 58);
+  ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 3; ctx.strokeRect(x, y, 92, 58);
+  ctx.fillStyle = '#2a2a2a';
+  for (const ox of [14, 54]) {
+    ctx.fillRect(x + ox, y + 16, 8, 8); ctx.fillRect(x + ox + 16, y + 16, 8, 8);
+    ctx.beginPath(); ctx.ellipse(x + ox + 12, y + 38, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function texWest(T) {
+  /* WEST wall from bedroom-wall-crew.jpg — people painted out, not reproduced. */
   const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
   const x = c.getContext('2d');
-  x.fillStyle = '#d8d4cc'; x.fillRect(0, 0, 1024, 1024);
-  x.fillStyle = '#c9c3b8'; for (let i = 0; i < 40; i++) { x.globalAlpha = 0.15; x.fillRect(Math.random() * 1024, Math.random() * 1024, 80, 30); }
+  x.fillStyle = '#ddd8ce'; x.fillRect(0, 0, 1024, 1024);
+  x.fillStyle = '#cfc8bc'; for (let i = 0; i < 60; i++) { x.globalAlpha = 0.12; x.fillRect(Math.random() * 1024, Math.random() * 1024, 90, 28); }
   x.globalAlpha = 1;
-  /* deep red / orange-red lower band */
-  const g = x.createLinearGradient(0, 640, 0, 1024);
-  g.addColorStop(0, '#7a2a18'); g.addColorStop(1, '#5a1c10');
-  x.fillStyle = g; x.fillRect(0, 700, 1024, 324);
-  scrawl(x, 1024, 700, '#1c1a16', 140, 3);
-  scrawl(x, 1024, 700, '#3a2a22', 60, 9);
-  doodles(x, 1024, 690, 11);
-  scrawl(x, 1024, 300, '#0e0e0e', 40, 21); /* some writing over the red, drawn in the lower band via translate */
-  x.save(); x.beginPath(); x.rect(0, 700, 1024, 324); x.clip(); scrawl(x, 1024, 1024, '#1a120e', 50, 15); x.restore();
-  joeTag(x, 512, 360, 2.15);
+  /* deep red lower band — photo split sits low, about the bottom quarter */
+  const g = x.createLinearGradient(0, 740, 0, 1024);
+  g.addColorStop(0, '#7a2818'); g.addColorStop(0.5, '#6a2014'); g.addColorStop(1, '#4e160e');
+  x.fillStyle = g; x.fillRect(0, 752, 1024, 272);
+  x.fillStyle = '#8a3a28'; x.globalAlpha = 0.35; x.fillRect(0, 748, 1024, 8); x.globalAlpha = 1;
+  scrawl(x, 1024, 752, '#1c1a16', 220, 3);
+  scrawl(x, 1024, 752, '#3a2a22', 90, 9);
+  doodles(x, 1024, 740, 11);
+  phrases(x, [
+    ['stay', 40, 80, 34, -0.08, 0.55], ['ok', 200, 160, 22, 0.1, 0.4],
+    ['yeah', 60, 300, 26, -0.12, 0.45], ['here', 880, 120, 28, 0.15, 0.4],
+    ['up', 40, 520, 40, 0.05, 0.35], ['go', 300, 640, 22, -0.2, 0.4]
+  ], '#1a1814');
+  x.save(); x.beginPath(); x.rect(0, 752, 1024, 272); x.clip(); scrawl(x, 1024, 1024, '#1a120e', 70, 15); x.restore();
+  /* JOE tag on the right of the upper wall, gold spray with a cross in the O */
+  joeTag(x, 780, 340, 1.85);
+  socket(x, 900, 900);
+  /* skirting */
+  x.fillStyle = '#2a1a14'; x.fillRect(0, 1008, 1024, 16);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 function texNorth(T) {
+  /* NORTH wall from bedroom-wall-red-white.jpg — people painted out, not reproduced. */
   const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
   const x = c.getContext('2d');
-  /* top third off-white with scrawl */
-  x.fillStyle = '#d6d1c8'; x.fillRect(0, 0, 1024, 340);
-  scrawl(x, 1024, 340, '#1a1814', 70, 4);
-  doodles(x, 1024, 330, 8);
-  /* lower two-thirds deep red */
-  const g = x.createLinearGradient(0, 340, 0, 1024);
+  /* white upper half */
+  x.fillStyle = '#e6e0d6'; x.fillRect(0, 0, 1024, 512);
+  scrawl(x, 1024, 512, '#1a1814', 110, 4);
+  doodles(x, 1024, 500, 8);
+  phrases(x, [
+    ['hey', 360, 70, 24, -0.1, 0.45], ['yes', 520, 200, 20, 0.12, 0.4],
+    ['out', 900, 280, 22, -0.08, 0.35]
+  ], '#1a1814');
+  /* red lower half */
+  const g = x.createLinearGradient(0, 512, 0, 1024);
   g.addColorStop(0, '#8a2e1a'); g.addColorStop(1, '#5c1e12');
-  x.fillStyle = g; x.fillRect(0, 340, 1024, 684);
-  scrawl(x, 1024, 1024, '#0a0a0a', 90, 6);
-  /* a few white scribbled phrases — abstract, not a transcript of the room */
-  x.fillStyle = '#f3f0e8'; x.globalAlpha = 0.8; x.font = 'italic 36px Georgia, serif';
-  x.fillText('wake up', 120, 520); x.fillText('still here', 580, 640); x.fillText('one more', 200, 820);
-  x.globalAlpha = 1;
-  /* Bob Marley-style poster (evocation only: pan-African blocks + generic silhouette, not a reproduction) */
-  x.fillStyle = '#1a1a1a'; x.fillRect(40, 36, 210, 280);
-  x.fillStyle = '#1f7a3a'; x.fillRect(50, 46, 190, 80);
-  x.fillStyle = '#e6c24a'; x.fillRect(50, 126, 190, 80);
-  x.fillStyle = '#b01a1a'; x.fillRect(50, 206, 190, 96);
-  x.fillStyle = '#111'; x.beginPath(); x.arc(145, 170, 44, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#222'; x.beginPath(); x.ellipse(145, 230, 40, 28, 0, 0, Math.PI * 2); x.fill();
-  /* dark poster / flag, high right */
-  x.fillStyle = '#1a1210'; x.fillRect(760, 40, 210, 150);
-  x.strokeStyle = '#3a2a22'; x.lineWidth = 4; x.strokeRect(760, 40, 210, 150);
-  x.fillStyle = '#5a2018'; x.fillRect(780, 70, 170, 18); x.fillRect(780, 110, 120, 18);
-  /* double plug socket, right on the red */
-  x.fillStyle = '#d8d4cc'; x.fillRect(820, 700, 86, 54);
-  x.strokeStyle = '#333'; x.lineWidth = 3; x.strokeRect(820, 700, 86, 54);
-  x.fillStyle = '#333';
-  for (const ox of [16, 52]) { x.fillRect(820 + ox, 716, 8, 8); x.fillRect(820 + ox + 14, 716, 8, 8); x.fillRect(820 + ox + 4, 730, 16, 8); }
+  x.fillStyle = g; x.fillRect(0, 512, 1024, 512);
+  x.fillStyle = '#9a3a22'; x.globalAlpha = 0.4; x.fillRect(0, 508, 1024, 8); x.globalAlpha = 1;
+  scrawl(x, 1024, 1024, '#0a0a0a', 120, 6);
+  /* paler strip with I H8 SHAVE, mid-right on the red, as in the photo */
+  x.fillStyle = '#c9b8a0'; x.globalAlpha = 0.85; x.fillRect(560, 560, 280, 70); x.globalAlpha = 1;
+  x.fillStyle = '#1a1a1a'; x.font = 'bold 36px Arial,sans-serif';
+  x.fillText('I H8 SHAVE', 575, 608);
+  /* BOB MARLEY ONE LOVE poster — evocation only, pan-African blocks, no face */
+  x.fillStyle = '#141414'; x.fillRect(200, 40, 250, 330);
+  x.fillStyle = '#1f7a3a'; x.fillRect(212, 52, 226, 90);
+  x.fillStyle = '#e6c24a'; x.fillRect(212, 142, 226, 90);
+  x.fillStyle = '#b01a1a'; x.fillRect(212, 232, 226, 124);
+  x.fillStyle = '#f4f0e8'; x.textAlign = 'center';
+  x.font = 'bold 22px Arial,sans-serif'; x.fillText('BOB MARLEY', 325, 100);
+  x.font = 'bold 20px Arial,sans-serif'; x.fillText('ONE LOVE', 325, 300);
+  x.textAlign = 'left';
+  /* dark poster, top right — ball on a dark field, not a reproduction */
+  x.fillStyle = '#121010'; x.fillRect(760, 20, 230, 200);
+  x.strokeStyle = '#3a2a22'; x.lineWidth = 4; x.strokeRect(760, 20, 230, 200);
+  x.fillStyle = '#d8d4cc'; x.beginPath(); x.arc(875, 110, 48, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#222'; x.lineWidth = 3;
+  x.beginPath(); x.arc(875, 110, 48, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(875, 110, 18, 0, Math.PI * 2); x.stroke();
+  socket(x, 820, 700);
+  /* hanging white cable from the socket, as in the photo */
+  x.strokeStyle = '#e8e4dc'; x.lineWidth = 4; x.beginPath(); x.moveTo(890, 758); x.bezierCurveTo(900, 820, 930, 880, 910, 1000); x.stroke();
+  x.fillStyle = '#2a1a14'; x.fillRect(0, 1008, 1024, 16);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+function texSide(T) {
+  /* East / south walls — plausible cream upper + red lower. No photo; uncertain. */
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ddd6cc'; x.fillRect(0, 0, 1024, 640);
+  scrawl(x, 1024, 640, '#2a241c', 50, 19);
+  const g = x.createLinearGradient(0, 640, 0, 1024);
+  g.addColorStop(0, '#8a321c'); g.addColorStop(1, '#5a1c10');
+  x.fillStyle = g; x.fillRect(0, 640, 1024, 384);
+  x.save(); x.beginPath(); x.rect(0, 640, 1024, 384); x.clip(); scrawl(x, 1024, 1024, '#1a100c', 40, 21); x.restore();
+  x.fillStyle = '#2a1a14'; x.fillRect(0, 1008, 1024, 16);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 
 function texRed(T) {
@@ -139,9 +195,10 @@ function texRed(T) {
 }
 
 function texShirt(T) {
+  /* wide grey / off-white horizontal stripes, as in the north-wall photo */
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const x = c.getContext('2d');
-  for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#f2f0ea' : '#2c2c30'; x.fillRect(0, i * 25.6, 128, 25.6); }
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e8e6e0' : '#8a8a8e'; x.fillRect(0, i * 32, 128, 32); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t;
 }
 
@@ -150,7 +207,9 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   if (window.IE_V130_23 === false) return { info, owns: () => false, enter() {}, leave() {}, update() {} };
 
   const g = new T.Group(); g.name = 'bedroom-23-sturdee'; g.position.set(RX, FY, RZ); g.visible = false; S.add(g);
-  const M = (col, extra) => new T.MeshBasicMaterial(Object.assign({ color: col }, extra || {}));
+  const _outer = new T.Mesh(new T.BoxGeometry(W + 1.2, H1 + H2 + 1.4, D + 1.2), new T.MeshBasicMaterial({ color: 0x0b0c0e, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }));
+  _outer.position.y = (H1 + H2) / 2; _outer.renderOrder = -2; g.add(_outer);
+  const M = (col, extra) => new T.MeshBasicMaterial(Object.assign({ color: col, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }, extra || {}));
   const add = (par, geo, mat, x, y, z, rx, ry, rz) => {
     const m = new T.Mesh(geo, typeof mat === 'number' ? M(mat) : mat);
     m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
@@ -159,15 +218,32 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   const B = (a, b, c) => new T.BoxGeometry(a, b, c);
 
   /* ---------- downstairs hall (dingy, simple) ---------- */
+  /* Floor + four walls only — no ceiling, so the stair well opens into the bedroom. */
   const down = new T.Group(); down.name = 'b23-down'; g.add(down);
-  { const mats = [M(0x4a342c), M(0x4a342c), M(0x2a221c), M(0x5a4a3c), M(0x4a342c), M(0x4a342c)];
-    mats.forEach(m => m.side = T.BackSide);
-    const hall = new T.Mesh(B(W, H1, D), mats); hall.position.y = H1 / 2; down.add(hall); }
-  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, D / 2 - 0.04); /* front door (exit) */
-  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, D / 2 - 0.02);
+  add(down, B(W, 0.06, D), 0x5a4a3c, 0, 0.03, 0);
+  add(down, B(0.08, H1, D), 0x4a342c, -W / 2 + 0.04, H1 / 2, 0);
+  add(down, B(0.08, H1, D), 0x4a342c, W / 2 - 0.04, H1 / 2, 0);
+  add(down, B(W, H1, 0.08), 0x4a342c, 0, H1 / 2, D / 2 - 0.04);
+  add(down, B(W, H1, 0.08), 0x4a342c, 0, H1 / 2, -D / 2 + 0.04);
+  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, D / 2 - 0.08); /* front door (exit) */
+  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, D / 2 - 0.06);
+  add(down, B(1.0, 2.1, 0.08), 0x2b2b30, 0, 1.05, -D / 2 + 0.08); /* back door (garden/alley) */
+  add(down, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, -D / 2 + 0.06);
   add(down, B(0.9, 0.8, 0.4), 0x3b2a22, -3.2, 0.4, -2.8); /* side table */
-  add(down, B(1.6, 0.7, 0.5), 0x2a2a2e, 3.0, 0.35, -3.2);
   add(down, B(0.08, 0.7, 1.1), 0x6a8090, 4.05, 1.6, 0.8); /* window glow */
+  /* v136: cheap downstairs — sofa, TV, kitchen, ceiling light, door switch */
+  add(down, B(0.95, 0.55, 2.2), 0x4a3a32, 2.85, 0.35, 0.2);
+  add(down, B(0.3, 0.5, 2.2), 0x5a4840, 3.2, 0.85, 0.2);
+  add(down, B(0.9, 0.18, 0.5), 0x3a2e28, 2.85, 0.45, -0.95);
+  add(down, B(0.9, 0.18, 0.5), 0x3a2e28, 2.85, 0.45, 1.35);
+  add(down, B(1.1, 0.55, 0.4), 0x2a2a2e, 1.15, 0.32, 2.85);
+  add(down, B(1.0, 0.58, 0.08), 0x111214, 1.15, 1.05, 2.72);
+  add(down, B(2.2, 0.9, 0.62), 0x8a8a88, 2.4, 0.45, -3.15);
+  add(down, B(2.2, 0.04, 0.62), 0xc8c4bc, 2.4, 0.92, -3.15);
+  add(down, B(0.55, 0.06, 0.4), 0x333333, 2.85, 0.97, -3.15);
+  add(down, B(0.7, 1.4, 0.5), 0x7a7a78, 3.4, 1.6, -3.15);
+  const downLight = add(down, B(0.4, 0.06, 0.4), 0xfff0c8, 0.8, H1 - 0.1, 0.2);
+  add(down, B(0.04, 0.12, 0.08), 0xe8e4dc, 0.75, 1.25, D / 2 - 0.1); /* switch by the front door */
 
   /* stairs along the west wall, rising toward -z (back of the house) */
   const stairs = new T.Group(); stairs.name = 'b23-stairs'; g.add(stairs);
@@ -176,30 +252,32 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     add(stairs, B(1.15, 0.08, run + 0.02), 0x5a4a3c, xS, rise * (i + 1) - 0.04, z0 - run * i - run / 2);
     add(stairs, B(0.06, rise * (i + 1), 0.06), 0x3a3a3e, xS - 0.58, rise * (i + 1) / 2, z0 - run * i - run / 2);
   }
-  add(stairs, B(1.2, 0.08, 1.1), 0x5a4a3c, xS, H1 + 0.04, z0 - run * STEPS - 0.4); /* top landing */
+  add(stairs, B(1.2, 0.08, 0.9), 0x5a4a3c, xS, H1 + 0.04, z0 - run * STEPS - 0.55); /* top landing, on the upstairs floor */
 
   /* ---------- upstairs bedroom ---------- */
   const up = new T.Group(); up.name = 'b23-up'; up.position.y = H1; g.add(up);
-  const westT = texWest(T), northT = texNorth(T), redT = texRed(T), shirtT = texShirt(T);
-  const westM = new T.MeshBasicMaterial({ map: westT, side: T.DoubleSide });
-  const northM = new T.MeshBasicMaterial({ map: northT, side: T.DoubleSide });
-  const redM = new T.MeshBasicMaterial({ map: redT, side: T.DoubleSide });
+  const westT = texWest(T), northT = texNorth(T), sideT = texSide(T), shirtT = texShirt(T);
+  const westM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: westT, side: T.DoubleSide });
+  const northM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: northT, side: T.DoubleSide });
+  const sideM = new T.MeshBasicMaterial({ depthWrite: true, transparent: false, fog: false, toneMapped: false, map: sideT, side: T.DoubleSide });
   const ceilM = M(0x2a2420, { side: T.DoubleSide });
   const floorM = M(0x3a2a22, { side: T.DoubleSide });
-  /* walls: +z is south (toward stairs/door below), -z is NORTH, -x is WEST, +x is east/side */
+  /* walls: +z is south (toward stairs/door below), -z is NORTH, -x is WEST, +x is east (east/south plausible, no photo) */
   add(up, B(0.06, H2, D), westM, -W / 2 + 0.03, H2 / 2, 0, 0, 0, 0);
   add(up, B(W, H2, 0.06), northM, 0, H2 / 2, -D / 2 + 0.03);
-  add(up, B(0.06, H2, D), redM, W / 2 - 0.03, H2 / 2, 0);
-  add(up, B(W, H2, 0.06), redM, 0, H2 / 2, D / 2 - 0.03);
+  add(up, B(0.06, H2, D), sideM, W / 2 - 0.03, H2 / 2, 0);
+  add(up, B(W, H2, 0.06), sideM, 0, H2 / 2, D / 2 - 0.03);
   add(up, B(W, 0.06, D), ceilM, 0, H2 - 0.03, 0);
-  add(up, B(W, 0.06, D), floorM, 0, 0.03, 0);
-  /* opening for the stairs (west-back of upstairs floor is solid; hole toward west-front) */
-  /* stair arrives at x=-2.9, z ≈ 1.6-2.4 = -0.8 relative to hall; hall z is shared. Hole in floor already by not blocking — a darker well: */
-  add(up, B(1.3, 0.1, 2.6), 0x1a1410, xS, 0.02, 0.4);
+  /* real stair well: four floor slabs leave a hole where the flight arrives */
+  const hx0 = xS - 0.65, hx1 = xS + 0.65, hz0 = -0.6, hz1 = 1.85;
+  add(up, B(W / 2 - hx1, 0.06, D), floorM, (hx1 + W / 2) / 2, 0.03, 0);
+  add(up, B(hx0 + W / 2, 0.06, D), floorM, (-W / 2 + hx0) / 2, 0.03, 0);
+  add(up, B(hx1 - hx0, 0.06, hz0 + D / 2), floorM, (hx0 + hx1) / 2, 0.03, (-D / 2 + hz0) / 2);
+  add(up, B(hx1 - hx0, 0.06, D / 2 - hz1), floorM, (hx0 + hx1) / 2, 0.03, (hz1 + D / 2) / 2);
 
   /* striped shirt hanging, top left of north wall */
-  add(up, B(0.55, 0.95, 0.08), new T.MeshBasicMaterial({ map: shirtT }), -2.6, H2 - 0.7, -D / 2 + 0.12);
-  add(up, B(0.08, 0.08, 0.08), 0x333, -2.6, H2 - 0.22, -D / 2 + 0.1);
+  add(up, B(0.7, 1.15, 0.08), new T.MeshBasicMaterial({ map: shirtT }), -3.35, H2 - 0.75, -D / 2 + 0.12);
+  add(up, B(0.08, 0.08, 0.08), 0x333, -3.35, H2 - 0.16, -D / 2 + 0.1);
 
   /* light switch on the red (east) wall */
   add(up, B(0.04, 0.12, 0.08), 0xe8e4dc, W / 2 - 0.05, 1.2, 1.6);
@@ -208,11 +286,14 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   add(up, B(0.7, 0.7, 0.5), 0x4a3a2c, -W / 2 + 0.55, 0.35, -D / 2 + 0.5);
   add(up, B(0.18, 0.16, 0.12), 0x1a1a1a, -W / 2 + 0.5, 0.78, -D / 2 + 0.5);
 
-  /* red mattress on the floor along the north wall, white clothes piled on it */
-  add(up, B(2.8, 0.16, 1.35), 0x8a2424, 0.4, 0.14, -D / 2 + 0.9);
-  add(up, B(1.1, 0.22, 0.7), 0xf2efe8, 0.1, 0.32, -D / 2 + 0.85);
-  add(up, B(0.7, 0.16, 0.5), 0xe8e4dc, 0.7, 0.3, -D / 2 + 1.15);
-  add(up, B(0.5, 0.12, 0.4), 0xd8d4cc, -0.5, 0.28, -D / 2 + 0.7);
+  /* red mattress on the floor along the north wall (left/centre), white clothes piled on it */
+  add(up, B(2.6, 0.18, 1.35), 0x8a2424, -1.1, 0.14, -D / 2 + 0.9);
+  add(up, B(1.1, 0.22, 0.7), 0xf2efe8, -1.5, 0.32, -D / 2 + 0.85);
+  add(up, B(0.7, 0.16, 0.5), 0xe8e4dc, -0.7, 0.3, -D / 2 + 1.15);
+  add(up, B(0.5, 0.12, 0.4), 0xd8d4cc, -1.8, 0.28, -D / 2 + 0.7);
+  /* teal / green bedding heap in the foreground, as in the north photo */
+  add(up, B(1.5, 0.2, 1.1), 0x6a8a6a, 1.3, 0.16, -D / 2 + 1.8);
+  add(up, B(0.8, 0.14, 0.6), 0x8aaa8a, 1.5, 0.28, -D / 2 + 1.6);
 
   /* messy bedding and clothes all over the floor */
   const clutter = [[-0.8, 0.08, 0.6, 0.7, 0.1, 0.5, 0xc8c0b4], [1.6, 0.07, 0.2, 0.6, 0.08, 0.4, 0x2a2a30],
@@ -235,12 +316,16 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   /* posters already on the north texture; a leaning poster board on the east wall */
   add(up, B(0.04, 0.7, 0.5), 0x1a1a22, W / 2 - 0.08, 1.4, -0.8);
 
-  /* dim warm fill — a low amber panel in the ceiling, plus the strobe in the west-north corner */
-  add(up, B(1.2, 0.04, 0.8), 0x6a4a28, 0.8, H2 - 0.06, 0.4);
+  /* dim warm fill + corner fixture + Viper-style whole-room ceiling wash */
+  const fillLight = add(up, B(1.2, 0.04, 0.8), 0x6a4a28, 0.8, H2 - 0.06, 0.4);
   const strobe = add(up, B(0.12, 0.08, 0.12), M(0xfff4d0), -W / 2 + 0.35, H2 - 0.1, -D / 2 + 0.35);
   const halo = add(up, B(0.28, 0.04, 0.28), M(0xffe8a0, { transparent: true, opacity: 0.35 }), -W / 2 + 0.35, H2 - 0.14, -D / 2 + 0.35);
+  const washMat = new T.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false });
+  const wash = new T.Mesh(new T.PlaneGeometry(W - 0.3, D - 0.3), washMat);
+  wash.rotation.x = Math.PI / 2; wash.position.y = H2 - 0.2; up.add(wash);
   strobe.name = 'b23-strobe';
-  info.strobe = strobe; info.halo = halo;
+  info.strobe = strobe; info.halo = halo; info.wash = wash; info.fillLight = fillLight;
+  add(up, B(0.04, 0.12, 0.08), 0xe8e4dc, -W / 2 + 0.08, 1.2, 1.6); /* upstairs switch */
 
   /* ---------- occupancy / movement ---------- */
   let cur = null, busy = 0, exitAt = 0, dwell = 0, btn = null;
@@ -248,7 +333,7 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
     if (btn) return btn;
     btn = document.createElement('button');
     btn.id = 'ie-b23-btn'; btn.type = 'button';
-    btn.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:40;display:none;padding:10px 16px;font:700 14px/1 system-ui,sans-serif;color:#111;background:#f4f0e6;border:0;border-radius:8px;letter-spacing:.04em';
+    btn.style.cssText = 'position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:140;display:none;padding:12px 20px;font:bold 16px Arial,sans-serif;color:#e8e2d2;background:#0b0e12;border:2px solid #b9a97f;border-radius:8px;cursor:pointer;pointer-events:auto;touch-action:manipulation;letter-spacing:.04em';
     document.body.appendChild(btn);
     const go = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (act) act(); };
     btn.onclick = go; btn.ontouchend = go;
@@ -262,14 +347,14 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   const ground = (x, z) => {
     if (!cur) return null;
     const lx = x - RX, lz = z - RZ;
-    /* stairs: x around xS, z from z0 down to z0-2.4, y from 0 to H1 */
-    const sx0 = xS - 0.7, sx1 = xS + 0.7, zTop = z0 - 2.4, zBot = z0 + 0.15;
-    if (lx > sx0 && lx < sx1 && lz < zBot && lz > zTop - 0.3) {
+    /* stairs: x around xS, z from z0 down through the well, y from 0 to H1 */
+    const sx0 = xS - 0.7, sx1 = xS + 0.7, zTop = -0.6, zBot = z0 + 0.15;
+    if (lx > sx0 && lx < sx1 && lz < zBot && lz > zTop - 0.15) {
       const t = Math.max(0, Math.min(1, (zBot - lz) / (zBot - zTop)));
       return FY + t * H1;
     }
     if (/* upstairs, not in the well */ Math.abs(lx) < W / 2 - 0.2 && Math.abs(lz) < D / 2 - 0.2) {
-      const onWell = lx > sx0 - 0.1 && lx < sx1 + 0.1 && lz > zTop - 0.2 && lz < z0 + 0.2;
+      const onWell = lx > sx0 - 0.1 && lx < sx1 + 0.1 && lz > zTop - 0.15 && lz < zBot;
       if (!onWell && (P.pos.y - FY) > H1 * 0.55) return FY + H1;
     }
     return FY;
@@ -295,56 +380,101 @@ export function initBedroom23({ T, S, CAM, P, LITE, warp, fx }) {
   function enter(d) {
     if (cur || busy) return; busy = 1; hide(); fadeOn(); info.enters++;
     setTimeout(() => {
-      g.visible = true; cur = d; info.inside = true; fx.cullT = 0;
-      P.pos.set(RX, FY + 1.7, RZ + D / 2 - 1.6); P.yaw = Math.PI; P.pitch = 0; /* face into the house, away from the door */
+      g.visible = true; cur = d; info.inside = true; window.__ieInside = true; fx.cullT = 0;
+      try { (fx.ieSwitch || window.__ieSwitch).show(true); } catch (_) {}
+      const back = d && d.side === 'back';
+      P.pos.set(RX, FY + 1.7, RZ + (back ? -D / 2 + 1.6 : D / 2 - 1.6));
+      P.yaw = back ? 0 : Math.PI; P.pitch = 0; /* face into the house, away from the door used */
       busy = 0; dwell = 0; exitAt = performance.now();
     }, 180);
   }
+  function pickExit() {
+    const d = cur; if (!d) return null;
+    const lz = P.pos.z - RZ;
+    const mate = d.mate || null;
+    if (lz < -D / 2 + 1.7 && mate) return mate;
+    if (lz > D / 2 - 1.7 && d.side === 'back' && mate) return mate;
+    return d;
+  }
   function leave() {
     if (!cur || busy) return; busy = 1; hide(); fadeOn(); info.exits++;
-    const d = cur;
+    const d = pickExit() || cur;
     setTimeout(() => {
-      g.visible = false; cur = null; info.inside = false;
-      let x = d.x + d.ox * 1.7, z = d.z + d.oz * 1.7;
+      g.visible = false; cur = null; info.inside = false; window.__ieInside = false;
+      try {
+        if (window.__fx128) window.__fx128.inside = false;
+        if (fx.v128 && fx.v128.resetInside) fx.v128.resetInside();
+        else if (fx.v128 && 'cur' in fx.v128) fx.v128.cur = null;
+        (window.__ieSwitch || {}).hide && window.__ieSwitch.hide();
+      } catch (_) {}
+      const ox = d.ox || 0, oz = d.oz || 1, dx0 = d.x, dz0 = d.z;
+      let x = dx0 + ox * 1.7, z = dz0 + oz * 1.7;
       const clearOK = (x, z) => { const C = window.__collide; return !C || !C(x, z, 0.8); };
-      for (const k of [1.7, 2.4, 3.2, 4.2]) { x = d.x + d.ox * k; z = d.z + d.oz * k; if (clearOK(x, z)) break; }
+      for (const k of [1.7, 2.4, 3.2, 4.2, 5.5]) {
+        x = dx0 + ox * k; z = dz0 + oz * k;
+        if (clearOK(x, z)) break;
+        if (clearOK(x - oz * 1.2, z + ox * 1.2)) { x = x - oz * 1.2; z = z + ox * 1.2; break; }
+        if (clearOK(x + oz * 1.2, z - ox * 1.2)) { x = x + oz * 1.2; z = z - ox * 1.2; break; }
+      }
       const hAt = (x, z) => { try { return fx.earth && fx.earth.heightAt ? Math.max(0, fx.earth.heightAt(x, z)) : 0; } catch (_) { return 0; } };
-      P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-d.ox, -d.oz); P.pitch = 0;
+      P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-ox, -oz); P.pitch = 0;
       fx.cullT = 0; busy = 0; exitAt = performance.now(); dwell = 0;
     }, 180);
   }
 
-  const FLASH = 1.5; /* Hz, under the 3 Hz photosensitive guideline */
+  const FLASH = 2; /* Hz, at or under the 3 Hz photosensitive guideline */
+  function applyLights() {
+    const sw = window.__ieSwitch;
+    const lights = !sw || sw.lights !== false;
+    if (fillLight) fillLight.visible = lights;
+    if (downLight) downLight.visible = lights;
+    ceilM.color.setHex(lights ? 0x2a2420 : 0x100e0c);
+  }
+  try { (window.__ieSwitch || fx.ieSwitch) && (window.__ieSwitch || fx.ieSwitch).watch && (window.__ieSwitch || fx.ieSwitch).watch(applyLights); } catch (_) {}
   function update(t) {
     if (!cur) return;
     clamp();
-    /* strobe: brief on-pulse at 1.5 Hz, or a steady dim glow if reduced motion */
+    applyLights();
+    /* whole-room strobe: brief on-pulse at 2 Hz, or a steady dim glow if reduced motion; respects the shared STROBE toggle */
+    const sw = window.__ieSwitch;
+    const strobeOn = !sw || sw.strobe !== false;
     if (strobe) {
       const quiet = reduce();
-      const mat = strobe.material, hm = halo.material;
-      if (quiet) { mat.color.setHex(0xffe8b0); hm.opacity = 0.25; }
+      const mat = strobe.material, hm = halo.material, wm = wash.material;
+      if (!strobeOn) { mat.color.setHex(0x3a3828); hm.opacity = 0; wm.opacity = 0; }
+      else if (quiet) { mat.color.setHex(0xffe8b0); hm.opacity = 0.25; wm.opacity = 0.2; }
       else {
-        const phase = (t * FLASH) % 1; /* 0..1 each flash */
-        const on = phase < 0.12; /* short duty cycle, not a black/white room flip */
+        const phase = (t * FLASH) % 1;
+        const on = phase < 0.12;
         mat.color.setHex(on ? 0xfff8e8 : 0x6a6048);
         hm.opacity = on ? 0.7 : 0.12;
+        wm.opacity = on ? 0.85 : 0;
       }
     }
     const lx = P.pos.x - RX, lz = P.pos.z - RZ;
-    const nearDoor = Math.abs(lx) < 1.3 && lz > D / 2 - 1.5 && (P.pos.y - FY) < 2.2;
-    const fz = Math.cos(P.yaw); /* door is at +z, leaving is looking toward +z ≈ yaw 0? player yaw: we entered with yaw=PI looking -z. Exit looking +z means yaw ≈ 0, cos(yaw)>0. */
-    if (nearDoor && !busy) {
-      show('EXIT — tap / Enter / F', leave);
+    const nearFront = Math.abs(lx) < 1.3 && lz > D / 2 - 1.5;
+    const nearBack = Math.abs(lx) < 1.3 && lz < -D / 2 + 1.5;
+    /* EXIT is always available from any room, including upstairs */
+    if (!busy) show('EXIT — tap / Enter / F', leave);
+    if (nearFront && !busy) {
       dwell = (lz > D / 2 - 1.1 && Math.cos(P.yaw) > 0.5) ? dwell + 1 / 60 : 0;
       if (dwell > 0.4 && performance.now() - exitAt > 900) leave();
-    } else if (!busy) { hide(); dwell = 0; }
+    } else if (nearBack && !busy) {
+      dwell = (lz < -D / 2 + 1.1 && Math.cos(P.yaw) < -0.5) ? dwell + 1 / 60 : 0;
+      if (dwell > 0.4 && performance.now() - exitAt > 900) leave();
+    } else dwell = 0;
   }
 
   addEventListener('keydown', e => {
-    if (!cur || !btn || btn.style.display !== 'block') return;
+    if (!cur || busy) return;
     if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); leave(); }
   });
 
+  function resetInside() {
+    g.visible = false; cur = null; info.inside = false; window.__ieInside = false;
+    busy = 0; hide(); dwell = 0;
+    try { (window.__ieSwitch || {}).hide && window.__ieSwitch.hide(); } catch (_) {}
+  }
   info.ready = true; fx.b23Info = info; window.__b23 = info;
-  return { info, owns, enter, leave, update, AT };
+  return { info, owns, enter, leave, update, resetInside, AT };
 }

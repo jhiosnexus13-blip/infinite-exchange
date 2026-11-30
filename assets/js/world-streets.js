@@ -15,6 +15,8 @@ export function initStreets(o, X) {
   const park = P(X.park.poly); addBox(park); for (const f of X.green_extra || []) addBox(P(f)); if (X.centre) addBox(P(X.centre.poly)); const TR = X.terrace; if (TR) { const hs = TR.houses; boxes.push([TR.front - TR.depth - 3, hs[0][0] - 1, TR.front + 4, hs[hs.length - 1][0] + TR.w + 1]); }
   boxes.push([-155, 2286, -75, 2362]); // v60: Beatty Close flats + green + flanking blocks + bungalows plot
   boxes.push([-217, 2325, -176, 2375]); // v56: The Avenue pub + forecourt (built below) keeps filler terraces off its plot
+  boxes.push([-140, 2414, -116, 2473]); // v132: unlabelled continuous terrace on the east side of the Sturdee curve
+  boxes.push([-91, 2492, -80, 2542]); // v132: Cunningham Avenue flats lining the N–S avenue, east of the road
   const hit = (x, y) => boxes.some(q => x > q[0] && x < q[2] && y > q[1] && y < q[3]);
   const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
   const nearRoad = (p, skip) => roads.some(([n, R]) => n !== skip && R.some((a, i) => i < R.length - 1 && dseg(p, a, R[i + 1]) < 7));
@@ -101,9 +103,14 @@ export function initStreets(o, X) {
     const ex = Math.max(...park.map(p => p[0])), ny = (Math.min(...park.map(p => p[1])) + Math.max(...park.map(p => p[1]))) / 2;
     add(new T.BoxGeometry(12, 0.06, 16), M(0x2b2f33), ex - 8, ny, 0.12);
     add(new T.BoxGeometry(0.25, 2.4, 0.25), M(0xffb21e), ex - 5, ny + 4, 1.2); add(new T.BoxGeometry(2, 0.2, 2), M(0xffb21e), ex - 5, ny + 4, 2.4); add(new T.BoxGeometry(0.8, 0.1, 4.2), M(0xff7a1e), ex - 5, ny + 1.6, 1.25).rotation.x = 0.55; // slide
-    for (const dx of [-1.6, 1.6]) add(new T.BoxGeometry(0.15, 2.6, 0.15), M(0xd8a020), ex - 10 + dx, ny + 4, 1.3); add(new T.BoxGeometry(3.4, 0.15, 0.15), M(0xd8a020), ex - 10, ny + 4, 2.6); // swings
+    for (const dx of [-1.6, 1.6]) add(new T.BoxGeometry(0.15, 2.6, 0.15), M(0xd8a020), ex - 10 + dx, ny + 4, 1.3); add(new T.BoxGeometry(3.4, 0.15, 0.15), M(0xd8a020), ex - 10, ny + 4, 2.6); // one swing bay
     for (const dx of [-0.6, 0.6]) add(new T.BoxGeometry(0.5, 0.1, 0.4), M(0x222222), ex - 10 + dx, ny + 4, 0.7);
-    for (const [dx, dy, c] of [[-8, -3, 0xff4b4b], [-11, -4, 0x4bb3ff], [-6, -5, 0x7dff6a]]) { add(new T.CylinderGeometry(0.08, 0.08, 0.6, 5), M(0x999999), ex + dx, ny + dy, 0.3); add(new T.SphereGeometry(0.45, 8, 6), M(c), ex + dx, ny + dy, 0.85); } // springers
+    /* v136: 2 spring rockers (not 3), plus a blue bench; no extra swing bays */
+    for (const [dx, dy, c] of [[-8, -3, 0xff4b4b], [-11, -4, 0x4bb3ff]]) { add(new T.CylinderGeometry(0.08, 0.08, 0.6, 5), M(0x999999), ex + dx, ny + dy, 0.3); add(new T.SphereGeometry(0.45, 8, 6), M(c), ex + dx, ny + dy, 0.85); }
+    add(new T.BoxGeometry(1.6, 0.12, 0.45), M(0x2a4a8a), ex - 7, ny - 5, 0.55);
+    add(new T.BoxGeometry(1.6, 0.08, 0.12), M(0x2a4a8a), ex - 7, ny - 5, 0.95);
+    add(new T.BoxGeometry(0.1, 0.45, 0.4), M(0x1a1a1e), ex - 7.7, ny - 5, 0.3);
+    add(new T.BoxGeometry(0.1, 0.45, 0.4), M(0x1a1a1e), ex - 6.3, ny - 5, 0.3);
     // footpath + lamp on the south side
     const sy = Math.min(...park.map(p => p[1])) - 2.2, wx = Math.min(...park.map(p => p[0]));
     add(new T.BoxGeometry(ex - wx + 6, 0.05, 2.2), M(0x6a6560), (ex + wx) / 2, sy, 0.1);
@@ -114,7 +121,7 @@ export function initStreets(o, X) {
       const rs = new T.Shape([new T.Vector2(-(y1 - y0) / 2 - 0.4, 0), new T.Vector2((y1 - y0) / 2 + 0.4, 0), new T.Vector2(0, 2.6)]); const rg = new T.ExtrudeGeometry(rs, { depth: x1 - x0 + 0.8, bevelEnabled: false }); rg.translate(0, 0, -(x1 - x0 + 0.8) / 2);
       add(rg, M(0x5a2e22), cxx, cyy, 3.2, Math.PI / 2);
       for (const dx of [-8, -3, 3, 8]) add(new T.BoxGeometry(1.4, 1.1, 0.1), M(0xdfe8f0), cxx + dx, y1 + 0.05, 1.8);
-      const cl = LBL(X.centre.name, '#ffb08a', 1.6); const cw = warp(cxx, cyy); cl.position.set(cw.x, 8, cw.z); S.add(cl); } }
+      /* v136: drop the floating 'Newtown Youth & Community Centre' label; the painted sign on the building stays */ } }
   // v56: The Avenue pub, Beatty Road (OSM node 601501713 amenity=pub, e-192/n2359; OSM has no footprint, so a ~20x11 m block set back from Beatty Rd
   // behind its forecourt car park, Beatty Close behind it). From Joseph's Street View: red-brick ground floor, black-and-white half-timbered upper
   // floor with three steep front gables, dark tiled roof, two tall brick chimneys, single-storey brick wing on the right (south), low brick wall,

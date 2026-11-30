@@ -380,9 +380,10 @@ export function initV87({ T, S, LITE, warp, fx, P }) {
         core.position.y = glow.position.y = -LL / 2; piv.add(core, glow); piv.rotation.x = -1.1; r.lasers.push([piv, i]); } }
     { const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:30;font:700 12px monospace'; // v106: in-room toggles (Viper only)
       const mk = (lbl, get, set) => { const b = document.createElement('button'); b.style.cssText = 'background:#100818cc;color:#ff40ff;border:1px solid #ff40ff;border-radius:6px;padding:6px 10px;cursor:pointer'; const f = () => b.textContent = lbl + (get() ? ' ON' : ' OFF'); b.onclick = e => { e.stopPropagation(); set(!get()); f(); b.blur(); }; f(); ui.appendChild(b); };
-      mk('STROBE', () => r.strobeG.visible && !!r.strobe, v => { r.strobe = v ? sm : null; r.strobeG.visible = v; sm.opacity = 0; });
+      mk('STROBE', () => r.strobeG.visible && !!r.strobe, v => { r.strobe = v ? sm : null; r.strobeG.visible = v; sm.opacity = 0; try { if (window.__ieSwitch) { window.__ieSwitch.strobe = v; window.__ieSwitch.paint && window.__ieSwitch.paint(); } } catch (_) {} });
+      mk('LIGHTS', () => r.lights !== false, v => { r.lights = v; if (r.ceilFill) r.ceilFill.visible = v; try { if (window.__ieSwitch) { window.__ieSwitch.lights = v; window.__ieSwitch.paint && window.__ieSwitch.paint(); } } catch (_) {} });
       mk('LASERS', () => r.laserG.visible && r.lasers.length > 0, v => { r.laserG.visible = v; });
-      document.body.appendChild(ui); r.ui = ui; }
+      document.body.appendChild(ui); r.ui = ui; r.lights = true; }
     r.spawn = [ox, oz + 6.8]; r.yaw = 0; r.track = 'manhattan-shuffle-dub-dance-version'; r.loop = true; r.events = ev;
     r.exits = [[ox, oz + 7.6]]; r.evAt = [ox - EW + 1.2, oz - 1];
     const vbase = () => (fx.feature && fx.feature.grp) ? fx.feature.grp.position : (fx.viper && fx.viper.grp && fx.viper.grp.getWorldPosition(new T.Vector3()));
