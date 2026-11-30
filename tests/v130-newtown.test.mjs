@@ -9,13 +9,14 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=135'), 'world.html cache-bust is v=135');
+ok(html.includes('?v=136'), 'world.html cache-bust is v=136');
+ok(!html.includes('?v=135'), 'world.html has no leftover ?v=135');
 ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=135')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=135')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=136')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=136')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -42,7 +43,7 @@ ok(!fill.counts.by_road['Beatty Close'], 'does not overwrite Beatty Close flats'
 const bed = read('assets/js/bedroom-23-sturdee.js');
 ok(bed.includes('JOE') && bed.includes('gold') || bed.includes('#e6c24a'), 'gold JOE tag');
 ok(bed.includes('cross inside the O') || bed.includes('cross inside'), 'cross in the O is documented');
-ok(bed.includes('FLASH') && bed.includes('1.5'), 'strobe is 1.5 Hz');
+ok(bed.includes('FLASH = 2'), 'strobe is 2 Hz (at or under 3 Hz)');
 ok(bed.includes('prefers-reduced-motion'), 'reduced-motion fallback');
 ok(!/label\(.*23|23 Sturdee Avenue|No\.?\s*23/.test(bed), 'bedroom module does not paint an address label');
 ok(bed.includes('-130.54') && bed.includes('2431.35'), 'bedroom target moved to the Sturdee curve mid-terrace');
@@ -84,7 +85,7 @@ const nums = JSON.parse(read('assets/data/gy-housenumbers-v134.json'));
 ok(nums.count === nums.points.length && nums.count > 1000, 'OSM housenumber bake has a town-wide set: ' + nums.count);
 ok(nums.src && nums.src.includes('OpenStreetMap'), 'housenumber bake cites OSM');
 ok(nums.points.every(p => p.num && p.num !== 'None' && /\d/.test(p.num)), 'every baked point has a real housenumber, none guessed as None');
-ok(!nums.points.some(p => Math.abs(p.e + 130.54) < 8 && Math.abs(p.n - 2431.35) < 8), 'OSM extract has no number on the mid-terrace plot (confirmed number is applied in code)');
+ok(!nums.points.some(p => Math.abs(p.e + 130.54) < 8 && Math.abs(p.n - 2431.35) < 8), 'OSM extract has no number on the mid-terrace plot');
 ok(v128.includes('gy-housenumbers-v134.json'), 'v128 loads the housenumber bake');
 
 ok(bed.includes('EXIT — tap / Enter / F') && bed.includes('if (!cur || busy) return'), 'bedroom F/Enter leaves without requiring the button to be showing');
@@ -94,14 +95,15 @@ ok(bed.includes('z-index:140') || bed.includes('z-index: 140'), 'bedroom EXIT is
 
 ok(v128.includes('backOf') && v128.includes("side: 'back'"), 'v128 places enterable back doors');
 ok(v128.includes('gy-housenumbers-v134.json') && v128.includes('numFor') && v128.includes('putPlate'), 'v128 plates front doors from the OSM bake');
-ok(v128.includes("b.special === 'bedroom-23'") && v128.includes("return '23'"), 'mid-terrace door number is applied when OSM has no tag');
+ok(!v128.includes("return '23'"), 'v128 no longer hardcodes a 23 plate');
 ok(v128.includes('EXIT — tap / Enter / F') && v128.includes('cur.special'), 'v128 EXIT stays available from any room');
 
 ok(v131.includes('b128') && v131.includes('backDoor'), 'Sturdee terrace pins and draws back doors');
-ok(v131.includes("rec.num = '23'"), 'mid-terrace carries the confirmed door number');
+ok(!v131.includes("rec.num = '23'"), 'v131 no longer hardcodes a 23 plate');
+ok(v131.includes("rec.special = 'bedroom-23'"), 'mid-terrace still wires the special interior');
 
 
-ok(fx.includes("import('./world-v135.js?v=135')"), 'world-fx imports v135');
+ok(fx.includes("import('./world-v135.js?v=136')"), 'world-fx imports v135');
 ok(fx.includes('fx.v135.update'), 'world-fx calls v135.update');
 ok(fx.includes("['sturdee_curve', 'Sturdee curve']") || fx.includes("'Sturdee curve'"), 'Sturdee curve stop is in the jump list');
 ok(fx.includes('sturdee_ave') && fx.includes('cunningham_ave') && fx.includes('beatty_rd'), 'Newtown street stops are in the jump list');
@@ -119,6 +121,30 @@ const v135 = read('assets/js/world-v135.js');
 ok(v135.includes('v135-haze') && v135.includes('Arc Cinema — closed'), 'v135 has west haze and a closed Arc prompt');
 ok(v135.includes('harbourSpawn') && v135.includes('blackFloat'), 'v135 cleans harbour slabs');
 
+const bed2 = bed;
+ok(bed2.includes('resetInside') && bed2.includes('__fx128'), 'bedroom leave/reset clears v128 inside flags');
+ok(bed2.includes('I H8 SHAVE') && bed2.includes('joeTag') && bed2.includes('texWest') && bed2.includes('texNorth'), 'bedroom walls carry the photo tags');
+ok(bed2.includes('texSide') && bed2.includes('uncertain'), 'east/south walls are flagged uncertain');
+ok(bed2.includes('FLASH = 2') && bed2.includes('AdditiveBlending'), 'bedroom strobe is a whole-room wash at 2 Hz');
+ok(bed2.includes('downLight') && bed2.includes('sofa') || bed2.includes('2.85, 0.35, 0.2'), '23 downstairs has furniture and a light');
+
+ok(fx.includes('resetInside') && fx.includes('__fx128') && fx.includes('__ieInside = false'), 'teleport0 clears v128 and 23 inside flags');
+ok(fx.includes('ieSwitch') && fx.includes('ie-btn-strobe'), 'shared LIGHTS/STROBE switch is in world-fx');
+ok(fx.includes('warp(-138.0, 2434.2)'), 'Sturdee Avenue stop is on the street in front of 23');
+
+const v121 = read('assets/js/world-v121.js');
+ok(v121.includes("'bridge-haven'") && v121.includes("'bridge-breydon'"), 'v121 skips haven and breydon bridge decks');
+
+const streets = read('assets/js/world-streets.js');
+ok(!streets.includes("LBL(X.centre.name"), 'floating community-centre label is gone');
+ok(streets.includes('2 spring rockers') && streets.includes('0x2a4a8a'), 'rec ground has 2 rockers and a blue bench');
+
+ok(v128.includes('resetInside') && v128.includes('stair-well cut'), 'v128 has resetInside and a stair-well ceiling cut');
+ok(v128.includes('ie-lights') || v128.includes('applyLights'), 'v128 interiors use the shared light switch');
+
+ok(v131.includes('1.3, cx + 1.6, north + 0.72') || v131.includes('small entrance canopy'), 'community centre has a short door canopy');
+ok(v131.includes('Lewi G') && v131.includes('Uncertain'), 'Lewi G alley is rebuilt and flagged uncertain');
+
 for (const f of [
   'assets/js/world-v130.js',
   'assets/js/bedroom-23-sturdee.js',
@@ -129,7 +155,10 @@ for (const f of [
   'assets/js/world-v135.js',
   'assets/js/world-v114-earth.js',
   'assets/js/world-v116.js',
-  'assets/js/world-v66.js'
+  'assets/js/world-v66.js',
+  'assets/js/world-streets.js',
+  'assets/js/world-v87.js',
+  'assets/js/world-v121.js'
 ]) {
   execFileSync('node', ['--check', join(root, f)], { stdio: 'pipe' });
   console.log('ok syntax', f);

@@ -1,11 +1,26 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=135
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=136
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v135 — night-readable ground, Newtown/seafront stops, harbour cleanup (this pass)
+## v136 — bedroom detail, indoor speed, lights, Lewi G alley, short canopy (this pass)
+Joseph wanted his old bedroom at 23 Sturdee rebuilt from the photos, the indoor-speed bug fixed on every exit, and a short list of Newtown and lighting fixes, all in one preview pass.
+
+- **Speed:** leaving the mid-terrace (door, EXIT, F/Enter, back door) also clears `__fx128.inside` / `v128.cur`. Jump list and minimap teleports call `resetInside` on v128 and the bedroom so indoor speed cannot stick outdoors.
+- **Sturdee Avenue stop:** now warps to the street in front of the mid-terrace (the v135 row used raw northings as +z and missed the street).
+- **Stairs:** the shared v128 ground-floor ceiling cap has a stair-well cut, so the flight stays visible from upstairs.
+- **Door 23:** the hardcoded mid-terrace plate is removed. OSM still has no `addr:housenumber` on that plot, so the door stays unnumbered (nothing guessed).
+- **Bedroom:** west wall from `bedroom-wall-crew.jpg` (cream scrawl, gold JOE tag with a cross in the O, red lower band, socket, corner strobe). North wall from `bedroom-wall-red-white.jpg` (shirt, BOB MARLEY ONE LOVE evocation, dark poster, I H8 SHAVE, socket, red mattress, white clothes). East and south walls are a plausible cream/red continuation — no photos, flagged uncertain. No people.
+- **Lights:** a shared LIGHTS switch (wall plate + HUD, L key) in every enterable interior. Bedroom strobe is a whole-room additive wash at 2 Hz (steady glow if reduced-motion), with a STROBE toggle (K). Viper keeps its STROBE toggle and gains a LIGHTS toggle.
+- **Lewi G's alley:** kerbs and lamps added along the existing park-to-Beatty / Cunningham back alley behind the reserved house east of the centre. Uncertain: the v121 OSM extract has no footway on that line.
+- **Community centre:** the oversized roof overhang over the north door is corrected; a 1.3 m-deep canopy sits just above the door. The floating 'Newtown Youth & Community Centre' label is dropped; the painted sign stays.
+- **Cheap extras:** 23 downstairs has a sofa, TV, kitchen and a ceiling light. Rec ground: 2 spring rockers, a blue bench, one swing bay. `bridge-haven` and `bridge-breydon` are on the v121 road skip list.
+- **Deferred:** town-centre jump group, Market Gates glazing, 23 back extensions, v128 upstairs clutter, Barnard banding, jump list growing.
+- Cache-bust `?v=136`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v135 — night-readable ground, Newtown/seafront stops, harbour cleanup
 Joseph asked to get the world near-complete before the map expands with Shaun. Scout reports on the v134 preview (29 Nov, evening): ground and roads going black, missing stops, Harbour Mouth clutter, and a set of medium/low HUD and map issues.
 
 - **Ground / roads:** the black map-wide ground was not a CORE=5500 warp slip (Tower / Wellington / Pleasure Beach sit well inside the old 4600 m identity radius). MeshStandard terrain and roads were falling to black at night under ACES (exposure ~0.32, sun min 0.04). Night fill, a higher exposure floor, a faint aerial emissive on the terrain, and slightly heavier haze keep the ground readable without forcing daytime. The REAL toggle no longer re-applies the same level (which flashed the ground black) and the graphics chip is only cloned once.

@@ -7,7 +7,7 @@
    v129: Newtown homes (Sturdee Avenue terrace, Lewi G's house and the rest) get the same fronts and interiors.
    v130: two-storey houses share a cheap upstairs + staircase (bungalows and shops stay single-storey).
    v134: back doors onto the garden/alley; EXIT from any room; front-door numbers from OSM addr:housenumber only
-   (the confirmed mid-terrace number is applied when that plot has no OSM tag).
+   (no guessed numbers: a plot without an OSM tag stays unnumbered).
    A building may hand off to fx.interiorFor(d) (the Sturdee bedroom module).
    Landmarks / plaza clear zones and rooms owned by v87 / the office are still skipped. No facade shader. */
 const on = k => window['IE_V128_' + k] !== false;
@@ -99,7 +99,6 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
   }
   function numFor(b, de, dn) {
     if (b && b.num) return String(b.num);
-    if (b && b.special === 'bedroom-23') return '23';
     if (!hgrid) return null;
     let best = null, bd = 1e9;
     const cx = (b.x0 + b.x1) / 2, cn = (b.y0 + b.y1) / 2;
@@ -151,7 +150,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     m.position.set(x + tx * 0.85 + ox * 0.28, y + 0.08, z + tz * 0.85 + oz * 0.28);
     m.rotation.y = ang; m.renderOrder = 3; numGrp.add(m);
   }
-  fetch('/assets/data/gy-housenumbers-v134.json?v=135').then(r => r.json()).then(d => {
+  fetch('/assets/data/gy-housenumbers-v134.json?v=136').then(r => r.json()).then(d => {
     if (d && d.points) { indexNums(d.points); info.housenumbers = d.count; st.cx = 1e9; }
   }).catch(() => {});
 
@@ -242,8 +241,14 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     const M = c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false });
     const shell = [M(0xd8d0c0), M(0xd8d0c0), M(0xf4f1ea), M(0x8a6a46), M(0xcfc7b6), M(0xcfc7b6)];
     const box = new T.Mesh(new T.BoxGeometry(W, HH, D), shell); box.position.y = HH / 2; g.add(box);
-    /* v131: opaque ceiling cap + dark outer shell so the town cannot show through */
-    const cap = new T.Mesh(new T.BoxGeometry(W - 0.02, 0.16, D - 0.02), M(0xefe8dc)); cap.position.y = HH - 0.02; g.add(cap);
+    /* v131/v136: opaque ceiling cap with a stair-well cut so the flight stays visible from upstairs */
+    const hx0 = 4.3 - 0.7, hx1 = 4.3 + 0.7, hz0 = 0.5, hz1 = 2.95;
+    const capM = M(0xefe8dc);
+    const capSlab = (w, d, x, z) => { const m = new T.Mesh(new T.BoxGeometry(w, 0.16, d), capM); m.position.set(x, HH - 0.02, z); g.add(m); return m; };
+    capSlab(hx0 - (-W / 2), D - 0.02, (-W / 2 + hx0) / 2, 0);
+    capSlab(W / 2 - hx1, D - 0.02, (hx1 + W / 2) / 2, 0);
+    capSlab(hx1 - hx0, hz0 - (-D / 2), (hx0 + hx1) / 2, (-D / 2 + hz0) / 2);
+    capSlab(hx1 - hx0, D / 2 - hz1, (hx0 + hx1) / 2, (hz1 + D / 2) / 2);
     const outer = new T.Mesh(new T.BoxGeometry(W + 0.8, HH + 1.0, D + 0.8), new T.MeshBasicMaterial({ color: 0x0b0c0e, side: T.DoubleSide, depthWrite: true, transparent: false, fog: false, toneMapped: false }));
     outer.position.y = HH / 2; outer.renderOrder = -2; g.add(outer);
     const B = (a, b, c) => new T.BoxGeometry(a, b, c);
@@ -255,6 +260,8 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     add(g, B(1.2, 2.25, 0.04), 0xd9d2c2, 0, 1.12, -D / 2 + 0.03);
     add(g, B(0.06, 1.1, 1.8), 0xbfe4ff, -5.97, 1.7, -0.5);
     const ceil = add(g, B(0.9, 0.06, 0.9), 0xfff4d0, 0, HH - 0.05, 0);
+    /* v136: wall switch by the front door (HUD / L actually toggles) */
+    const sw = add(g, B(0.04, 0.12, 0.08), 0xe8e4dc, 0.7, 1.25, D / 2 - 0.08);
     const variants = {}, blockers = {};
     const kit = (name, wall, floor, light, fn) => {
       const v = new T.Group(); v.name = 'v129-' + name; v.visible = false; v.userData = { wall, floor, light }; g.add(v);
@@ -397,7 +404,9 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
         for (const k in room.variants) room.variants[k].visible = k === kind;
         const u = room.variants[kind].userData;
         room.wall.forEach(m => m.color.setHex(u.wall)); room.floor.color.setHex(u.floor); room.ceil.material.color.setHex(u.light);
+        room.lightCol = u.light; applyLights();
         room.g.visible = true; cur = d; info.inside = true; window.__ieInside = true; fx.cullT = 0;
+        try { (fx.ieSwitch || (window.__ieSwitch)).show(false); } catch (_) {}
         const back = d.side === 'back';
         P.pos.set(RX, FY + 1.7, RZ + (back ? -2.4 : 2.4)); P.yaw = back ? Math.PI : 0; P.pitch = 0;
       } catch (err) { console.warn('v128 enter', err); cur = null; info.inside = false; }
@@ -413,12 +422,13 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
   }
   function leave() {
     if (!cur || busy) return;
-    if (cur.special) { const sp = cur.special; cur = null; info.inside = false; window.__ieInside = false; hide(); sp.leave(); return; }
+    if (cur.special) { const sp = cur.special; cur = null; info.inside = false; window.__ieInside = false; hide(); try { (window.__ieSwitch || {}).hide && window.__ieSwitch.hide(); } catch (_) {} sp.leave(); return; }
     busy = 1; hide(); fadeOn(); info.exits++; const d = pickExit() || cur;
     setTimeout(() => {
       let x = d.x + d.ox * 1.7, z = d.z + d.oz * 1.7;
       for (const k of [1.7, 2.4, 3.2, 4.2]) { x = d.x + d.ox * k; z = d.z + d.oz * k; if (clearOK(x, z)) break; if (clearOK(x - d.oz * 1.2, z + d.ox * 1.2)) { x = x - d.oz * 1.2; z = z + d.ox * 1.2; break; } if (clearOK(x + d.oz * 1.2, z - d.ox * 1.2)) { x = x + d.oz * 1.2; z = z - d.ox * 1.2; break; } }
       cur = null; info.inside = false; window.__ieInside = false; if (room) room.g.visible = false;
+      try { (window.__ieSwitch || {}).hide && window.__ieSwitch.hide(); } catch (_) {}
       P.pos.set(x, 1.7 + hAt(x, z), z); P.yaw = Math.atan2(-d.ox, -d.oz); P.pitch = 0; fx.cullT = 0; busy = 0; exitAt = performance.now(); dwell = 0; st.cx = 1e9;
     }, 180);
   }
@@ -458,5 +468,18 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     for (const d of st.doors) { const dx = px - d.x, dz = pz - d.z; if (dx * dx + dz * dz > 25) continue; const dn = dx * d.ox + dz * d.oz, dl = Math.abs(dx * -d.oz + dz * d.ox); if (dn > -0.2 && dn < 2.6 && dl < 1.7 && dn < hd) { hd = dn; hit = d; hit.fz = -(fx_ * d.ox + fz_ * d.oz); hit.dn = dn; hit.dl = dl; } }
     if (hit) { show('ENTER — tap / F', () => enter(hit)); dwell = (hit.dn < 1.5 && hit.dl < 1.1 && hit.fz > 0.6) ? dwell + 0.12 : 0; if (dwell > 0.36) { dwell = 0; enter(hit); } } else { hide(); dwell = 0; }
   }
-  return { info, update, enter, leave };
+  function applyLights() {
+    if (!room || !room.ceil) return;
+    const on = !(window.__ieSwitch) || window.__ieSwitch.lights !== false;
+    room.ceil.material.color.setHex(on ? (room.lightCol || 0xfff4d0) : 0x2a2818);
+    room.ceil.visible = true;
+  }
+  try { (window.__ieSwitch || (fx.ieSwitch)).watch && (window.__ieSwitch || fx.ieSwitch).watch(applyLights); } catch (_) {}
+  function resetInside() {
+    cur = null; info.inside = false; window.__ieInside = false;
+    if (room) room.g.visible = false; busy = 0; hide(); exitAt = performance.now();
+    try { (window.__ieSwitch || {}).hide && window.__ieSwitch.hide(); } catch (_) {}
+  }
+  return { info, update, enter, leave, resetInside, applyLights };
 }
+

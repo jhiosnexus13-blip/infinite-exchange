@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=135').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=136').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -177,6 +177,15 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   /* bow-top rail on the east wall */
   box(0x6f757a, 0.05, 0.05, NT - NB, EC + 1.45, (NT + NB) / 2, 1.55);
   for (let n = NB; n <= NT; n += 2.4) box(0x6f757a, 0.05, 0.9, 0.05, EC + 1.45, n, 1.1);
+  /* v136: kerbs, worn surface edge, and lamps along Lewi G's back alley.
+     Uncertain: the v121 OSM extract has no footway on this line (footways were not baked);
+     the path still follows the existing park-to-Beatty / Cunningham route behind the reserved house east of the centre (width ~2.4–2.8 m, in line with local service ways). */
+  box(0x9a968c, 0.22, 0.14, NT - NB, EC - 1.28, (NT + NB) / 2, 0.14 - DIP);
+  box(0x9a968c, 0.22, 0.14, NT - NB, EC + 1.28, (NT + NB) / 2, 0.14 - DIP);
+  for (const n of [NJ + 18, NJ - 28, NB + 22]) {
+    box(0x3a3d42, 0.12, 4.2, 0.12, EC + 1.15, n, 2.1 - DIP * 0.3);
+    box(0xfff2c0, 0.28, 0.22, 0.28, EC + 1.15, n, 4.25 - DIP * 0.3);
+  }
 
   /* E–W path from the park (e≈-66, n≈2416.5) to the house back, then steps down */
   /* E–W path continues east along the south of the park, to the back of the
@@ -220,11 +229,15 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
   /* community centre trim: windows, door, roof edge, sign, tags — centre stays put */
   /* v133: west/north/south snapped to the OSM footprint (e -95..-83, n 2403..2411); east stays at -70 for the larger hall. */
   const cx = -82.5, cy = 2407, north = 2411, south = 2403, west = -95, east = -70;
-  /* grey/brown pitched-roof overlay */
-  { const sh = new T.Shape([new T.Vector2(-(east - west) / 2 - 0.5, 0), new T.Vector2((east - west) / 2 + 0.5, 0), new T.Vector2(0, 2.4)]);
-    const rg = new T.ExtrudeGeometry(sh, { depth: (north - south) + 1.2, bevelEnabled: false });
-    rg.translate(0, 0, -((north - south) + 1.2) / 2);
+  /* grey/brown pitched-roof overlay — base along N–S, extruded along E–W, so it no longer hangs 9 m over the door */
+  { const sh = new T.Shape([new T.Vector2(-(north - south) / 2 - 0.4, 0), new T.Vector2((north - south) / 2 + 0.4, 0), new T.Vector2(0, 2.4)]);
+    const rg = new T.ExtrudeGeometry(sh, { depth: (east - west) + 0.8, bevelEnabled: false });
+    rg.translate(0, 0, -((east - west) + 0.8) / 2);
     const p = warp(cx, cy); const m = new T.Mesh(rg, M(0x6a5344)); m.position.set(p.x, 3.2, p.z); m.rotation.y = Math.PI / 2; grp.add(m); }
+  /* v136: small entrance canopy, 1.3 m deep and just wider than the door */
+  box(0x3b3f45, 1.8, 0.08, 1.3, cx + 1.6, north + 0.72, 2.38);
+  box(0x3b3f45, 0.07, 0.32, 1.3, cx + 1.6 - 0.86, north + 0.72, 2.2);
+  box(0x3b3f45, 0.07, 0.32, 1.3, cx + 1.6 + 0.86, north + 0.72, 2.2);
   /* north-path windows: dark glass so they do not read as blank white */
   for (const de of [-9, -4.5, 4.5, 9]) box(0x1a2832, 1.5, 1.15, 0.08, cx + de, north + 0.06, 1.85);
   box(0xf2f4f6, 1.15, 2.15, 0.08, cx + 1.6, north + 0.07, 1.15); /* door */
@@ -402,7 +415,7 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     box(0x1e1e20, 0.45, 0.95, 0.42, ...at(h, 2.05, -HD - 3.15), 0.48, ry);
     const pts = [[-HW, -HD], [HW, -HD], [HW, HD], [-HW, HD]].map(([u, v]) => at(h, u, v));
     const rec = { p: pts, x0: Math.min(...pts.map(q => q[0])), x1: Math.max(...pts.map(q => q[0])), y0: Math.min(...pts.map(q => q[1])), y1: Math.max(...pts.map(q => q[1])), h: H, storeys: 2 };
-    if (i === midI) { rec.special = 'bedroom-23'; rec.num = '23'; }
+    if (i === midI) rec.special = 'bedroom-23';
     /* pin the enterable doors so frontOf cannot pick a gable; back faces the garden/alley */
     const len = HW * 2;
     rec.f128 = { e0: pts[0][0], n0: pts[0][1], dx: h.te, dy: h.tn, len, nx: -h.ne, ny: -h.nn, out: 0.05, door: len * 0.5 };

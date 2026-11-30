@@ -16,7 +16,7 @@ export function initV121(o) {
   const go = (D) => {
     const H = (fx.earth && fx.earth.heightAt) || (() => -0.08);
     /* hand-built road surfaces that already exist at ground level: don't double them */
-    const custom = []; for (const nm of ['v116', 'v63', 'v115-bridges', 'newtown-streets', 'v85', 'v118-waterways-water']) { const g0 = S.getObjectByName(nm); if (g0) g0.traverse(m => { if (m.isMesh && m.visible !== false) custom.push(m); }); }
+    const custom = []; for (const nm of ['v116', 'v63', 'v115-bridges', 'newtown-streets', 'v85', 'v118-waterways-water', 'bridge-haven', 'bridge-breydon']) { const g0 = S.getObjectByName(nm); if (g0) g0.traverse(m => { if (m.isMesh && m.visible !== false) custom.push(m); }); }
     const onCustom = (x, z, h) => { if (!custom.length) return false; V.set(x, h + 0.6, z); ray.set(V, DOWN); ray.far = 1.2; return ray.intersectObjects(custom, false).length > 0; };
     const J = new Map(), JK = (x, z) => Math.floor(x / 16) + ':' + Math.floor(z / 16), jv = D.junctions;
     for (let i = 0; i < jv.length; i += 2) { const w = warp(jv[i], jv[i + 1]); const k = JK(w.x, w.z); if (!J.has(k)) J.set(k, []); J.get(k).push(w.x, w.z); }
@@ -78,6 +78,6 @@ export function initV121(o) {
   const wait = (D) => { const earthOk = !fx.earth || (fx.earth.info && fx.earth.info.ready) || (fx.earth.info && fx.earth.info.off);
     const mods = ['v69-roads', 'v116', 'v63', 'newtown-streets'].every(n => S.getObjectByName(n)); const late = performance.now() - t0 > 25000;
     if ((earthOk && mods) || late) { try { go(D); } catch (e) { console.warn('v121 roads', e); } } else setTimeout(() => wait(D), 500); };
-  fetch('/assets/data/gy-roads-v121.json?v=135').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
+  fetch('/assets/data/gy-roads-v121.json?v=136').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
   return { info, update() { const d = window.__detail ?? 1; if (paveM) paveM.visible = d >= 1; if (dashM) dashM.visible = d >= 1; } };
 }

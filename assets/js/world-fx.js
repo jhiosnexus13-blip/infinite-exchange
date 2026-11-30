@@ -19,6 +19,43 @@ const safe = (where, f) => { try { return f(); } catch (e) { worldErr(where, e);
    seafront, town centre and Newtown are walkable at true scale; beyond CORE the distance is compressed by FAR
    so Gorleston / Breydon still sit on the horizon. Bearings are always true. Lane objects stay in the
    plaza around spawn (buildings within PLAZA m of the origin are left out so they stay reachable). */
+/* v136: one shared interior light switch (wall + HUD). LIGHTS toggles room fill/emissive; STROBE is shown in Viper and the bedroom. */
+function ieSwitch() {
+  if (window.__ieSwitch) return window.__ieSwitch;
+  const api = {
+    lights: true, strobe: true, _strobe: false, _ev: [],
+    watch(fn) { this._ev.push(fn); },
+    fire() { this._ev.forEach(f => { try { f(this); } catch (_) {} }); this.paint(); },
+    toggleLights() { this.lights = !this.lights; this.fire(); },
+    toggleStrobe() { this.strobe = !this.strobe; this.fire(); },
+    ensure() {
+      if (this.el) return this.el;
+      const el = document.createElement('div');
+      el.id = 'ie-lights-hud';
+      el.style.cssText = 'position:fixed;top:18px;right:12px;z-index:145;display:none;flex-direction:column;gap:6px;pointer-events:auto';
+      const mk = (id, label, get, set) => {
+        const b = document.createElement('button'); b.type = 'button'; b.id = id;
+        b.style.cssText = 'padding:7px 12px;font:bold 12px Arial,sans-serif;color:#e8e2d2;background:#0b0e12dd;border:1px solid #b9a97f;border-radius:6px;cursor:pointer;letter-spacing:.04em';
+        b.onclick = e => { e.preventDefault(); e.stopPropagation(); set(); };
+        b.paint = () => { b.textContent = label + (get() ? ' ON' : ' OFF'); };
+        el.appendChild(b); return b;
+      };
+      this.btnL = mk('ie-btn-lights', 'LIGHTS', () => this.lights, () => this.toggleLights());
+      this.btnS = mk('ie-btn-strobe', 'STROBE', () => this.strobe, () => this.toggleStrobe());
+      document.body.appendChild(el); this.el = el; return el;
+    },
+    paint() { this.ensure(); if (this.btnL) this.btnL.paint(); if (this.btnS) { this.btnS.paint(); this.btnS.style.display = this._strobe ? 'block' : 'none'; } },
+    show(strobe) { this.ensure(); this._strobe = !!strobe; this.el.style.display = 'flex'; this.paint(); },
+    hide() { if (this.el) this.el.style.display = 'none'; }
+  };
+  window.__ieSwitch = api;
+  addEventListener('keydown', e => {
+    if (!api.el || api.el.style.display === 'none') return;
+    if (e.code === 'KeyL' && !e.repeat && !e.metaKey && !e.ctrlKey) { e.preventDefault(); api.toggleLights(); }
+    if (e.code === 'KeyK' && api._strobe && !e.repeat && !e.metaKey && !e.ctrlKey) { e.preventDefault(); api.toggleStrobe(); }
+  });
+  return api;
+}
 const CORE = 5500, FAR = 0.35, /* v133: was 4600; the walkable map's NW corner sits at r≈4965, and 4600 radially crushed ~600 buildings into the north edge of the world map */ PLAZA = 62, HS = 1;
 /* v121: OSM footprints that a newer hand-built model already stands in for; every generic builder (holo geo, v69 skins, v115 roofs,
    v109 facades) skips a footprint containing one of these points. Masonic Lodge (v74 Royal Assembly Rooms massing in v69; v115 still put a
@@ -28,30 +65,31 @@ const fx = { t: 0 }; if (/[?&]dbg=1/.test(location.search)) window.__ieFx = fx;
 const PZ = () => window.__PLAZA || [0, 0]; // plaza centre in world x/z (set by world.js)
 
 export function buildEnvironment(o) {
+  fx.ieSwitch = ieSwitch();
   ({ THREE: T, scene: S, camera: CAM, player: P, holos: H, clickables: CL, labelSprite: LBL, canvas: CV, LOW, reduced: RED, HOLO_OBJS: OBJS, getPlaying } = o); LITE = !!o.LITE; fx.renderer = o.renderer;
   safe('minimap', minimap); safe('sky', sky); safe('rain', rain); safe('paths', paths); safe('map', bigMap); safe('cards', cards); safe('screens', orbitScreens); safe('volume', proximity);
   const j = u => fetch(u).then(r => r.json());
-  Promise.all([j('/assets/data/yarmouth-landmarks.json?v=135'), j(LITE ? '/assets/data/yarmouth-geo-lite.json?v=135' : '/assets/data/yarmouth-geo.json?v=135').catch(e => (console.warn('geo', e), null))])
+  Promise.all([j('/assets/data/yarmouth-landmarks.json?v=136'), j(LITE ? '/assets/data/yarmouth-geo-lite.json?v=136' : '/assets/data/yarmouth-geo.json?v=136').catch(e => (console.warn('geo', e), null))])
     .then(([D, G]) => { ORG = D.origin; const grp = new T.Group(); grp.name = 'skyline'; S.add(grp); fx.skyline = grp; if (G && /[?&]nogeo=1/.test(location.search)) G = null; if (G) safe('geo', () => { fx.G = G; G.keepPts = D.landmarks.filter(l => l.type !== 'screen' && !l.use_footprint).map(l => { const q = local(l.lat, l.lon); return [q.e, q.n]; if (window.IE_V121_DEDUPE !== false) G.keepPts.push(...V121_DUPES); }); G.keepScreen = D.landmarks.filter(l => l.type === 'screen').map(l => { const q = local(l.lat, l.lon); return { key: l.key, e: q.e, n: q.n }; }); G.keep = D.landmarks.filter(l => l.type === 'archive' || l.type === 'waterways').map(l => { const q = local(l.lat, l.lon); return [q.e, q.n, l.type === 'archive' ? 22 : 0]; }); geo(G, grp); });
-      import('./world-env.js?v=135').then(m => { fx.env = m.initEnv({ THREE: T, T, S, CAM, P, fx, LITE, RED, warp, G }); }).catch(e => worldErr('world-env', e)); import('./world-v66.js?v=135').then(m => { fx.v66 = m.initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P }); }).catch(e => worldErr('v66', e)); import('./world-v69.js?v=135').then(m => { fx.v69 = m.initV69({ T, S, LBL, LITE, warp, fx, G }); }).catch(e => worldErr('v69', e)); Promise.all([import('./world-newtown.js?v=135'), j('/assets/data/newtown-extra.json?v=135')]).then(([m, X]) => { fx.newtown = m.initNewtown({ T, S, LBL, LITE, warp, fx }, X); import('./world-v60.js?v=135').then(m2 => { fx.v60 = m2.initV60({ T, S, LITE, RED, warp, PZ, fx }, X); }).catch(e => worldErr('v60', e)); }).catch(e => worldErr('newtown', e)); if (G && G.golden_mile) import('./world-train.js?v=135').then(m => { fx.train = m.initTrain({ T, S, CAM, P, LBL, LITE, RED, fx, warp, openNear, CV, G, ORG }); }).catch(e => worldErr('seafront train', e)); safe('landmarks', () => skyline(D, grp, !fx.coastE)); safe('fallen angels', fallenAngels); safe('waterways gate', waterwaysGate); safe('waterways north drive gate', waterwaysDriveGate); safe('dam sign', damSign); safe('food basket', foodBasket); Promise.all([import('./world-streets.js?v=135'), j('/assets/data/newtown-streets.json?v=135')]).then(([m, X]) => { fx.streets = m.initStreets({ T, S, LBL, LITE, warp, G }, X); }).catch(e => worldErr('newtown streets', e)); 
-      Promise.all([import('./world-pb.js?v=135'), j('/assets/data/pleasure-beach.json?v=135')]).then(([m, PB]) => { fx.pbUpd = m.initPB({ T, S, W, LBL, LITE, fx }, PB); }).catch(e => worldErr('pleasure beach', e)); }).catch(e => worldErr('map data', e));
+      import('./world-env.js?v=136').then(m => { fx.env = m.initEnv({ THREE: T, T, S, CAM, P, fx, LITE, RED, warp, G }); }).catch(e => worldErr('world-env', e)); import('./world-v66.js?v=136').then(m => { fx.v66 = m.initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P }); }).catch(e => worldErr('v66', e)); import('./world-v69.js?v=136').then(m => { fx.v69 = m.initV69({ T, S, LBL, LITE, warp, fx, G }); }).catch(e => worldErr('v69', e)); Promise.all([import('./world-newtown.js?v=136'), j('/assets/data/newtown-extra.json?v=136')]).then(([m, X]) => { fx.newtown = m.initNewtown({ T, S, LBL, LITE, warp, fx }, X); import('./world-v60.js?v=136').then(m2 => { fx.v60 = m2.initV60({ T, S, LITE, RED, warp, PZ, fx }, X); }).catch(e => worldErr('v60', e)); }).catch(e => worldErr('newtown', e)); if (G && G.golden_mile) import('./world-train.js?v=136').then(m => { fx.train = m.initTrain({ T, S, CAM, P, LBL, LITE, RED, fx, warp, openNear, CV, G, ORG }); }).catch(e => worldErr('seafront train', e)); safe('landmarks', () => skyline(D, grp, !fx.coastE)); safe('fallen angels', fallenAngels); safe('waterways gate', waterwaysGate); safe('waterways north drive gate', waterwaysDriveGate); safe('dam sign', damSign); safe('food basket', foodBasket); Promise.all([import('./world-streets.js?v=136'), j('/assets/data/newtown-streets.json?v=136')]).then(([m, X]) => { fx.streets = m.initStreets({ T, S, LBL, LITE, warp, G }, X); }).catch(e => worldErr('newtown streets', e)); 
+      Promise.all([import('./world-pb.js?v=136'), j('/assets/data/pleasure-beach.json?v=136')]).then(([m, PB]) => { fx.pbUpd = m.initPB({ T, S, W, LBL, LITE, fx }, PB); }).catch(e => worldErr('pleasure beach', e)); }).catch(e => worldErr('map data', e));
   swapModels().catch(e => worldErr('models', e));
-  import('./world-presence.js?v=135').then(m => { fx.pres = m.initPresence({ T, S, P, LITE, fx }); }).catch(e => console.warn('presence', e)).then(() => import('./world-chat.js?v=135')).then(m => m.initChat({ fx, LITE })).catch(e => console.warn('chat', e));
-  import('./world-train.js?v=135').then(m => { fx.gulls = m.initGulls({ T, S, CAM, LITE, RED }); }).catch(e => worldErr('gulls', e));
+  import('./world-presence.js?v=136').then(m => { fx.pres = m.initPresence({ T, S, P, LITE, fx }); }).catch(e => console.warn('presence', e)).then(() => import('./world-chat.js?v=136')).then(m => m.initChat({ fx, LITE })).catch(e => console.warn('chat', e));
+  import('./world-train.js?v=136').then(m => { fx.gulls = m.initGulls({ T, S, CAM, LITE, RED }); }).catch(e => worldErr('gulls', e));
   /* v114: photoreal ground/sky + arcade cabinets + (UI already kicked from world.js). Always load, even if geo fetch fails. */
-  if (window.IE_V114_EARTH !== false) import('./world-v114-earth.js?v=135').then(m => { fx.earth = m.initV114Earth({ T, S, CAM, P, fx, LITE, RED, warp, renderer: fx.renderer }); }).catch(e => worldErr('v114-earth', e));
-  import('./world-v118.js?v=135').then(m => { fx.v118 = m.initV118({ T, S, LITE, LOW, fx }); }).catch(e => worldErr('v118', e));
-  import('./world-v121.js?v=135').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
-  import('./world-v122.js?v=135').then(m => { fx.v122 = m.initV122({ T, S, CAM, P, LBL, CL, LITE, warp, fx }); }).catch(e => worldErr('v122', e));
-  import('./world-v127.js?v=135').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
-  import('./world-v128.js?v=135').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
-  import('./world-v130.js?v=135').then(m => { fx.v130 = m.initV130({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v130', e));
-  if (window.IE_V131 !== false) import('./world-v131.js?v=135').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
-  if (window.IE_V135 !== false) import('./world-v135.js?v=135').then(m => { fx.v135 = m.initV135({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v135', e));
-  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=135').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
-  if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=135').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
-  if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=135').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
-  if (window.IE_V116 !== false) import('./world-v116.js?v=135').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
+  if (window.IE_V114_EARTH !== false) import('./world-v114-earth.js?v=136').then(m => { fx.earth = m.initV114Earth({ T, S, CAM, P, fx, LITE, RED, warp, renderer: fx.renderer }); }).catch(e => worldErr('v114-earth', e));
+  import('./world-v118.js?v=136').then(m => { fx.v118 = m.initV118({ T, S, LITE, LOW, fx }); }).catch(e => worldErr('v118', e));
+  import('./world-v121.js?v=136').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
+  import('./world-v122.js?v=136').then(m => { fx.v122 = m.initV122({ T, S, CAM, P, LBL, CL, LITE, warp, fx }); }).catch(e => worldErr('v122', e));
+  import('./world-v127.js?v=136').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
+  import('./world-v128.js?v=136').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
+  import('./world-v130.js?v=136').then(m => { fx.v130 = m.initV130({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v130', e));
+  if (window.IE_V131 !== false) import('./world-v131.js?v=136').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
+  if (window.IE_V135 !== false) import('./world-v135.js?v=136').then(m => { fx.v135 = m.initV135({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v135', e));
+  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=136').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
+  if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=136').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
+  if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=136').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
+  if (window.IE_V116 !== false) import('./world-v116.js?v=136').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
 }
 
 
@@ -321,11 +359,11 @@ function geo(G, grp) {
   if (G.golden_mile) goldenMile(G.golden_mile, grp);
   if (G.harbour_spur) goldenMile(G.harbour_spur, grp, true);
   sea(prof);
-  import('./world-v63.js?v=135').then(m => { fx.v63 = m.initV63({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v63', e)); import('./world-v64.js?v=135').then(m => { fx.v64 = m.initV64({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v64', e)); import('./world-v76.js?v=135').then(m => { fx.v76 = m.initV76({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v76', e));  import('./world-v80.js?v=135').then(m => { fx.v80 = m.initV80({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v80', e)); import('./world-v81.js?v=135').then(m => { fx.v81 = m.initV81({ T, S, LBL, LITE, warp, fx, P, CAM }); }).catch(e => worldErr('world-v81', e)); import('./world-v83.js?v=135').then(m => { fx.v83 = m.initV83({ T, S, fx }); }).catch(e => worldErr('world-v83', e)); import('./world-v85.js?v=135').then(m => { fx.v85 = m.initV85({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v85', e)); import('./world-v86.js?v=135').then(m => { fx.v86 = m.initV86({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v86', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=135').then(m2 => { if (!fx.v87) fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v98 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); import('./world-v99.js?v=135').then(m => { fx.v99 = m.initV99({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v99', e)); /* v98: v87 import was trapped behind the v85 line comment below (rooms only loaded via CERN hatch tap) */ safe('ground posters', groundPosters); // v85: aerial geo pass (wheel, Joyland, Waterways, parade shelters, Nelson's Monument) import('./world-v77.js?v=135').then(m => { fx.v77 = m.initV77({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v77', e)); import('./world-v65.js?v=135').then(m => { fx.v65 = m.initV65({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v65', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=135').then(m2 => { fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v87 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); // v65 first so hatch exists; then v87 CERN/Dance/Viper rooms
+  import('./world-v63.js?v=136').then(m => { fx.v63 = m.initV63({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v63', e)); import('./world-v64.js?v=136').then(m => { fx.v64 = m.initV64({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v64', e)); import('./world-v76.js?v=136').then(m => { fx.v76 = m.initV76({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v76', e));  import('./world-v80.js?v=136').then(m => { fx.v80 = m.initV80({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v80', e)); import('./world-v81.js?v=136').then(m => { fx.v81 = m.initV81({ T, S, LBL, LITE, warp, fx, P, CAM }); }).catch(e => worldErr('world-v81', e)); import('./world-v83.js?v=136').then(m => { fx.v83 = m.initV83({ T, S, fx }); }).catch(e => worldErr('world-v83', e)); import('./world-v85.js?v=136').then(m => { fx.v85 = m.initV85({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v85', e)); import('./world-v86.js?v=136').then(m => { fx.v86 = m.initV86({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v86', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=136').then(m2 => { if (!fx.v87) fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v98 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); import('./world-v99.js?v=136').then(m => { fx.v99 = m.initV99({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v99', e)); /* v98: v87 import was trapped behind the v85 line comment below (rooms only loaded via CERN hatch tap) */ safe('ground posters', groundPosters); // v85: aerial geo pass (wheel, Joyland, Waterways, parade shelters, Nelson's Monument) import('./world-v77.js?v=136').then(m => { fx.v77 = m.initV77({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v77', e)); import('./world-v65.js?v=136').then(m => { fx.v65 = m.initV65({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v65', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=136').then(m2 => { fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v87 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); // v65 first so hatch exists; then v87 CERN/Dance/Viper rooms
   /* v109: L2-only facade pack (phones stay L0/L1 lean) + lean underground JHIOS office stub (flag-gated) */
-  if ((window.__detail ?? 1) >= 2 && window.IE_L2_FACADES !== false) import('./world-v109-facades.js?v=135').then(m => { fx.v109f = m.initV109Facades({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v109-facades', e));
-  if (window.IE_V109_OFFICE !== false) import('./world-v109-office.js?v=135').then(m => { fx.v109o = m.initV109Office({ T, S, LITE, warp, fx, P }); }).catch(e => worldErr('v109-office', e)); // v64: station, cemetery, Bure Park campfire, alley // v63: Newtown path levels, Beatty Rd frontage, Jellicoe bridge, Seashore sign, Scroby Sands
-  import('./world-river.js?v=135').then(m => { fx.riverInfo = m.initRiver({ T, S, W, LBL, LITE, LOW, fx, warp, local, G }); }).catch(e => worldErr('river', e)); // v58: textured, animated, unwalkable river + harbour landmarks
+  if ((window.__detail ?? 1) >= 2 && window.IE_L2_FACADES !== false) import('./world-v109-facades.js?v=136').then(m => { fx.v109f = m.initV109Facades({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v109-facades', e));
+  if (window.IE_V109_OFFICE !== false) import('./world-v109-office.js?v=136').then(m => { fx.v109o = m.initV109Office({ T, S, LITE, warp, fx, P }); }).catch(e => worldErr('v109-office', e)); // v64: station, cemetery, Bure Park campfire, alley // v63: Newtown path levels, Beatty Rd frontage, Jellicoe bridge, Seashore sign, Scroby Sands
+  import('./world-river.js?v=136').then(m => { fx.riverInfo = m.initRiver({ T, S, W, LBL, LITE, LOW, fx, warp, local, G }); }).catch(e => worldErr('river', e)); // v58: textured, animated, unwalkable river + harbour landmarks
 }
 
 /* ---------- Golden Mile: the main explorable route, a glowing gold ribbon on the real OSM road centreline ---------- */
@@ -377,7 +415,7 @@ function viperPanel(grp, H2) {
   const logo = new T.Mesh(new T.PlaneGeometry(PW, PH), mat); logo.position.z = 0.06; g.add(logo);
   fx.viper = { url: VIPER.url, loaded: false, grp: g };
   // logo stored as a data-URL text file (same as the DAM logo) so it travels through text-only commits; source PNG: jhios-vault/assets/viper-room/viper-room-gy-logo.png
-  fetch('/assets/img/viper-room-gy-logo.b64.txt?v=135').then(r => r.ok ? r.text() : Promise.reject(new Error('viper logo ' + r.status))).then(u => loader().load(u.trim(), t => { t.colorSpace = T.SRGBColorSpace; mat.map = t; mat.opacity = 1; mat.needsUpdate = true; fx.viper.loaded = true; }, undefined, () => { fx.viper.loaded = false; fx.viper.error = true; })).catch(() => { fx.viper.error = true; });
+  fetch('/assets/img/viper-room-gy-logo.b64.txt?v=136').then(r => r.ok ? r.text() : Promise.reject(new Error('viper logo ' + r.status))).then(u => loader().load(u.trim(), t => { t.colorSpace = T.SRGBColorSpace; mat.map = t; mat.opacity = 1; mat.needsUpdate = true; fx.viper.loaded = true; }, undefined, () => { fx.viper.loaded = false; fx.viper.error = true; })).catch(() => { fx.viper.error = true; });
   const lab = LBL('▶ TAP · ENTER VIPER ROOM GY', '#ff8a9a', 1.3); lab.position.set(0, -PH / 2 - 1.6, 0.1); g.add(lab);
   const hit = new T.Mesh(new T.PlaneGeometry(PW + 1.6, PH + 3.4), new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide })); hit.position.y = -0.8;
   hit.userData = { title: VIPER.label, id: 'viper-room', link: VIPER.url, action() { const fn = fx.enterRoom || (fx.v87 && fx.v87.enterRoom); if (fn) { fn('viper'); return true; } open(VIPER.url, '_blank', 'noopener'); return true; } }; g.add(hit); CL.push(hit);
@@ -441,7 +479,7 @@ function damSign() {
     uniforms: { map: { value: null }, uG: window.__glowU || { value: 1 }, uOn: { value: 0 } },
     vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform sampler2D map; uniform float uG; uniform float uOn; varying vec2 vU; void main(){ vec3 c = texture2D(map, vU).rgb * uOn; gl_FragColor = vec4(c * (1.7 + 0.5 * (uG - 1.0) * 3.0), 1.0); }` });
-  fetch('/assets/img/dam-after-dark.b64.txt?v=135').then(r => r.text()).then(u => loader().load(u.trim(), t => { t.colorSpace = T.SRGBColorSpace; mat.uniforms.map.value = t; mat.uniforms.uOn.value = 1; })).catch(() => {}); // logo stored as a data URL text file (512 px jpeg)
+  fetch('/assets/img/dam-after-dark.b64.txt?v=136').then(r => r.text()).then(u => loader().load(u.trim(), t => { t.colorSpace = T.SRGBColorSpace; mat.uniforms.map.value = t; mat.uniforms.uOn.value = 1; })).catch(() => {}); // logo stored as a data URL text file (512 px jpeg)
   const sign = new T.Mesh(new T.PlaneGeometry(13, 13), mat); sign.position.y = 13; g.add(sign);
   sign.userData = { link: DAM.url, title: DAM.label, id: 'dam-after-dark' }; CL.push(sign);
   // v47: no frame box (tap area = the logo plane itself)
@@ -625,7 +663,7 @@ function arcCinema() {
 /* v62: catalogue-driven placements: /assets/data/music-catalogue.json lists approved world locations (lat/lon) and which tracks sit there.
    Each location becomes a normal song cluster (same tappable screens, playback still via tracks.json + YouTube). Neutral labels only. */
 function catalogueScreens() {
-  fetch('/assets/data/music-catalogue.json?v=135').then(r => r.json()).then(C => { fx.catalogue = { locations: Object.keys(C.locations || {}), placed: 0 };
+  fetch('/assets/data/music-catalogue.json?v=136').then(r => r.json()).then(C => { fx.catalogue = { locations: Object.keys(C.locations || {}), placed: 0 };
     for (const [key, loc] of Object.entries(C.locations || {})) { const ids = C.tracks.filter(t => (t.worldLocations || []).includes(key) && t.placementStatus !== 'unplaced').map(t => t.id); if (!ids.length) continue;
       fx.catalogue.placed += ids.length; const base = W(loc.lat, loc.lon), ht = (loc.height_m || 10) * HS;
       songCluster({ key: 'cat:' + key, type: 'screen', song_ids: ids, cluster_at: [loc.lat, loc.lon] }, base, ht); } }).catch(e => console.warn('catalogue', e));
@@ -825,6 +863,14 @@ function teleport0(x, z, face, raw) { // raw (v73): exact deck spot (piers over 
     try { if (roomSystem && roomSystem.clearRoomState) roomSystem.clearRoomState(); }
     catch (e) { console.warn('clearRoomState', e); }
   }
+  /* v136: jumping out of a house must drop indoor speed / inside flags */
+  try {
+    window.__ieInside = false;
+    if (window.__fx128) window.__fx128.inside = false;
+    if (window.__b23) window.__b23.inside = false;
+    if (fx.v128 && fx.v128.resetInside) fx.v128.resetInside();
+    if (fx.bedroom23 && fx.bedroom23.resetInside) fx.bedroom23.resetInside();
+  } catch (e) { console.warn('resetInside', e); }
   if (raw !== 2) { x = Math.max(MB.x0 + 5, Math.min(MB.x1 - 5, x)); z = Math.max(MB.z0 + 5, Math.min(MB.z1 - 5, z)); } /* v80: raw 2 = exact surveyed spot (Jellicoe deck sits just past the minimap edge) */ if (!raw) { x = landX(x, z); [x, z] = openNear(x, z); } else if (raw !== 2 && solidAt(x, z)) [x, z] = openNear(x, z); // v80: raw (deck) spots still never inside a solid model
   const M = fx.bm; M.fade.classList.remove('on'); void M.fade.offsetWidth; M.fade.classList.add('on');
   closeMap(); setTimeout(() => { let y = face && face[3] != null ? face[3] + 1.7 : P.pos.y; if (y < -50) y = 1.7; /* v109: pocket rooms sit at y≈-200; never keep that after map exit */ P.pos.set(x, y, z); if (face) { P.yaw = Math.atan2(-(face[0] - x), -(face[1] - z)); P.pitch = face[2] ?? 0.12; } dismissPanels(); fx.cullT = 0; fx.lastJump = [+x.toFixed(1), +z.toFixed(1)]; jumpToast(false); }, 180);
@@ -837,7 +883,8 @@ function jumpTo0(k) {
     /* v135 stops: Tower on the prom facing the shaft; Newtown streets; Joyland at the built yard; mid-terrace front (label is 'Sturdee curve' only) */
     tower_complex: [12, -107, [-20.5, -107, 0.12]],
     joyland: [48, -484, [63, -484, 0.08]],
-    sturdee_ave: [-148, 2436, [-130, 2431, 0.08]],
+    /* v136: street in front of the mid-terrace (world x,z = warped e,n; the v135 row used raw n as +z) */
+    sturdee_ave: (() => { const a = warp(-138.0, 2434.2), f = warp(-130.54, 2431.35); return [a.x, a.z, [f.x, f.z, 0.08]]; })(),
     sturdee_curve: [-135.8, 2433.4, [-130.54, 2431.35, 0.1]],
     cunningham_ave: [-102, 2517, [-90, 2517, 0.08]],
     beatty_rd: [-204, 2400, [-192, 2400, 0.08]] };
