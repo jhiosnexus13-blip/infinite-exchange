@@ -26,8 +26,9 @@ export function initV86({ T, S, LBL, LITE, warp, fx }) {
 
   run('regent', () => { const NF = 389.3; // north face of OSM 175506364
     const shop = (e0, e1, bg, fg, name, logoCol) => { const e = (e0 + e1) / 2, w = e1 - e0; box(bg, w, 1.3, 0.35, e, NF, 3.9); if (L1) { board(name, w - 1, 1.0, e, NF + 0.2, 3.9, N_, logoCol, fg, 0.62); box(0x1b2733, w - 1.2, 2.4, 0.12, e, NF + 0.1, 1.5, 0, { transparent: true, opacity: 0.75 }); box(0xd9dde2, 1.6, 2.5, 0.14, e + w / 2 - 1.6, NF + 0.12, 1.25); } info.shops++; };
-    shop(-521.5, -506, 0xc8102e, '#ffffff', 'KFC', '#c8102e'); shop(-506, -491.5, 0x1f3d2b, '#ffc72c', "McDonald's", '#1f3d2b');
-    if (L1) { board('M', 1.6, 1.6, -491.6, NF + 1.2, 5.6, N_, '#1f3d2b', '#ffc72c', 0.9); box(0x6b6f74, 0.12, 2.2, 0.12, -491.6, NF + 1.2, 3.7); board("SPENCER'S SPORTS BAR", 9, 0.8, -506, NF + 0.2, 5.4, N_, '#101418', '#e8e8e8', 0.55); }
+    /* v138 (Joe, 7 Dec): KFC is the corner unit (east end, Alexandra Rd corner), McDonald's directly west of it; matches OSM nodes 1865800794 (KFC) / 1865800797 (McDonald's). IE_V138_KFC_OLD=true restores the v86 order. */
+    const KO = window.IE_V138_KFC_OLD === true; shop(-521.5, -506, KO ? 0xc8102e : 0x1f3d2b, KO ? '#ffffff' : '#ffc72c', KO ? 'KFC' : "McDonald's", KO ? '#c8102e' : '#1f3d2b'); shop(-506, -491.5, KO ? 0x1f3d2b : 0xc8102e, KO ? '#ffc72c' : '#ffffff', KO ? "McDonald's" : 'KFC', KO ? '#1f3d2b' : '#c8102e');
+    if (L1) { { const mx = KO ? -491.6 : -521.8; board('M', 1.6, 1.6, mx, NF + 1.2, 5.6, N_, '#1f3d2b', '#ffc72c', 0.9); box(0x6b6f74, 0.12, 2.2, 0.12, mx, NF + 1.2, 3.7); } board("SPENCER'S SPORTS BAR", 9, 0.8, -506, NF + 0.2, 5.4, N_, '#101418', '#e8e8e8', 0.55); }
     jump('regent_kfc_mcd', 'KFC + McDonald\u2019s (Regent Rd)', -506, 402, -506, NF, 0.08, 'market_gates'); });
 
   run('troll', () => { // v108: Joseph 5 Nov 2026 — front was backwards. Glass front + fascia now on the WEST face of OSM 175596035
@@ -42,7 +43,7 @@ export function initV86({ T, S, LBL, LITE, warp, fx }) {
     if (L2) for (let i = 0; i < 5; i++) cyl(0x3f8a3a, 0.35, 0.2, 0.4, FE + 0.6 * DIR, N0 + i * 5, 3.1, 8);
     if (OLD) jump('troll_cart', 'The Troll Cart', -440, 437, -458, 437, 0.12, 'market_gates'); else jump('troll_cart', 'The Troll Cart', -495, 444, -478, 447, 0.12, 'market_gates'); info.troll = 1; info.trollFront = OLD ? 'east' : 'west'; });
 
-  run('buses', () => { if (!L1) return; for (const [e, n, ry] of [[-490.5, 452, 0.05], [-506.5, 476, 0.2]]) for (const s of [-1, 1]) { const ox = Math.cos(ry) * 1.31 * s, on = -Math.sin(ry) * 1.31 * s;
+  run('buses', () => { if (!L1) return; for (const [e, n, ry] of [[-490.5, 452, 0.05]]) for (const s of [-1, 1]) { const ox = Math.cos(ry) * 1.31 * s, on = -Math.sin(ry) * 1.31 * s;
       board('first', 3.2, 0.7, e + ox, n + on, 1.15, ry + (s > 0 ? E_ : W_), '#5b2a86', '#ffffff', 0.8); }
     for (const [e, n] of [[-497, 404], [-480, 401], [-460, 412], [-530, 392]]) { cyl(0x1f2a24, 0.32, 0.3, 1.0, e, n, 0.5, 10); info.bins++; } });
 

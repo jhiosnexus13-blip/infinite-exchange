@@ -50,7 +50,7 @@ export function initV65(o) {
     for (const [e, n] of [[-546.2, 381.8], [-503.5, 433.8], [-493.6, 444.3], [-513.3, 483.4], [-500.0, 493.4], [-484.7, 465.4]]) { AB(0xd8dde3, 0.2, 2.2, 3.2, e + 1.6, n, 2.4); AB(0xbfe4ff, 0.06, 2, 3.2, e + 1.6, n, 1.1); }
     const bus = (e, n, ry) => { AB(0xf4f4f6, 2.55, 2.4, 11.2, e, n, 1.9, ry); AB(0x5b2a86, 2.6, 0.55, 11.25, e, n, 0.55, ry); AB(0xe2457a, 2.6, 0.18, 11.25, e, n, 0.93, ry);
       AB(0x1b2430, 2.62, 0.9, 10.2, e, n, 2.3, ry); AB(0x1b2430, 2.3, 1.2, 0.05, e + Math.sin(ry) * 5.62, n + Math.cos(ry) * 5.62, 2.2, ry); AB(0x111111, 2.4, 0.25, 0.4, e, n, 3.0 + 0.15, ry); };
-    bus(-490.5, 452, 0.05); bus(-506.5, 476, 0.2); fx.addSolid && fx.addSolid([[-491.8, 446.4], [-489.2, 446.4], [-489.2, 457.6], [-491.8, 457.6]]); fx.addSolid && fx.addSolid([[-507.8, 470.4], [-505.2, 470.4], [-505.2, 481.6], [-507.8, 481.6]]);
+    bus(-490.5, 452, 0.05); fx.addSolid && fx.addSolid([[-491.8, 446.4], [-489.2, 446.4], [-489.2, 457.6], [-491.8, 457.6]]); /* v138: the second parked bus sat inside Regent Boulevard's undercroft; moving First-style buses drive that lane now (world-v138.js) */
     info.marketGates = [ge, gn]; info.buses = 2; }
 
   // 3. The Troll Cart

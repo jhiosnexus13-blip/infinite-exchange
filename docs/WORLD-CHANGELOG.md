@@ -1,11 +1,24 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=137
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=138
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v137 — town centre and quays, one jump list, clickable bridges, Market Gates, rear extensions (this pass)
+## v138 — real-life pass: Havenbridge House, North Quay, Town Hall, Star Hotel, Market Gates buses, KFC/McDonald's, two parks (this pass)
+Joseph (7 Dec): base it on real data (OSM/Overpass, Wikipedia, Historic England, Geograph), landmarks in their correct positions. Preview only; main is still v130.
+
+- **Havenbridge House** (OSM way 175551041, North Quay): the baked OSM extract never had it. Built from the real footprint: 7 storeys (3.6 m) = 25.2 m, pale re-clad facade with ribbon glazing (2014-16 refurbishment), plant room and the Coastguard radio mast with a red light. Premise corrected: it is a 1973 office block on the North Quay river bank (north of Haven Bridge), not a 1930s Art Deco block. Solid footprint added.
+- **North Quay frontage:** 44 OSM buildings along the quay redrawn as 2-3 storey houses with gabled roofs, sash windows and doors on the quay-facing edge; the five Historic England listed ones use their listing (51 whitewashed 2+attic; 55 red-brick warehouse with the wide shopfront; 56-57 3-storey red brick with slate; 80 painted brick; 81-82 gault brick, parapet) positioned by listing NGR (matched within ~3 m). Bollards and lamps along the quay-side kerb.
+- **Town Hall** (Hall Plain, 1882, Grade II*): red-brick skin, terracotta string courses, three window storeys on both street fronts and a porch, under the v118 clock tower. **Star Hotel** (24 Hall Quay, Grade II, mid-C17 raised c1890): flint ground floor, half-timbered upper floors, central canted bay with gable, tiled gabled roof.
+- **Market Gates:** Regent Boulevard and Temple Road PSV lanes (OSM `covered=yes`, `psv=yes`) are now a walkable undercroft (ceiling, side walls, strip lights) with a collision corridor (`fx.corr`) through the mall footprints; three First-style buses (no logos) loop the real route: Regent Road, under the centre, Temple Road, back out. The parked bus that sat inside the tunnel is gone.
+- **KFC / McDonald's:** KFC is the corner unit (east end), McDonald's directly west of it (OSM nodes 1865800794 / 1865800797). `IE_V138_KFC_OLD=true` restores the v86 order.
+- **St George's Park (OSM way 232473635) and Bure Park (way 200289880):** OSM footpaths/cycleways drawn as ribbons; OSM trees, benches and bins kept; plausible scatter (capped, instanced; halved on phones) for the rest.
+- **Jump stops:** The Rows (OSM Row 61), South Quay (OSM way 36800070) and Southtown (Bridge Road, west of Haven Bridge) now real; new stops Town Hall, Star Hotel, North Quay, Havenbridge House, St George's Park, Bure Park.
+- **Arena tower** = The Tower Complex / Atlantis (Oasis) Tower with the Arena nightclub, 32-33 Marine Parade: already modelled full height since v69-v76 (drum, hex roof, spire); unchanged. **Troll Cart** = Wetherspoon, 7-9 Regent Road (OSM way 175596035): verified in place.
+- Flag: `IE_V138=false` disables the module. Cache-bust `?v=138`.
+
+## v137 — town centre and quays, one jump list, clickable bridges, Market Gates, rear extensions
 Joseph (7 Dec): get the world pass ready. One lean pass on PR #21; main is still v130, so nothing is live.
 
 - **Jump list:** one deduplicated list grouped Seafront / Town centre & quays / Newtown / More, rebuilt once the list settles (it used to grow from 21 to 41 as modules appended). New stops: Haven Bridge, Herring Bridge, Breydon Bridge, Market Place, The Rows, South Quay, Southtown. Bridge stops land on the deck; The Rows, South Quay and Southtown are approximate (uncertain).
