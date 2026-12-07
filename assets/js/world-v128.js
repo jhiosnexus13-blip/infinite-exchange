@@ -150,7 +150,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     m.position.set(x + tx * 0.85 + ox * 0.28, y + 0.08, z + tz * 0.85 + oz * 0.28);
     m.rotation.y = ang; m.renderOrder = 3; numGrp.add(m);
   }
-  fetch('/assets/data/gy-housenumbers-v134.json?v=136').then(r => r.json()).then(d => {
+  fetch('/assets/data/gy-housenumbers-v134.json?v=137').then(r => r.json()).then(d => {
     if (d && d.points) { indexNums(d.points); info.housenumbers = d.count; st.cx = 1e9; }
   }).catch(() => {});
 
@@ -352,8 +352,20 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     add(up, B(2.4, 0.08, D - 3.2), 0x8a6a46, 4.3, 0.04, -1.7);
     add(up, B(2.0, 0.45, 1.5), 0x6b3b4a, -2.4, 0.25, -2.4);
     add(up, B(1.1, 1.6, 0.5), 0x5b5149, 3.0, 0.8, -4.3);
+    /* v137: rug, standing lamp (on the LIGHTS switch), clutter and a landing door */
+    add(up, B(2.6, 0.02, 1.8), 0x7a3a3a, -1.8, 0.09, 0.6);
+    add(up, B(0.3, 0.02, 1.9), 0xd8c8a0, -1.8, 0.1, 0.6);
+    add(up, B(0.06, 1.4, 0.06), 0x2b2b30, -4.8, 0.7, -3.4);
+    const lampShade = add(up, B(0.34, 0.3, 0.34), 0xfff0c8, -4.8, 1.5, -3.4);
+    add(up, B(0.4, 0.04, 0.4), 0x2b2b30, -4.8, 0.02, -3.4);
+    add(up, B(0.7, 0.3, 0.5), 0x6a5a40, -3.6, 0.19, 3.9);
+    add(up, B(0.5, 0.5, 0.5), 0x8a6a3a, -2.9, 0.29, 4.1);
+    add(up, B(0.6, 0.1, 0.45), 0xcfd2d6, -1.0, 0.13, 3.7);
+    add(up, B(0.4, 0.08, 0.3), 0x3a5a8a, 0.1, 0.12, 3.9);
+    add(up, B(0.06, 2.0, 0.9), 0x2b2b30, 5.94, 1.04, -1.7);
+    add(up, B(0.04, 2.15, 1.1), 0xd9d2c2, 5.96, 1.08, -1.7);
     add(up, B(0.08, 1.0, 1.2), 0xbfe4ff, -5.97, 1.5, 1.0);
-    room.up = up; room.stair = stair; room.xS = xS; room.z0 = z0; room.zTop = z0 - 2.2;
+    room.lampShade = lampShade; room.up = up; room.stair = stair; room.xS = xS; room.z0 = z0; room.zTop = z0 - 2.2;
   }
 
   (window.__groundParts = window.__groundParts || []).unshift((x, z) => {
@@ -472,6 +484,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     if (!room || !room.ceil) return;
     const on = !(window.__ieSwitch) || window.__ieSwitch.lights !== false;
     room.ceil.material.color.setHex(on ? (room.lightCol || 0xfff4d0) : 0x2a2818);
+    if (room.lampShade) room.lampShade.material.color.setHex(on ? 0xfff0c8 : 0x2a2818);
     room.ceil.visible = true;
   }
   try { (window.__ieSwitch || (fx.ieSwitch)).watch && (window.__ieSwitch || fx.ieSwitch).watch(applyLights); } catch (_) {}

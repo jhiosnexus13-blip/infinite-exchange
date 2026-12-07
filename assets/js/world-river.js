@@ -144,18 +144,22 @@ export function initRiver(o) {
       const span = sm0 > 0 && sm0 < Lb;
       if (span) A(new T.BoxGeometry(len, 1.1, HW * 2), DECKC, sm0, hm - 0.55, 0, 0, 0, sl); // deck slab with thickness
       else { A(new T.BoxGeometry(len, Math.max(0.2, hm + 0.05), HW * 2 + 1.2), 0x8a8478, sm0, Math.max(0.1, hm + 0.05) / 2 - 0.05, 0, 0, 0, 0); A(new T.BoxGeometry(len, 0.06, HW * 2 - 0.4), 0x4a4c50, sm0, hm + 0.02, 0, 0, 0, sl); } // ramp embankment + its surface
+      if (sty.kind === 'haven') for (const z of [-1, 1]) A(new T.BoxGeometry(len, 0.1, 1.9), 0xa9a49a, sm0, hm + 0.08, z * (HW - 1.3), 0, 0, sl); // v137: footways + landing pavements
       for (const z of [-1, 1]) { const zz = z * (HW + (span ? 0 : 0.6)); // parapets / railings either side
         if (sty.kind === 'acle' || (!span && hm > 0.3)) A(new T.BoxGeometry(len, 1.0, 0.35), sty.kind === 'acle' && span ? 0x9a9c98 : 0x8a8478, sm0, hm + 0.5, zz, 0, 0, sl);
         if (sty.kind !== 'acle') { A(new T.BoxGeometry(len, 0.08, 0.08), sty.rail, sm0, hm + 1.15, zz, 0, 0, sl); if (span) A(new T.BoxGeometry(len, 0.06, 0.06), sty.rail, sm0, hm + 0.6, zz, 0, 0, sl);
           for (let k = 0; k < ST; k += (sty.kind === 'haven' ? 0.5 : 1)) A(new T.BoxGeometry(0.08, 1.15, 0.08), sty.rail, s0 + k, hp(s0 + k) + 0.57, zz); }
         else A(new T.BoxGeometry(len, 0.12, 0.45), 0x8a4a3a, sm0, hm + 1.05, zz, 0, 0, sl); // brick coping
         if (span && sty.kind !== 'acle') A(new T.BoxGeometry(len, 1.5, 0.3), sty.girder, sm0, hm - 0.85, z * (HW + 0.1), 0, 0, sl); } } // steel girder fascia
-    for (const f of sty.piers) { const s = f * Lb, h = hp(s); // river piers down into the water, with rounded cutwaters
+    const piersF = sty.kind === 'haven' ? [0.5 - 17 / Lb, 0.5 + 17 / Lb] : sty.piers; /* v137: bascule piers frame a 27 m double-leaf span */
+    for (const f of piersF) { const s = f * Lb, h = hp(s); // river piers down into the water, with rounded cutwaters
       const pw = sty.kind === 'haven' ? 7 : 3, ph = h + 4; A(new T.BoxGeometry(pw, ph, HW * 2 + 1), sty.kind === 'haven' ? 0xa49c8c : 0x9a9c98, s, h - 1.1 - ph / 2 + 0.01, 0);
       for (const z of [-1, 1]) A(new T.CylinderGeometry(pw / 2, pw / 2, ph, 12, 1, false, 0, Math.PI).rotateY(z > 0 ? 0 : Math.PI), sty.kind === 'haven' ? 0xa49c8c : 0x9a9c98, s, h - 1.1 - ph / 2, z * (HW + 0.5));
       if (sty.kind === 'haven') for (const z of [-1, 1]) { A(new T.BoxGeometry(pw + 0.6, 0.4, 2), 0x8e8676, s, h + 1.3, z * (HW + 0.6)); A(new T.CylinderGeometry(0.1, 0.14, 5, 6), 0x2c3236, s, h + 3.5, z * (HW + 0.6)); A(new T.SphereGeometry(0.35, 8, 6), 0xfff2c0, s, h + 6.1, z * (HW + 0.6)); } } // pier caps + lamp standards
     for (const s of [0, Lb]) A(new T.BoxGeometry(2.5, hp(s) + 3, HW * 2 + 2), 0x8a8478, s, (hp(s) + 3) / 2 - 3, 0); // abutments at the quays
-    if (sty.kind === 'haven') { const m0 = 0.3 * Lb + 3.5, m1 = 0.7 * Lb - 3.5; A(new T.BoxGeometry(0.5, 0.09, HW * 2), 0xffd24a, (m0 + m1) / 2, hp((m0 + m1) / 2) + 0.03, 0); // bascule leaf joint
+    if (sty.kind === 'haven') { const m0 = 0.5 * Lb - 13.5, m1 = 0.5 * Lb + 13.5; A(new T.BoxGeometry(0.5, 0.09, HW * 2), 0xffd24a, (m0 + m1) / 2, hp((m0 + m1) / 2) + 0.03, 0); // v137: two 13.5 m leaves meeting at a centre joint
+      for (const [a0, a1] of [[m0, (m0 + m1) / 2 - 0.4], [(m0 + m1) / 2 + 0.4, m1]]) A(new T.BoxGeometry(a1 - a0, 0.04, HW * 2 - 3.8), 0x5a5e64, (a0 + a1) / 2, hp((a0 + a1) / 2) + 0.045, 0); // leaf deck plates
+      for (const x of [m0, m1]) A(new T.BoxGeometry(0.3, 0.1, HW * 2), 0xffd24a, x, hp(x) + 0.05, 0); // leaf root joints
       for (const z of [-1, 1]) for (const x of [m0, m1]) A(new T.BoxGeometry(2.4, 1.4, 1.2), sty.girder, x, hp(x) + 0.7, z * (HW + 0.4)); }
     if (sty.kind === 'breydon') { const m = Lb * 0.5; A(new T.BoxGeometry(Lb * 0.18, 0.09, HW * 2), 0x3e4a54, m, hp(m) + 0.04, 0); for (const z of [-1, 1]) A(new T.BoxGeometry(4, 5, 3), 0xb9bdb8, m - Lb * 0.12, hp(m) + 2.5, z * (HW + 2.2)); } // lifting span + control houses
     if (sty.kind === 'vauxhall') for (const z of [-1, 1]) { const N = 14, AH = 4; for (let k = 0; k < N; k++) { const x0 = k / N * Lb, x1 = (k + 1) / N * Lb, y0 = AH * Math.sin(Math.PI * k / N), y1 = AH * Math.sin(Math.PI * (k + 1) / N), sl2 = Math.atan2(y1 - y0, x1 - x0);

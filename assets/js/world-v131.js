@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=136').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=137').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -387,6 +387,7 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     houses[midI].ne = 0.9347189036363873; houses[midI].nn = -0.35538791648674556;
   }
   const at = (h, u, v) => [h.c[0] + h.te * u + h.ne * v, h.c[1] + h.tn * u + h.nn * v];
+  const EXT_BRICK = M(0x8f4630), EXT_ROOF = M(0x3a3a3e), EXT_WIN = M(0x1a2832), EXT_LAWN = M(0x4a7a38), EXT_FENCE = M(0x7a5a38), EXT_CONC = M(0x9a9a96);
   for (let i = 0; i < houses.length; i++) {
     const h = houses[i], ry = Math.atan2(-h.ne, h.nn); /* front faces the road (−N) */
     box(BRICK, HW * 2, 2.7, HD * 2, h.c[0], h.c[1], 1.35, ry);
@@ -413,6 +414,16 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     box(0x4a7a38, HW * 2 - 0.8, 0.06, 2.2, ...at(h, 0, -HD - 1.4), 0.04, ry);
     box(0x2f6b3a, 0.45, 0.95, 0.42, ...at(h, 1.5, -HD - 3.15), 0.48, ry);
     box(0x1e1e20, 0.45, 0.95, 0.42, ...at(h, 2.05, -HD - 3.15), 0.48, ry);
+    /* v137: single-storey brick rear extension (left of the back door), timber fences, lawn and a concrete rear alley */
+    { const EW = 1.9, ED = 2.6, eu = -1.95, ev = HD + ED / 2 - 0.05;
+      box(EXT_BRICK, EW, 2.6, ED, ...at(h, eu, ev), 1.3, ry);
+      box(EXT_ROOF, EW + 0.3, 0.14, ED + 0.3, ...at(h, eu, ev), 2.67, ry);
+      box(EXT_WIN, 0.08, 1.0, 1.0, ...at(h, eu - EW / 2 - 0.02, ev), 1.5, ry + Math.PI / 2);
+      box(EXT_LAWN, HW * 2 - 0.2, 0.05, 5.0, ...at(h, 0, HD + 2.6), 0.03, ry);
+      box(EXT_FENCE, 0.06, 1.8, 5.2, ...at(h, HW, HD + 2.6), 0.9, ry);
+      box(EXT_FENCE, HW * 2, 1.8, 0.06, ...at(h, 0, HD + 5.2), 0.9, ry);
+      box(EXT_CONC, HW * 2, 0.05, 2.6, ...at(h, 0, HD + 6.6), 0.04, ry);
+      if (fx.addSolid) fx.addSolid([at(h, eu - EW / 2, HD), at(h, eu + EW / 2, HD), at(h, eu + EW / 2, HD + ED), at(h, eu - EW / 2, HD + ED)], -9, 9); }
     const pts = [[-HW, -HD], [HW, -HD], [HW, HD], [-HW, HD]].map(([u, v]) => at(h, u, v));
     const rec = { p: pts, x0: Math.min(...pts.map(q => q[0])), x1: Math.max(...pts.map(q => q[0])), y0: Math.min(...pts.map(q => q[1])), y1: Math.max(...pts.map(q => q[1])), h: H, storeys: 2 };
     if (i === midI) rec.special = 'bedroom-23';

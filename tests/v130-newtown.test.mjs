@@ -9,14 +9,14 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=136'), 'world.html cache-bust is v=136');
-ok(!html.includes('?v=135'), 'world.html has no leftover ?v=135');
+ok(html.includes('?v=137'), 'world.html cache-bust is v=137');
+ok(!html.includes('?v=136'), 'world.html has no leftover ?v=136');
 ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=136')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=136')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=137')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=137')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -103,7 +103,7 @@ ok(!v131.includes("rec.num = '23'"), 'v131 no longer hardcodes a 23 plate');
 ok(v131.includes("rec.special = 'bedroom-23'"), 'mid-terrace still wires the special interior');
 
 
-ok(fx.includes("import('./world-v135.js?v=136')"), 'world-fx imports v135');
+ok(fx.includes("import('./world-v135.js?v=137')"), 'world-fx imports v135');
 ok(fx.includes('fx.v135.update'), 'world-fx calls v135.update');
 ok(fx.includes("['sturdee_curve', 'Sturdee curve']") || fx.includes("'Sturdee curve'"), 'Sturdee curve stop is in the jump list');
 ok(fx.includes('sturdee_ave') && fx.includes('cunningham_ave') && fx.includes('beatty_rd'), 'Newtown street stops are in the jump list');
@@ -145,6 +145,18 @@ ok(v128.includes('ie-lights') || v128.includes('applyLights'), 'v128 interiors u
 ok(v131.includes('1.3, cx + 1.6, north + 0.72') || v131.includes('small entrance canopy'), 'community centre has a short door canopy');
 ok(v131.includes('Lewi G') && v131.includes('Uncertain'), 'Lewi G alley is rebuilt and flagged uncertain');
 
+
+const v137 = read('assets/js/world-v137.js');
+ok(existsSync(join(root, 'assets/js/world-v137.js')), 'world-v137.js exists');
+ok(fx.includes("import('./world-v137.js?v=137')"), 'world-fx imports v137');
+for (const k of ['haven_bridge', 'breydon_bridge', 'market_place', 'the_rows', 'south_quay', 'southtown', 'herring_bridge']) ok(v137.includes("'" + k + "'"), 'v137 has the ' + k + ' stop');
+ok(v137.includes('regroup') && v137.includes('seen.has'), 'v137 builds one grouped, de-duplicated jump list');
+ok(v137.includes('v137-market-gates') && v137.includes('lampM'), 'Market Gates windows, kerb and lamps');
+ok(fx.includes('sp.jump') && fx.includes('fx.local = local'), 'map bridge markers are clickable');
+ok(read('assets/js/world-river.js').includes('27 m double-leaf'), 'Haven Bridge has a 27 m double-leaf bascule');
+ok(read('assets/js/world-v115-bridges.js').includes('(steps - k) * 0.004'), 'Barnard ramp steps no longer share a plane');
+ok(v131.includes('EXT_BRICK') && v131.includes('EXT_CONC'), 'terrace has rear extensions, fences and a concrete alley');
+ok(v128.includes('lampShade') && v128.includes('landing door'), 'v128 upstairs has a rug, lamp, clutter and a landing door');
 for (const f of [
   'assets/js/world-v130.js',
   'assets/js/bedroom-23-sturdee.js',
@@ -158,7 +170,10 @@ for (const f of [
   'assets/js/world-v66.js',
   'assets/js/world-streets.js',
   'assets/js/world-v87.js',
-  'assets/js/world-v121.js'
+  'assets/js/world-v121.js',
+  'assets/js/world-v137.js',
+  'assets/js/world-river.js',
+  'assets/js/world-v115-bridges.js'
 ]) {
   execFileSync('node', ['--check', join(root, f)], { stdio: 'pipe' });
   console.log('ok syntax', f);

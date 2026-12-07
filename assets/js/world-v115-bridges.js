@@ -136,8 +136,9 @@ export function initV115Bridges(o) {
     for (let k = 0; k < steps; k++) {
       const al0 = dir * (HALF + 1 + k * (RAMP / steps));
       const al1 = dir * (HALF + 1 + (k + 1) * (RAMP / steps));
-      const al = (al0 + al1) / 2, seg = Math.abs(al1 - al0) + 0.15;
-      const h = Math.max(0.08, DT * (1 - (Math.abs(al) - HALF) / RAMP));
+      const al = (al0 + al1) / 2, seg = Math.abs(al1 - al0) + 0.02;
+      /* v137: no coplanar overlap — each step has its own height (far-end banding) and the last steps sit above the approach road */
+      const h = Math.max(0.14, DT * (1 - (Math.abs(al) - HALF) / RAMP)) + (steps - k) * 0.004;
       bAt(0x2b2e33, seg, 0.1, CW, al, 0, h);
       for (const s of [-1, 1]) bAt(0xa9a49a, seg, 0.1, 2.3, al, s * (CW / 2 + 1.15), h + 0.04);
       if (h > 0.9) for (const s of [-1, 1]) bAt(0xb7b2a8, seg, 0.95, 0.28, al, s * (WID / 2 - 0.2), h + 0.5);

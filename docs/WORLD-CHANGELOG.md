@@ -1,11 +1,24 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=136
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=137
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
-## v136 — bedroom detail, indoor speed, lights, Lewi G alley, short canopy (this pass)
+## v137 — town centre and quays, one jump list, clickable bridges, Market Gates, rear extensions (this pass)
+Joseph (7 Dec): get the world pass ready. One lean pass on PR #21; main is still v130, so nothing is live.
+
+- **Jump list:** one deduplicated list grouped Seafront / Town centre & quays / Newtown / More, rebuilt once the list settles (it used to grow from 21 to 41 as modules appended). New stops: Haven Bridge, Herring Bridge, Breydon Bridge, Market Place, The Rows, South Quay, Southtown. Bridge stops land on the deck; The Rows, South Quay and Southtown are approximate (uncertain).
+- **2D map:** Haven, Herring and Breydon bridge markers are drawn and tapping one jumps there.
+- **Haven Bridge:** double-leaf bascule, two 13.5 m leaves (27 m) between the bascule piers, centre and root joints, leaf plates, footways on deck and landings.
+- **Market Gates:** glazing and mullions along the bus-apron face, a kerb and four lamps.
+- **Sturdee terrace rears:** single-storey brick extensions, timber fences, lawns and a concrete rear alley (visual; extensions are solid, fences are not).
+- **v128 upstairs:** rug, standing lamp (on the shared LIGHTS switch), clutter and a landing door.
+- **Barnard:** ramp steps no longer overlap on one plane and the last step clears the approach road (far-end banding).
+- Carried from v136 unchanged: speed reset on every exit, stairs visible from upstairs, Lewi G alley, short community-centre canopy, strobe and light switches.
+- Cache-bust `?v=137`. Same preview PR (#21), still not merged until Joseph says "live".
+
+## v136 — bedroom detail, indoor speed, lights, Lewi G alley, short canopy
 Joseph wanted his old bedroom at 23 Sturdee rebuilt from the photos, the indoor-speed bug fixed on every exit, and a short list of Newtown and lighting fixes, all in one preview pass.
 
 - **Speed:** leaving the mid-terrace (door, EXIT, F/Enter, back door) also clears `__fx128.inside` / `v128.cur`. Jump list and minimap teleports call `resetInside` on v128 and the bedroom so indoor speed cannot stick outdoors.
