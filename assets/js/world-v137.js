@@ -18,10 +18,19 @@ export function initV137({ T, S, warp, fx }) {
     ['southtown', 'Southtown', [52.606286, 1.721694], [52.606657, 1.722493], null, false, '#ffcc66', null],
     ['havenbridge_house', "Havenbridge House", [52.607679, 1.722596], [52.607752, 1.721931], null, false, '#ffcc66', 'HAVENBRIDGE HSE'],
     ['north_quay', "North Quay", [52.608543, 1.72182], [52.60929, 1.721694], null, false, '#ffcc66', 'NORTH QUAY'],
-    ['town_hall', "Town Hall", [52.605981, 1.725532], [52.606105, 1.725161], null, false, '#ffcc66', 'TOWN HALL'],
+    ['town_hall', "Town Hall", [52.605762, 1.724416], [52.605906, 1.724756], null, false, '#ffcc66', 'TOWN HALL'], /* v139: west (quay) front, tower centred */
     ['star_hotel', "Star Hotel", [52.606721, 1.723883], [52.606757, 1.724623], null, false, '#ffcc66', 'STAR HOTEL'],
     ['st_georges_park', "St George's Park", [52.605915, 1.731258], [52.605908, 1.731353], null, false, '#ffcc66', 'ST GEORGE PK'],
-    ['bure_park', "Bure Park", [52.629168, 1.725325], [52.629178, 1.725143], null, false, '#ffcc66', 'BURE PARK']
+    ['bure_park', "Bure Park", [52.629168, 1.725325], [52.629178, 1.725143], null, false, '#ffcc66', 'BURE PARK'],
+    /* v139: Minster + heritage/civic landmarks (OSM footprints; stand ~20 m out from the main front) */
+    ['gy_minster', "Great Yarmouth Minster", [52.611054, 1.726516], [52.61137, 1.727329], null, false, '#ffcc66', 'MINSTER'],
+    ['kings_henrys_tower', "King Henry's Tower", [52.611964, 1.728929], [52.611766, 1.728891], null, false, '#ffcc66', 'KHT'],
+    ['covered_market', "Covered Market", [52.609067, 1.726659], [52.608869, 1.726699], null, false, '#ffcc66', 'COVERED MKT'],
+    ['tolhouse', "Tolhouse Gaol", [52.604519, 1.727405], [52.604407, 1.727503], null, false, '#ffcc66', 'TOLHOUSE'],
+    ['elizabethan_house', "Elizabethan House", [52.605214, 1.724988], [52.605307, 1.725276], null, false, '#ffcc66', 'ELIZ HOUSE'],
+    ['time_tide', "Time and Tide", [52.601606, 1.730882], [52.601595, 1.731207], null, false, '#ffcc66', 'TIME+TIDE'],
+    ['st_georges_theatre', "St George's Theatre", [52.60528, 1.729844], [52.605193, 1.729552], null, false, '#ffcc66', 'ST GEORGE TH'],
+    ['gy_station', "Great Yarmouth Station", [52.612759, 1.720791], [52.612561, 1.720817], null, false, '#ffcc66', 'STATION']
   ];
   let tries = 0;
   const place = () => {
@@ -48,6 +57,7 @@ export function initV137({ T, S, warp, fx }) {
   const GROUPS = [
     ['Seafront', ['plaza', 'pleasure_beach', 'tower_complex', 'britannia_pier', 'wellington_pier', 'joyland', 'arc_cinema', 'lodge', 'harbour_mouth', 'venetian_waterways', 'dance_ancients', 'police_investigation_centre', 'versions_hatch', 'the_stack']],
     ['Town centre & quays', ['haven_bridge', 'herring_bridge', 'breydon_bridge', 'market_place', 'the_rows', 'south_quay', 'southtown', 'town_hall', 'star_hotel', 'north_quay', 'havenbridge_house']],
+    ['Heritage & civic', ['gy_minster', 'kings_henrys_tower', 'covered_market', 'tolhouse', 'elizabethan_house', 'time_tide', 'st_georges_theatre', 'gy_station']],
     ['Parks', ['st_georges_park', 'bure_park']],
     ['Newtown', ['sturdee_ave', 'sturdee_curve', 'cunningham_ave', 'beatty_rd', 'the_avenues', 'iron_duke', 'newtown_archive', 'youth_centre', 'racecourse', 'barnard_field', 'barnard_bridge', 'jellicoe_deck']]
   ];

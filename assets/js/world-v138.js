@@ -29,7 +29,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   /* world rotation about Y for a box whose local +z should point along the outward normal (nE, nN) */
   const ryN = (nx, ny) => Math.atan2(nx, -ny);
 
-  fetch('/assets/data/v138.json?v=138').then(r => r.json()).then(D => {
+  fetch('/assets/data/v138.json?v=139').then(r => r.json()).then(D => {
     const root = new T.Group(); root.name = 'v138'; S.add(root);
 
     /* ======== 1. Havenbridge House ======== */
@@ -90,14 +90,14 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
       const skin = (a, b, n, y0, y1, hex) => ms.quad(W(a[0] + n[0] * 0.07, a[1] + n[1] * 0.07, y0), W(b[0] + n[0] * 0.07, b[1] + n[1] * 0.07, y0), W(b[0] + n[0] * 0.07, b[1] + n[1] * 0.07, y1), W(a[0] + n[0] * 0.07, a[1] + n[1] * 0.07, y1), hex);
       const along = (a, b, t, o, n) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t + n[0] * o, a[1] + (b[1] - a[1]) * t + n[1] * o]; };
       /* Town Hall (OSM way/relation 2344635; Hall Plain, 1882, J. B. Pearce, Grade II*): red brick + terracotta, three window storeys on the two street fronts */
-      for (const [a, b, n] of [[[-750, 275], [-773, 298], [0.7071, 0.7071]], [[-785, 253], [-750, 275], [0.5322, -0.8466]]]) {
+      for (const [a, b, n] of (window.IE_V139_TOWNHALL_OLD === true ? [[[-750, 275], [-773, 298], [0.7071, 0.7071]], [[-785, 253], [-750, 275], [0.5322, -0.8466]]] : [])) { /* v139 rebuilds the Town Hall */
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = ryN(n[0], n[1]); skin(a, b, n, 0, 17, 0x9a4632);
         const bays = Math.round(L / 3.6);
         for (let k = 0; k < bays; k++) { const q = along(a, b, (k + 0.5) / bays, 0.18, n); for (const y of [2.7, 8.0, 13.2]) { fr.add(q[0], q[1], y, ry, 1.5, 2.55, 0.14); gl.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, y, ry, 1.1, 2.2, 0.16); } }
         for (const y of [5.3, 10.6, 16.2]) { const q = along(a, b, 0.5, 0.2, n); bands.add(q[0], q[1], y, ry, L, 0.38, 0.34); }
         if (n[0] > 0.7) { const q = along(a, b, 0.5, 1.0, n); por.add(q[0], q[1], 2.3, ry, 4.6, 4.6, 2.1); const q2 = along(a, b, 0.5, 2.1, n); drk.add(q2[0], q2[1], 1.4, ry, 2.2, 2.9, 0.1); } }
       /* Star Hotel (24 Hall Quay, Grade II, mid-C17 raised c1890): flint ground floor, half-timbered upper floors, central canted bay, tiled gable */
-      { const a = [-813, 353], b = [-793, 368], n = [-0.6, 0.8], L = 25, ry = ryN(n[0], n[1]); skin(a, b, n, 0, 4.2, 0x7b7f82); skin(a, b, n, 4.2, 15, 0xe6dcc4);
+      if (window.IE_V139_STAR_OLD === true) { const a = [-813, 353], b = [-793, 368], n = [-0.6, 0.8], L = 25, ry = ryN(n[0], n[1]); /* v139 rebuilds the Star Hotel row */ skin(a, b, n, 0, 4.2, 0x7b7f82); skin(a, b, n, 4.2, 15, 0xe6dcc4);
         for (let k = 0; k < 6; k++) { const q = along(a, b, (k + 0.5) / 6, 0.2, n); fr.add(q[0], q[1], 2.1, ry, 1.5, 1.7, 0.14); gl.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, 2.1, ry, 1.1, 1.35, 0.16); if (k !== 2 && k !== 3) for (const y of [6.3, 10.5]) { fr.add(q[0], q[1], y, ry, 1.3, 1.9, 0.14); gl.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, y, ry, 0.95, 1.6, 0.16); } }
         for (let k = 0; k <= 22; k++) { const q = along(a, b, k / 22, 0.22, n); tim.add(q[0], q[1], 8.4, ry, 0.16, 8.4, 0.12); }
         for (const y of [4.2, 8.4, 12.6, 14.9]) { const q = along(a, b, 0.5, 0.24, n); tim.add(q[0], q[1], y, ry, L, 0.2, 0.14); }

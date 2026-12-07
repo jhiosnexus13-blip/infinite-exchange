@@ -8,7 +8,7 @@
 export function initV118(o) {
   const { T, S, LITE, LOW, fx } = o;
   const info = { townhall: 0 };
-  if (window.IE_V118_TOWNHALL === false) { info.off = true; return { info, update() {} }; }
+  if (window.IE_V118_TOWNHALL === false || window.IE_V139_TOWNHALL_OLD !== true) { /* v139: full Town Hall model in world-v139.js replaces this tower */ info.off = true; return { info, update() {} }; }
   const g = new T.Group(); g.name = 'v118-townhall-tower'; window.__v118 = info;
   /* NE frontage edge (-773,298)->(-750,275); 2.5/7 along from the right-hand (NW) end, inset 1.8 m: world x=e, z=-n */
   g.position.set(-766.6, 0, -288.0); g.rotation.y = Math.PI / 4;

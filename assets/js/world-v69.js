@@ -286,7 +286,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   // ---------- 6. Nelson's Monument + Minster stand-ins ----------
   if (window.IE_V85_NELSON_OLD === true) { const [e, n] = loc(52.5884393, 1.7335971); AB(0x8d8a82, 9, 1.2, 9, e, n, 0.6); AB(0x9a978e, 6.5, 3, 6.5, e, n, 2.7); AB(0xa8a59c, 4.6, 4, 4.6, e, n, 6.2); CY(0xb4b0a6, 1.4, 1.7, 26, e, n, 21.2, 16); AB(0xa8a59c, 3.8, 2.4, 3.8, e, n, 35.4);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; AB(0x8f8a7e, 0.7, 2.2, 0.5, e + Math.cos(a) * 1.4, n + Math.sin(a) * 1.4, 37.8, a); } CY(0xd4c08a, 0.9, 0.9, 1.8, e, n, 39.8, 8); CY(0xc8b37a, 0.45, 0.55, 2.4, e, n, 41.8, 8); }
-  { const [e, n] = loc(52.611367, 1.7273138); AB(0x8a8780, 22, 14, 62, e, n - 4, 7); AB(0x5d5a55, 23, 1, 63, e, n - 4, 14.5); AB(0x8a8780, 34, 12, 14, e, n + 6, 6); AB(0x9a968e, 11, 30, 11, e, n + 26, 15); CY(0x57534c, 0, 6, 9, e, n + 26, 34.5, 4);
+  if (window.IE_V139_MINSTER_OLD === true) { const [e, n] = loc(52.611367, 1.7273138); AB(0x8a8780, 22, 14, 62, e, n - 4, 7); AB(0x5d5a55, 23, 1, 63, e, n - 4, 14.5); AB(0x8a8780, 34, 12, 14, e, n + 6, 6); AB(0x9a968e, 11, 30, 11, e, n + 26, 15); CY(0x57534c, 0, 6, 9, e, n + 26, 34.5, 4);
     for (let i = 0; i < 5; i++) AB(0x2a2f38, 0.3, 6, 2.2, e - 11.2, n - 26 + i * 11, 7); }
 
   { const [e, n] = loc(52.604471, 1.736196); // v107: inland flatblock (~22% of ~58 m tower) west of shaft — NOT a tall arena podium under the tower

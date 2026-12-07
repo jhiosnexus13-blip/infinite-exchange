@@ -1,9 +1,22 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=138
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=139
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+## v139 — Minster, Town Hall, Hall Quay row, heritage/civic landmarks, town walls, Regent Road (this pass)
+Joseph (7 Dec): "Do those, minister is well off" + steering on Town Hall, Star Hotel row, Regent Road / Market Gates / Troll Cart / KFC-McD. Preview only; main is still v130. New module `assets/js/world-v139.js` + `assets/data/v139.json` (all from OSM via Overpass, ODbL). Toggle: `IE_V139=false`.
+
+- **Great Yarmouth Minster** (OSM way 175607632, ~74 x 46 m): flint walls, stone parapets, buttresses, big traceried pointed windows, pale-green copper roofs on nave, aisles and transepts, central square tower (bands, clock faces, belfry openings, 4 corner pinnacles), slender west turret spires; churchyard with OSM trees, paths, benches, black railings and gates on Church Plain; Fuller's Hill green with trees, low railings, footpath, signals and crossings; plain red-brick Georgian terraces (no names). Old v69 stand-in gated (`IE_V139_MINSTER_OLD=true` restores).
+- **Town Hall** (OSM rel 2344635): rebuilt as the 1882 red-brick/terracotta building, front on the quay (west): centred clock tower (clock, belfry, octagonal cupola, lantern, vane, ~40 m), Dutch gables, chimneys, slate roof, white sashes, stone bands, flagpoles; raised planted bed with clipped evergreen, railings, bus shelter, signals, no-entry signs, cobbles and a yellow box. v118 tower and v138 facade gated (`IE_V139_TOWNHALL_OLD=true`).
+- **Hall Quay row** (OSM 175552795/97/94/96): cream faience former bank (arched window, balcony, broken pediment), Star Hotel mock-Tudor (three gables with bargeboards, oriel, dark-red ground floor, STAR HOTEL fascia + gold star), 4-storey Georgian block, red-brick gabled building; central reservation grass with blue-grey railings and a blue direction sign; parking strip. Old OSM extrusions (black roof slabs) removed; v138 overlay gated (`IE_V139_STAR_OLD=true`).
+- **Landmarks** from OSM footprints: King Henry's Tower, Covered Market, Tolhouse Gaol, Elizabethan House, Time and Tide, Row 111 House, Merchant's House, Old Meeting, Greyfriars Cloister, Library, St George's Theatre, Christchurch, Police Station, Fire Station, railway station, Sainsbury's, Aldi, Lidl (plain signs, no logos); Post Office sign; Beach Coach Station shelter; town walls (14 OSM city_wall ways) with towers.
+- **Regent Road** (OSM pedestrian ways): red and grey brick paving, black lampposts on blue bases, advertising pillars, blue tubular railings, grey bins, metal decorations on wires above the street.
+- **Market Gates:** bridge over the bus lanes with red-brick upper half + 'market gates' sign, grey vertical panelling and concrete pillars; curved glass entrance over the Regent Road end; a parked double-decker on the apron.
+- **Troll Cart** (OSM 175596035) rebuilt: 3 storeys, dark-framed ground windows, planters + seating, orange-red/yellow brick banding, dark-grey first-floor bays, slate mansard with dormers. **KFC/McDonald's** corner (OSM 175506364): red-brick commercial block above the v86 shopfronts.
+- Jump stops: new 'Heritage & civic' group (Minster, King Henry's Tower, Covered Market, Tolhouse, Elizabethan House, Time and Tide, St George's Theatre, Station); Town Hall stop moved to the quay front.
+- Cache-bust `?v=139`.
 
 ## v138 — real-life pass: Havenbridge House, North Quay, Town Hall, Star Hotel, Market Gates buses, KFC/McDonald's, two parks (this pass)
 Joseph (7 Dec): base it on real data (OSM/Overpass, Wikipedia, Historic England, Geograph), landmarks in their correct positions. Preview only; main is still v130.
