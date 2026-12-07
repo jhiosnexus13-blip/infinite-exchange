@@ -71,7 +71,7 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
     for (let f = 0; f < h.fl; f++) winRow(a, b, [nx, ny], f * fh + fh * 0.58, bays, 0.95, 1.5, I.sash, I.glass, k => f === 0 && k === Math.floor(bays / 2));
     const q = at(a, b, (Math.floor(bays / 2) + 0.5) / bays, 0.18, [nx, ny]); I.door.add(q[0], q[1], 1.05, ryN(nx, ny), 1.0, 2.1, 0.16); };
 
-  fetch('/assets/data/v139.json?v=140').then(r => r.json()).then(D => {
+  fetch('/assets/data/v139.json?v=141').then(r => r.json()).then(D => {
     /* ================= 1. Great Yarmouth Minster ================= */
     run('minster', () => {
       const p = D.min; let [cx, cy, lu, lv, ang] = obbMin(p); if (Math.cos(ang) < 0) ang += Math.PI; const ca = Math.cos(ang), sa = Math.sin(ang), U = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca];

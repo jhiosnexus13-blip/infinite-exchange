@@ -196,7 +196,7 @@ export function initV116(o) {
   /* ---------- load CC0 maps (replace procedural when ready) ---------- */
   const loader = new T.TextureLoader(); loader.crossOrigin = 'anonymous';
   function loadMap(file, matKey, kind /* 'map' | 'normal' */, rx, ry) {
-    loader.load(TEX + file + '?v=140', tx => {
+    loader.load(TEX + file + '?v=141', tx => {
       if (tx.colorSpace !== undefined && kind === 'map') tx.colorSpace = T.SRGBColorSpace;
       tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.anisotropy = (R && R.capabilities && R.capabilities.getMaxAnisotropy) ? Math.min(8, R.capabilities.getMaxAnisotropy()) : 4;
       if (rx) tx.repeat.set(rx, ry);
@@ -220,7 +220,7 @@ export function initV116(o) {
   let envMap = null;
   if (R) {
     try {
-      new RGBELoader().setDataType(T.HalfFloatType).load(TEX + 'overcast_soil_puresky_1k.hdr?v=140', (hdr) => {
+      new RGBELoader().setDataType(T.HalfFloatType).load(TEX + 'overcast_soil_puresky_1k.hdr?v=141', (hdr) => {
         const pmrem = new T.PMREMGenerator(R); pmrem.compileEquirectangularShader();
         envMap = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); pmrem.dispose();
         info.hdri = true;
@@ -320,7 +320,7 @@ export function initV116(o) {
   const neonObjs = [];
   function catalogNeon() {
     neonObjs.length = 0;
-    const take = (o) => { if (o && neonObjs.indexOf(o) < 0) neonObjs.push(o); };
+    const take = (o) => { if (o && !(keepPlayers() && inPlayer(o)) && neonObjs.indexOf(o) < 0) neonObjs.push(o); };
     const city = S.getObjectByName('osm-buildings'); if (city) take(city);
     const sky = S.getObjectByName('skyline'); if (sky) take(sky);
     if (fx.clusters) fx.clusters.forEach(c => take(c.grp));
@@ -915,17 +915,23 @@ export function initV116(o) {
     info.level = id;
     console.info('[IE] v116 graphics', id);
   }
+  /* v141: floating music players (clusters, orbits, feature, screens, track panels) stay on every graphics layer; IE_V141=false restores the old NEON-only rule */
+  function keepPlayers() { return window.IE_V141 !== false; }
+  function inPlayer(o) { for (let p = o; p; p = p.parent) { if (fx.feature && p === fx.feature.grp) return true; if (fx.clusters && fx.clusters.some(c => c.grp === p)) return true; if (fx.orbits && fx.orbits.some(c => c.grp === p)) return true; } return false; }
   function applyFloatingCleanup(realistic) {
     /* at realistic levels, hide unattached floating neon / giant labels; at NEON, restore */
     neonObjs.forEach(o => { if (!o) return; if (o.parent && o.parent.name === 'osm-buildings') return; /* already handled */ });
+    if (!keepPlayers()) {
     if (fx.feature && fx.feature.grp && !fx.feature.grp.userData.v116pinned) {
       fx.feature.grp.visible = !realistic;
     }
     if (fx.clusters) fx.clusters.forEach(c => { if (c.grp) c.grp.visible = !realistic; });
+    }
     /* GREAT YARMOUTH RACECOURSE giant sprite (h=12, y=26) */
     S.traverse(o => {
       if (!o.isSprite) return;
       if (o.userData && o.userData.v116) return;
+      if (keepPlayers() && inPlayer(o)) return;
       const sc = Math.max(o.scale.x, o.scale.y);
       if (o.position.y > 12 || sc > 6) o.visible = !realistic;
     });
@@ -1065,6 +1071,7 @@ export function initV116(o) {
        re-show nearby clusters (pint + album screens) on the 29 frames we used
        to skip. Neon is unchanged. Pinned Jellicoe underpass screen is kept. */
     applyFloatingCleanup(true);
+    if (keepPlayers()) return;
     if (fx.clusters) fx.clusters.forEach(c => { if (c.grp && !c.grp.userData.v116pinned) c.grp.visible = false; });
     if (fx.orbits) fx.orbits.forEach(o => { if (o.grp && !o.grp.userData.v116pinned) o.grp.visible = false; });
     if (fx.feature && fx.feature.grp && !fx.feature.grp.userData.v116pinned) fx.feature.grp.visible = false;
@@ -1084,7 +1091,7 @@ export function initV116(o) {
           if (!o.isMesh && !o.isGroup) return;
           if (o.userData && o.userData.v116) return;
           const u = o.userData || (o.parent && o.parent.userData) || {};
-          if ((u.track || u.feature || u.orbit) && !u.v116pinned) {
+          if (!keepPlayers() && (u.track || u.feature || u.orbit) && !u.v116pinned) {
             const host = (o.parent && o.parent.userData && o.parent.userData.orbit) ? o.parent : o;
             if (!host.userData || !host.userData.v116pinned) host.visible = false;
           }

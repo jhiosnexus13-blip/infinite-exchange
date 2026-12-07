@@ -1,9 +1,20 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=140
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=141
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+## v141 — Joe's v140 walk-through fixes (this pass)
+Joseph (7 Dec): "Massive improvement, still lots missing". Preview only; main is still v130. New module `assets/js/world-v141.js`; kill switch `IE_V141=false` restores the old behaviour everywhere.
+
+- **Floating music players on every graphics layer:** v116 hid every cluster/orbit/feature/screen/track panel outside NEON and v116's `catalogNeon` filed them as neon; fx.js also gated them on `__gfx==='neon'`. They now stay visible (and playing, same positions) on LITE/SOLID/REAL and low/auto graphics.
+- **Street-name signs, root cause:** v130 picked the first vertex of each name inside a 30 m bucket, so a plate could stand on a different street; v131 and world-streets also hard-coded names. v141 takes the name from the nearest OSM street (`gy-roads-v121.json`) and only places a sign if that street really is the nearest at that spot. Beatty Close flats gable now resolves to Beatty Close (7 m), the N-S flats to Cunningham Avenue (OSM runs Cunningham Avenue right along them).
+- **Sign style:** low wide white plaque, black border and lettering, two silver posts in the ground at the kerb, or flat on the wall where a building stands at the corner. Caps 90 phone/LITE, 220 desktop. Colours in one `SIGN` constant at the top of world-v141.js.
+- **Graffiti:** A and J removed from the community centre (OOPS! stays) and sprayed around the rear upstairs window of 23 Sturdee Avenue (two plain rear windows added; the left one, over the extension). No text names the room.
+- **Houses:** Chaucer Road houses now 2.6 m a storey (5.4 m, was 6.2 m flat slabs) with pitched slate roofs, chimneys and party walls; v130 gap-fill plots get pitched roofs along the long side. "Lewi G's house" could not be isolated in the data (partial).
+- **Landmarks (UNCERTAIN heights/roofs):** Fisherman's Hospital (OSM 175649064), Nelson's Monument (OSM 201845724). Custom House skipped: not identifiable in OSM.
+- Cache-bust `?v=141`.
 
 ## v140 — ChatGPT accuracy patch + review fixes on v139 (this pass)
 Joseph (7 Dec): ChatGPT reviewed v139 against Historic England / Geograph / OSM and produced a patch (Drive: infinite-exchange-v139-accuracy.patch) plus a review Doc. Preview only; main is still v130. Only `world-v139.js` and `v139.json` changed (plus cache-bust).
