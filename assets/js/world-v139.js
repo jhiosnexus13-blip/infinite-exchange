@@ -2,7 +2,7 @@
    1. Great Yarmouth Minster (St Nicholas, OSM way 175607632): flint + stone, three parallel pale-green copper roofs, central tower with
       clock + corner pinnacles, west turret spire, traceried pointed windows, buttresses; churchyard, Church Plain railings, Fuller's Hill green,
       signals/crossings from OSM, Georgian red-brick terraces on Church Plain / Priory Plain (unlabelled).
-   2. Town Hall (rel 2344635) rebuilt: front faces the quay (west), centred clock tower with cupola/lantern/vane, Dutch gables, slate roof.
+   2. Town Hall (rel 2344635) rebuilt: SW river elevation, NW principal entrance, slate roof.
    3. Hall Quay row: former bank (Baroque faience), Star Hotel (black-and-white, three gables), Georgian block, red-brick gabled; reservation.
    4. Heritage/civic set from OSM footprints: King Henry's Tower + town walls/towers, Covered Market, Tolhouse, Elizabethan House, Time & Tide,
       Row 111 House, Merchant's House, Old Meeting, Greyfriars Cloister, Library, St George's Theatre, Christchurch, Police, Fire, station,
@@ -71,7 +71,7 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
     for (let f = 0; f < h.fl; f++) winRow(a, b, [nx, ny], f * fh + fh * 0.58, bays, 0.95, 1.5, I.sash, I.glass, k => f === 0 && k === Math.floor(bays / 2));
     const q = at(a, b, (Math.floor(bays / 2) + 0.5) / bays, 0.18, [nx, ny]); I.door.add(q[0], q[1], 1.05, ryN(nx, ny), 1.0, 2.1, 0.16); };
 
-  fetch('/assets/data/v139.json?v=139').then(r => r.json()).then(D => {
+  fetch('/assets/data/v139.json?v=140').then(r => r.json()).then(D => {
     /* ================= 1. Great Yarmouth Minster ================= */
     run('minster', () => {
       const p = D.min; let [cx, cy, lu, lv, ang] = obbMin(p); if (Math.cos(ang) < 0) ang += Math.PI; const ca = Math.cos(ang), sa = Math.sin(ang), U = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca];
@@ -98,7 +98,7 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         const face = new T.CircleGeometry(1.6, 24), fm = B(0xf2efe4), hm = B(0x111111);
         for (const [dx, dy] of [[ca, sa], [-ca, -sa], [-sa, ca], [sa, -ca]]) { const ry = ryN(dx, dy), q = [tc[0] + dx * (TW / 2 + 0.05), tc[1] + dy * (TW / 2 + 0.05)], wq = warp(q[0], q[1]);
           const f = new T.Mesh(face, fm); f.position.set(wq.x, 25, wq.z); f.rotation.y = ry; root.add(f); I.black.add(q[0] + dx * 0.04, q[1] + dy * 0.04, 25.35, ry, 0.12, 1.2, 0.03); I.black.add(q[0] + dx * 0.04, q[1] + dy * 0.04, 25, ry, 0.9, 0.1, 0.03);
-          for (const s of [-1, 1]) { const o = [q[0] + dy * s * 2.1 * -1 + dx * 0.03, q[1] + dx * s * 2.1 + dy * 0.03]; I.archG.add(o[0], o[1], 30.2, ry, 1.6, 4.4, 1); }
+          for (const s of [-1, 0, 1]) { const o = [q[0] - dy * s * 2.1 + dx * 0.03, q[1] + dx * s * 2.1 + dy * 0.03]; I.archG.add(o[0], o[1], 30.2, ry, 1.6, 4.4, 1); }
           for (let k = -2; k <= 2; k++) { const o = [q[0] - dy * k * 2.1 + dx * 0.2, q[1] + dx * k * 2.1 + dy * 0.2]; I.stone.add(o[0], o[1], TH + 0.75, ry, 1.0, 1.0, 0.5); } }
         for (const su of [-1, 1]) for (const sv of [-1, 1]) { const q = [tc[0] + (su * ca - sv * sa) * (TW / 2 - 0.4), tc[1] + (su * sa + sv * ca) * (TW / 2 - 0.4)]; I.stone.add(q[0], q[1], TH + 2, ang, 1.2, 4, 1.2); I.cone.add(q[0], q[1], TH + 5.5, 0, 0.75, 3, 0.75); } }
       /* west turrets: the tall slender spire + a lower one */
@@ -118,21 +118,34 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
       D.terr.forEach(h => house(h));
       info.minsterSetting = { trees: D.ytrees.length + D.gtrees.length, terraces: D.terr.length, signals: D.sig.length, crossings: D.cro.length };
     });
-    /* ================= 2. Town Hall (front on the quay, west) ================= */
+    /* ================= 2. Town Hall (SW river elevation; NW entrance elevation) ================= */
     run('townhall', () => {
       const P = [[-798, 282], [-798, 285], [-790, 289], [-789, 288], [-773, 298], [-750, 275], [-785, 253], [-803, 279]], BR = 0x9a4632, a = [-785, 253], b = [-803, 279], n = outN(P, a, b), ry = ryN(n[0], n[1]), L = len(a, b), EAVE = 14;
-      walls(P, 0, EAVE, BR); const ob = obbMin(P); gable(ob, EAVE, 20, 0x4f555c, BR, 0.25);
+      walls(P, 0, EAVE, BR);
+      const ob = obbMin(P);
+      /* Hipped slate envelope with a flat crown. Courtyard and roof levels are approximate. */
+      { const [cx, cy, u, v, an] = ob, ca = Math.cos(an), sa = Math.sin(an);
+        const R = (x, y, h) => W(cx + x * ca - y * sa, cy + x * sa + y * ca, h);
+        const rim = [[-u/2,-v/2],[u/2,-v/2],[u/2,v/2],[-u/2,v/2]];
+        const base = rim.map(([x,y]) => R(x,y,EAVE)), crown = rim.map(([x,y]) => R(x*0.64,y*0.34,20));
+        for (let j = 0; j < 4; j++) { const k = (j+1)%4; ms.quad(base[j],base[k],crown[k],crown[j],0x4f555c); }
+        ms.quad(...crown, 0x4f555c);
+      }
       for (let i = 0; i < P.length; i++) { const p0 = P[i], p1 = P[(i + 1) % P.length], Le = len(p0, p1); if (Le < 3) continue; const nn = outN(P, p0, p1), r2 = ryN(nn[0], nn[1]), m = at(p0, p1, 0.5, 0.12, nn);
         for (const y of [4.7, 9.2, 13.7]) I.band.add(m[0], m[1], y, r2, Le, 0.35, 0.3);
-        const front = p0 === a, bays = Math.max(1, Math.round(Le / (front ? 2.8 : 3.2)));
-        for (const y of [2.4, 6.9, 11.3]) winRow(p0, p1, nn, y, bays, 1.05, 2.1, I.sash, I.glass, front ? (k => Math.abs((k + 0.5) / bays - 0.5) < 0.14) : null); }
+        const river = p0 === a;
+        const bays = river ? 10 : Math.max(1, Math.round(Le / 3.2));
+        for (const y of [3.1, 8.6]) winRow(p0, p1, nn, y, bays, 1.05, 2.4); }
+      /* The listed principal entrance is on the NW elevation. Mesh position is indicative. */
+      { const a = P[3], b = P[4], n = outN(P, a, b), ry = ryN(...n), q = at(a, b, 0.7, 0.31, n);
+        I.archS.add(q[0], q[1], 0, ry, 2.9, 4.2, 1);
+        I.archG.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, 0, ry, 2.2, 3.6, 1); }
       /* centred clock tower rising from the front: brick shaft, stone quoins, clock, belfry, octagonal cupola, lantern, dome, vane */
       const tc = at(a, b, 0.5, 1.4, n), tw = warp(tc[0], tc[1]), TS = 6.4;
       { const s = new T.Mesh(new T.BoxGeometry(TS, 27, TS), M(BR)); s.position.set(tw.x, 13.5, tw.z); s.rotation.y = ry; root.add(s);
         const tx = -n[1], ty = n[0];
         for (const su of [-1, 1]) for (const sv of [-1, 1]) { const q = [tc[0] + n[0] * su * (TS / 2) + tx * sv * (TS / 2), tc[1] + n[1] * su * (TS / 2) + ty * sv * (TS / 2)]; I.stone.add(q[0], q[1], 13.5, ry, 0.5, 27, 0.5); }
         for (const y of [9.2, 14.2, 19.5, 27]) I.band.add(tc[0], tc[1], y, ry, TS + 0.4, 0.4, TS + 0.4);
-        const door = at(a, b, 0.5, 1.4 + TS / 2 + 0.05, n); I.archS.add(door[0], door[1], 0, ry, 3.0, 4.2, 1); I.archG.add(door[0] + n[0] * 0.05, door[1] + n[1] * 0.05, 0, ry, 2.3, 3.6, 1);
         for (const y of [6.9, 11.3, 16.5]) { const q = at(a, b, 0.5, 1.4 + TS / 2 + 0.06, n); I.sash.add(q[0], q[1], y, ry, 1.5, 2.4, 0.12); I.glass.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, y, ry, 1.2, 2.1, 0.14); }
         const face = new T.CircleGeometry(1.35, 24);
         for (const [dx, dy] of [[n[0], n[1]], [-n[0], -n[1]], [tx, ty], [-tx, -ty]]) { const q = [tc[0] + dx * (TS / 2 + 0.05), tc[1] + dy * (TS / 2 + 0.05)], w = warp(q[0], q[1]), r = ryN(dx, dy); const f = new T.Mesh(face, B(0xf2efe4)); f.position.set(w.x, 23.2, w.z); f.rotation.y = r; root.add(f); I.black.add(q[0] + dx * 0.04, q[1] + dy * 0.04, 23.5, r, 0.1, 1.0, 0.03); I.black.add(q[0] + dx * 0.04, q[1] + dy * 0.04, 23.2, r, 0.75, 0.09, 0.03); }
@@ -143,11 +156,16 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         const dm = new T.Mesh(new T.SphereGeometry(1.75, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), M(0x5d6b6e)); dm.position.set(tw.x, 35.4, tw.z); root.add(dm);
         const lc = new T.Mesh(new T.CylinderGeometry(1.7, 1.7, 0.3, 8), M(0x5d6b6e)); lc.position.set(tw.x, 33.3, tw.z); root.add(lc);
         I.pole.add(tc[0], tc[1], 38.2, 0, 0.6, 3.2, 0.6); I.black.add(tc[0], tc[1], 39.2, ry + Math.PI / 2, 1.4, 0.08, 0.25); }
-      /* Dutch gables either side, chimneys, flagpoles */
+      /* Dutch gables either side (Joe 13:39) at reduced scale per the v139 review ("oversized gables"), chimneys, flagpoles */
       const dg = (() => { const s = new T.Shape(); s.moveTo(-3.5, 0); s.lineTo(-3.5, 1.6); s.quadraticCurveTo(-3.5, 3.2, -2.1, 3.5); s.lineTo(-1.6, 5.6); s.quadraticCurveTo(-1.6, 7.2, 0, 7.4); s.quadraticCurveTo(1.6, 7.2, 1.6, 5.6); s.lineTo(2.1, 3.5); s.quadraticCurveTo(3.5, 3.2, 3.5, 1.6); s.lineTo(3.5, 0); s.closePath(); return new T.ExtrudeGeometry(s, { depth: 0.8, bevelEnabled: false }); })();
-      for (const t of [0.17, 0.83]) { const q = at(a, b, t, 0.3, n), w = warp(q[0], q[1]); const g = new T.Mesh(dg, M(BR)); g.position.set(w.x, EAVE, w.z); g.rotation.y = ry + Math.PI; root.add(g);
+      for (const t of [0.17, 0.83]) { const q = at(a, b, t, 0.3, n), w = warp(q[0], q[1]); const g = new T.Mesh(dg, M(BR)); g.position.set(w.x, EAVE, w.z); g.rotation.y = ry + Math.PI; root.add(g); g.scale.set(0.62, 0.62, 0.62);
         const wq = at(a, b, t, 0.42, n); I.sash.add(wq[0], wq[1], EAVE + 2.6, ry, 1.2, 2.0, 0.12); I.glass.add(wq[0] + n[0] * 0.05, wq[1] + n[1] * 0.05, EAVE + 2.6, ry, 0.9, 1.7, 0.14); I.stone.add(q[0], q[1], EAVE + 7.5, ry, 1.0, 0.25, 0.9);
         I.pole.add(q[0], q[1], EAVE + 9.4, 0, 0.5, 3.6, 0.5); const fl = [q[0] - n[1] * 0.8, q[1] + n[0] * 0.8]; I.tint.add(fl[0], fl[1], EAVE + 10.6, ry, 1.6, 1.0, 0.03, 0x1f3f8f); I.red.add(fl[0] + n[0] * 0.03, fl[1] + n[1] * 0.03, EAVE + 10.6, ry, 1.6, 0.18, 0.03); }
+      /* Low central segmental pediment on the river elevation. */
+      { const q = at(a, b, 0.5, 0.22, n), w = warp(q[0], q[1]), shape = new T.Shape();
+        shape.moveTo(-4.4, 0); shape.quadraticCurveTo(0, 3.5, 4.4, 0); shape.closePath();
+        const pediment = new T.Mesh(new T.ShapeGeometry(shape, 5), M(BR));
+        pediment.position.set(w.x, EAVE, w.z); pediment.rotation.y = ry; root.add(pediment); }
       { const [cx, cy, lu, lv, an] = ob, ca = Math.cos(an), sa = Math.sin(an); for (const [u, v] of [[-0.32, -0.28], [0.32, -0.28], [-0.32, 0.28], [0.32, 0.28]]) { const e = cx + u * lu * ca - v * lv * sa, nn = cy + u * lu * sa + v * lv * ca; I.tint.add(e, nn, 20.5, an, 1.3, 6, 2.4, 0x8a3e2c); I.stone.add(e, nn, 23.6, an, 1.5, 0.3, 2.6); } }
       /* front: raised planted bed with a clipped evergreen, railings, flowers; bus shelter; signals; no-entry signs; cobbles; yellow box */
       { const g = at(a, b, 0.5, 9, n), gw = warp(g[0], g[1]), tx = -n[1], ty = n[0]; I.tint.add(g[0], g[1], 0.35, ry, 9, 0.7, 4.5, 0x8a4a3a); I.tint.add(g[0], g[1], 0.72, ry, 8.6, 0.06, 4.1, 0x3d6b2f);
@@ -162,13 +180,13 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         for (let i = 0; i < 9; i++) { const q = at(k0, k1, (i + 0.5) / 9, 0, [0, 0]); for (let j = 0; j < 5; j++) { const r = [q[0] + n[0] * (2 + j * 2.2), q[1] + n[1] * (2 + j * 2.2)]; I.tint.add(r[0], r[1], 0.07, ry, 0.9, 0.04, 0.9, 0x8f8578); } }
         const sq = D.star && D.star.sq; if (sq) { const fm = at(a, b, 0.5, 0, n); let best = null; for (const p of sq) { const dd = len(p, fm); if (!best || dd < best[0]) best = [dd, p]; } const c = best[1], ya = new Inst(unit, B(0xf2c21a), 16), H = 5;
           for (const [u, v, l, r] of [[0, -H, 2 * H, 0], [0, H, 2 * H, 0], [-H, 0, 2 * H, Math.PI / 2], [H, 0, 2 * H, Math.PI / 2], [0, 0, 2 * H * 1.41, Math.PI / 4], [0, 0, 2 * H * 1.41, -Math.PI / 4]]) ya.add(c[0] + u, c[1] + v, 0.1, r, l, 0.03, 0.15); ya.build(root); } }
-      solid(P); info.townhall = { front: 'west (quay)', tower: 40 };
+      solid(P); info.townhall = { riverElevation: 'SW', principalEntrance: 'NW', towerModelHeight: 40 };
     });
     /* ================= 3. Hall Quay row: bank, Star Hotel, Georgian block, red-brick gabled ================= */
     run('hallquay', () => { const SR = D.star; if (!SR) return;
       const F = k => { const o = SR[k], [ax, ay, bx, by, nx, ny] = o.f; return { p: o.p, a: [ax, ay], b: [bx, by], n: [nx, ny], L: len([ax, ay], [bx, by]), ry: ryN(nx, ny), ob: o.obb }; };
       const skin = (f, y0, y1, hex, o = 0.07) => { const a = at(f.a, f.b, 0, o, f.n), b = at(f.a, f.b, 1, o, f.n); ms.quad(W(a[0], a[1], y0), W(b[0], b[1], y0), W(b[0], b[1], y1), W(a[0], a[1], y1), hex); };
-      /* former bank: cream faience Edwardian Baroque, red-brick sides */
+      /* No. 23, former National Westminster Bank; verify finish and roof against the listing. */
       { const f = F('bank'); walls(f.p, 0, 9.5, 0x9b4a3a); cap(f.p, 9.5, 0x6d7075); skin(f, 0, 9.5, 0xe3d6b8);
         const q = at(f.a, f.b, 0.5, 0.12, f.n); I.archS.add(q[0], q[1], 0.5, f.ry, 4.6, 4.8, 1); I.archG.add(q[0] + f.n[0] * 0.05, q[1] + f.n[1] * 0.05, 0.6, f.ry, 3.8, 4.3, 1);
         const bq = at(f.a, f.b, 0.5, 0.6, f.n); I.stone.add(bq[0], bq[1], 4.75, f.ry, f.L * 0.85, 0.25, 1.1); I.stone.add(bq[0] + f.n[0] * 0.45, bq[1] + f.n[1] * 0.45, 5.85, f.ry, f.L * 0.85, 0.12, 0.2);
@@ -176,19 +194,19 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         winRow(f.a, f.b, f.n, 7.0, 2, 1.3, 2.6, I.stone, I.glass); I.stone.add(q[0], q[1], 9.3, f.ry, f.L + 0.2, 0.5, 0.5);
         const pd = (() => { const s = new T.Shape(); s.moveTo(-0.5, 0); s.lineTo(-3.6, 0); s.quadraticCurveTo(-3.4, 1.6, -0.5, 1.9); s.closePath(); const h1 = new T.Shape(); h1.moveTo(0.5, 0); h1.lineTo(3.6, 0); h1.quadraticCurveTo(3.4, 1.6, 0.5, 1.9); h1.closePath(); return new T.ExtrudeGeometry([s, h1], { depth: 0.5, bevelEnabled: false }); })();
         const pm = new T.Mesh(pd, M(0xe3d6b8)); const w = warp(q[0], q[1]); pm.position.set(w.x, 9.5, w.z); pm.rotation.y = f.ry + Math.PI; pm.scale.set(Math.min(1, f.L / 8), 1, 1); root.add(pm); I.stone.add(q[0], q[1], 10.2, f.ry, 0.5, 1.4, 0.5); solid(f.p); }
-      /* Star Hotel: black-and-white half-timbering, three steep gables with bargeboards, oriel, dark red ground floor + fascia */
-      { const f = F('star'), E = 11, WH = 0xf2efe6; walls(f.p, 0, E, WH); gable(f.ob, E, 15.5, 0x3b3f44, WH, 0.35); skin(f, 0, 3.6, 0x5a1414);
+      /* Star Hotel: dominant central canted bay and two smaller flanking bays. */
+      { const f = F('star'), E = 11, WH = 0xf2efe6; walls(f.p, 0, E, WH); gable(f.ob, E, 15.5, 0x704e43, WH, 0.35); skin(f, 0, 3.6, 0x5a1414);
         for (let t = 0; t <= 1.0001; t += 0.05) { const q = at(f.a, f.b, t, 0.12, f.n); I.black.add(q[0], q[1], 7.3, f.ry, 0.15, 7.4, 0.1); }
         for (const y of [3.6, 7.3, 11]) { const q = at(f.a, f.b, 0.5, 0.14, f.n); I.black.add(q[0], q[1], y, f.ry, f.L, 0.22, 0.12); }
         for (const y of [5.4, 9.1]) winRow(f.a, f.b, f.n, y, 9, 0.85, 1.4, I.sash, I.glass, k => k === 4);
         for (let k = 0; k < 9; k++) for (const y of [5.4, 9.1]) { if (k === 4) continue; const q = at(f.a, f.b, (k + 0.5) / 9, 0.24, f.n); I.sash.add(q[0], q[1], y, f.ry, 0.05, 1.4, 0.04); I.sash.add(q[0], q[1], y, f.ry, 0.85, 0.05, 0.04); }
         const oq = at(f.a, f.b, 0.5, 0.6, f.n); I.white.add(oq[0], oq[1], 7.3, f.ry, 3.2, 6.6, 1.1); { const g = at(f.a, f.b, 0.5, 1.18, f.n); I.glass.add(g[0], g[1], 7.3, f.ry, 2.6, 5.6, 0.04); for (const y of [5.4, 9.1]) I.black.add(g[0], g[1], y + 0.8, f.ry, 2.8, 0.1, 0.05); }
-        const bargeG = new T.BoxGeometry(0.35, 5.7, 0.14), bargeM = M(0x16181a);
+        const bargeG = new T.BoxGeometry(0.35, 5.7, 0.14), bargeM = M(0x16181a), gableM = M(WH);
         const gg = (() => { const s = new T.Shape(); s.moveTo(-2.9, 0); s.lineTo(2.9, 0); s.lineTo(0, 4.8); s.closePath(); return new T.ExtrudeGeometry(s, { depth: 0.4, bevelEnabled: false }); })();
-        for (const t of [1 / 6, 0.5, 5 / 6]) { const q = at(f.a, f.b, t, 0.45, f.n), w = warp(q[0], q[1]); const g = new T.Mesh(gg, M(WH)); g.position.set(w.x, E, w.z); g.rotation.y = f.ry + Math.PI; root.add(g);
+        for (const t of [1 / 6, 0.5, 5 / 6]) { const q = at(f.a, f.b, t, 0.45, f.n), w = warp(q[0], q[1]); const g = new T.Mesh(gg, gableM); g.position.set(w.x, E, w.z); g.rotation.y = f.ry + Math.PI; root.add(g); const scale = t === 0.5 ? 1 : 0.76; g.scale.set(scale, scale, 1);
           const tx = -f.n[1], ty = f.n[0];
-          for (const s of [-1, 1]) { const m = [q[0] + tx * s * 1.45 + f.n[0] * 0.12, q[1] + ty * s * 1.45 + f.n[1] * 0.12], w2 = warp(m[0], m[1]); const bb = new T.Mesh(bargeG, bargeM); bb.position.set(w2.x, E + 2.4, w2.z); bb.rotation.set(0, f.ry, s * 0.543, 'YXZ'); root.add(bb); }
-          I.black.add(q[0] + f.n[0] * 0.1, q[1] + f.n[1] * 0.1, E + 2.0, f.ry, 0.14, 3.8, 0.12); const wq = at(f.a, f.b, t, 0.55, f.n); I.sash.add(wq[0], wq[1], E + 1.6, f.ry, 1.3, 1.2, 0.1); I.glass.add(wq[0] + f.n[0] * 0.04, wq[1] + f.n[1] * 0.04, E + 1.6, f.ry, 1.0, 0.95, 0.12); }
+          for (const s of [-1, 1]) { const m = [q[0] + tx * s * 1.45 * scale + f.n[0] * 0.12, q[1] + ty * s * 1.45 * scale + f.n[1] * 0.12], w2 = warp(m[0], m[1]); const bb = new T.Mesh(bargeG, bargeM); bb.position.set(w2.x, E + 2.4 * scale, w2.z); bb.scale.set(scale, scale, 1); bb.rotation.set(0, f.ry, s * 0.543, 'YXZ'); root.add(bb); }
+          I.black.add(q[0] + f.n[0] * 0.1, q[1] + f.n[1] * 0.1, E + 2.0 * scale, f.ry, 0.14, 3.8 * scale, 0.12); const wq = at(f.a, f.b, t, 0.55, f.n); I.sash.add(wq[0], wq[1], E + 1.6, f.ry, 1.3, 1.2, 0.1); I.glass.add(wq[0] + f.n[0] * 0.04, wq[1] + f.n[1] * 0.04, E + 1.6, f.ry, 1.0, 0.95, 0.12); }
         for (let k = 0; k < 6; k++) { const q = at(f.a, f.b, (k + 0.5) / 6, 0.15, f.n); I.glass.add(q[0], q[1], 1.6, f.ry, 1.8, 2.2, 0.1); I.black.add(q[0], q[1], 1.6, f.ry, 0.12, 2.6, 0.14); }
         const sg = at(f.a, f.b, 0.5, 0.3, f.n); sign('STAR HOTEL', '#141414', '#d4af37', sg[0], sg[1], 3.15, f.ry, 6.5, 0.75);
         { const st = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.22 : 0.55, an = Math.PI / 2 + i * Math.PI / 5; i ? st.lineTo(Math.cos(an) * r, Math.sin(an) * r) : st.moveTo(Math.cos(an) * r, Math.sin(an) * r); } st.closePath(); const sm = new T.Mesh(new T.ShapeGeometry(st), new T.MeshBasicMaterial({ color: 0xd4af37, side: T.DoubleSide })); const sq = at(f.a, f.b, 0.5 + 4 / f.L, 0.32, f.n), w = warp(sq[0], sq[1]); sm.position.set(w.x, 3.15, w.z); sm.rotation.y = f.ry; root.add(sm); }
@@ -215,9 +233,25 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         if (f.x === 'ruin') { for (let i = 0; i < p.length; i++) { const p0 = p[i], p1 = p[(i + 1) % p.length], Le = len(p0, p1); if (Le < 1.5) continue; const hh = 2.6 + (i * 7 % 5) * 0.45;
             const m0 = at(p0, p1, 0.32, 0, [0, 0]), m1 = at(p0, p1, 0.68, 0, [0, 0]); ms.quad(W(p0[0], p0[1], 0), W(m0[0], m0[1], 0), W(m0[0], m0[1], hh), W(p0[0], p0[1], hh), f.wall); ms.quad(W(m1[0], m1[1], 0), W(p1[0], p1[1], 0), W(p1[0], p1[1], hh - 0.8), W(m1[0], m1[1], hh - 0.8), f.wall);
             const mm = at(p0, p1, 0.5, 0, [0, 0]); I.flint.add(mm[0], mm[1], hh - 0.4, ryN(...outN(p, p0, p1)), Le * 0.36, 0.8, 0.6); } solid(p); continue; }
+        if (f.x === 'market') {
+          /* Open larch-clad canopy; preserve mapped envelope and approximate roof height. */
+          gable(f.obb, h, f.ridge, f.rc, f.wall, 0.25);
+          const [cx, cy, lu, lv, an] = f.obb, ca = Math.cos(an), sa = Math.sin(an);
+          for (let k = 0; k <= 12; k++) {
+            const u = (k / 12 - 0.5) * (lu - 1.2);
+            for (const side of [-1, 1]) {
+              const v = side * (lv / 2 - 0.6);
+              I.tint.add(cx + u * ca - v * sa, cy + u * sa + v * ca, h / 2, 0, 0.28, h, 0.28, f.wall);
+            }
+          }
+          continue;
+        }
         walls(p, 0, h, f.wall);
+        if (f.k === 'elizabethan') {
+          const p0 = at(a, b, 0, 0.03, n), p1 = at(a, b, 1, 0.03, n);
+          ms.quad(W(p0[0], p0[1], 0), W(p1[0], p1[1], 0), W(p1[0], p1[1], h), W(p0[0], p0[1], h), 0xb6a98b);
+        }
         if (f.roof === 'gable') gable(f.obb, h, f.ridge, f.rc, f.wall);
-        else if (f.roof === 'barrel') { gable(f.obb, h, f.ridge, f.rc, f.wall, 1.2); const [cx, cy, lu, lv, an] = f.obb; I.white.add(cx, cy, f.ridge + 0.4, lu >= lv ? an : an + Math.PI / 2, Math.max(lu, lv) * 0.8, 0.8, 1.6); }
         else cap(p, h, f.roof === 'none' ? 0x6f6a60 : f.rc);
         if (f.x === 'crenel') for (let i = 0; i < p.length; i++) { const p0 = p[i], p1 = p[(i + 1) % p.length], Le = len(p0, p1), nn = outN(p, p0, p1); for (let t = 0.8; t < Le; t += 1.7) { const q = at(p0, p1, t / Le, -0.4, nn); I.flint.add(q[0], q[1], h + 0.5, ryN(nn[0], nn[1]), 0.85, 1.0, 0.8); } }
         if (f.x === 'crenel') { for (let k = 0; k < 3; k++) { const q = at(a, b, (k + 0.5) / 3, 0.06, n); I.dark.add(q[0], q[1], 3 + k * 2.2, ry, 0.25, 1.3, 0.1); } solid(p); continue; }
@@ -226,10 +260,10 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
             if (f.x === 'ribbon') { const q = at(a, b, 0.5, 0.12, n); I.glass.add(q[0], q[1], y, ry, L - 2, Math.min(1.5, fh * 0.5), 0.14); continue; }
             if (f.x === 'arched') { for (let k = 0; k < bays; k++) { const q = at(a, b, (k + 0.5) / bays, 0.1, n); I.archS.add(q[0], q[1], 1.2, ry, 1.9, h - 2.4, 1); I.archG.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, 1.4, ry, 1.5, h - 2.9, 1); } break; }
             winRow(a, b, n, y, bays, 1.0, Math.min(1.8, fh * 0.55), I.sash, I.glass, k => r === 0 && k === Math.floor(bays / 2)); }
-          const dq = at(a, b, (Math.floor(bays / 2) + 0.5) / bays, 0.16, n); I.door.add(dq[0], dq[1], 1.15, ry, 1.4, 2.3, 0.16); }
+          if (f.x !== 'stair') { const dq = at(a, b, (Math.floor(bays / 2) + 0.5) / bays, 0.16, n); I.door.add(dq[0], dq[1], 1.15, ry, 1.4, 2.3, 0.16); } }
         if (f.x === 'shopfront') { const q = at(a, b, 0.5, 0.12, n); I.glass.add(q[0], q[1], 1.5, ry, Math.min(L * 0.5, 24), 2.8, 0.14); I.stone.add(q[0], q[1], h - 1.1, ry, Math.min(L * 0.9, 60), 1.6, 0.3); }
         if (f.x === 'canopy') { const q = at(a, b, 0.5, 2.2, n); I.stone.add(q[0], q[1], 3.6, ry, L * 0.9, 0.3, 4.2); for (let t = 0.1; t <= 0.9; t += 0.2) { const r = at(a, b, t, 4, n); I.pole.add(r[0], r[1], 1.8, 0, 1, 3.6, 1); } }
-        if (f.x === 'fire') { for (let k = 0; k < 4; k++) { const q = at(a, b, 0.15 + k * 0.14, 0.12, n); I.red.add(q[0], q[1], 2.2, ry, 3.6, 4.4, 0.12); } const [cx, cy, lu, lv, an] = f.obb, tq = [cx + Math.cos(an) * lu * 0.4, cy + Math.sin(an) * lu * 0.4]; I.tint.add(tq[0], tq[1], 9, an, 3.6, 18, 3.6, 0x9b4a3a); }
+        if (f.x === 'fire') { for (let k = 0; k < 4; k++) { const q = at(a, b, 0.15 + k * 0.14, 0.12, n); I.red.add(q[0], q[1], 2.2, ry, 3.6, 4.4, 0.12); } const [cx, cy, lu, lv, an] = f.obb, tq = [cx + Math.cos(an) * lu * 0.4, cy + Math.sin(an) * lu * 0.4]; I.tint.add(tq[0], tq[1], 5.5, an, 3.6, 11, 3.6, 0x9b4a3a); }
         if (f.x === 'louvre') { const [cx, cy, lu, lv, an] = f.obb; I.dark.add(cx, cy, f.ridge + 0.5, an, (lu >= lv ? lu : lv) * 0.6, 0.9, 0.9); if (lu < lv) { /* ridge along v */ } }
         if (f.x === 'turret') { const [cx, cy] = f.obb; I.stone.add(cx, cy, f.ridge + 1.4, 0, 1.4, 2.8, 1.4); I.cone.add(cx, cy, f.ridge + 3.8, 0, 1.0, 2.0, 1.0); }
         if (f.x === 'cupola') { const [cx, cy, lu, lv, an] = f.obb, ca = Math.cos(an), sa = Math.sin(an), u = (lu >= lv ? lu : lv) / 2 - 2.6, q = lu >= lv ? [cx - ca * u, cy - sa * u] : [cx + sa * u, cy - ca * u], w = warp(q[0], q[1]);
@@ -311,8 +345,15 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         I.stone.add(mq[0], mq[1], H + 0.25, ry, L + 0.3, 0.5, 0.45); I.stone.add(mq[0], mq[1], 3.9, ry, L, 0.22, 0.3);
         const bays = Math.max(1, Math.round(L / 3)); winRow(a, b, n, 5.6, bays, 1.1, 1.6); winRow(a, b, n, 8.2, bays, 1.1, 1.4); }
       solid(p); });
-    for (const k in I) I[k].build(root); const m = ms.build(); if (m) root.add(m);
-    info.instances = Object.fromEntries(Object.entries(I).map(([k]) => [k, 1]));
+    info.instances = {};
+    for (const k in I) info.instances[k] = I[k].build(root)?.count ?? 0;
+    const m = ms.build(); if (m) root.add(m);
+    info.triangles = 0;
+    root.traverse(obj => {
+      if (!obj.isMesh) return;
+      const geo = obj.geometry, count = obj.isInstancedMesh ? obj.count : 1;
+      info.triangles += Math.floor((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * count;
+    });
   }).catch(e => { console.warn('v139 data', e); info.errs.push('data: ' + e); });
   return { info, update() {} };
 }

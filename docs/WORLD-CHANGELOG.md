@@ -1,9 +1,18 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=139
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=140
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+## v140 — ChatGPT accuracy patch + review fixes on v139 (this pass)
+Joseph (7 Dec): ChatGPT reviewed v139 against Historic England / Geograph / OSM and produced a patch (Drive: infinite-exchange-v139-accuracy.patch) plus a review Doc. Preview only; main is still v130. Only `world-v139.js` and `v139.json` changed (plus cache-bust).
+
+- **Applied from the patch (checked: no network/config/other-file changes):** Minster belfry gets the centre lancet on each face (three per face); Town Hall split into a SW river elevation (two storey rows, ten bays, low segmental pediment) and a NW principal entrance, hipped slate envelope; Star Hotel central gable dominant with smaller flanking gables, tile-coloured roof; Covered Market is an open gabled larch canopy on batched posts with no solid walls/ridge box and no collision; stale 'LIBRARY' sign removed; Tolhouse central door removed and roof colour; Elizabethan House Gault quay face vs red-brick returns; theatre copper roof colour; bank identity comment; `info.instances`/`info.triangles` telemetry.
+- **Kept from Joseph's steering despite the patch:** Town Hall Dutch gables (now 62 % scale: the review calls the old ones oversized), flagpoles and flags, and the gold star on the Star Hotel fascia (patch dropped them).
+- **Review, cheap items:** fire-station hose tower lowered 18 m to 11 m (no exact height sourced).
+- **Skipped (UNCERTAIN / needs survey):** Market Gates bus-lane re-trace, Time and Tide ranges, Greyfriars bays, Rows network, town-wall states, station concourse, seafront/park/Newtown items, missing Custom House / Fishermen's Hospital / Nelson Monument.
+- Cache-bust `?v=140`.
 
 ## v139 — Minster, Town Hall, Hall Quay row, heritage/civic landmarks, town walls, Regent Road (this pass)
 Joseph (7 Dec): "Do those, minister is well off" + steering on Town Hall, Star Hotel row, Regent Road / Market Gates / Troll Cart / KFC-McD. Preview only; main is still v130. New module `assets/js/world-v139.js` + `assets/data/v139.json` (all from OSM via Overpass, ODbL). Toggle: `IE_V139=false`.
