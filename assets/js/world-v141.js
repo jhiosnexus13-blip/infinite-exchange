@@ -81,7 +81,7 @@ export function initV141({ T, S, warp, fx, LITE, LOW }) {
     info.signs = total; info.names = geoms.size;
   }
   if (on('SIGNS')) run('signs-boot', () => { const go = (n) => { if (fx.geo && fx.geo.done === false && n < 90) return setTimeout(() => go(n + 1), 1000);
-      fetch('/assets/data/gy-roads-v121.json?v=141').then(r => r.json()).then(D => run('signs', () => signs(D))).catch(e => info.errs.push('signs data: ' + e)); }; setTimeout(() => go(0), 1500); });
+      fetch('/assets/data/gy-roads-v121.json?v=142').then(r => r.json()).then(D => run('signs', () => signs(D))).catch(e => info.errs.push('signs data: ' + e)); }; setTimeout(() => go(0), 1500); });
 
   /* ======== 4. 'A' + 'J' on the back of 23 Sturdee Avenue, around the rear upstairs window ======== */
   if (on('GRAFFITI')) run('graffiti23', () => { let tries = 0;
@@ -115,7 +115,8 @@ export function initV141({ T, S, warp, fx, LITE, LOW }) {
     for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], L = hypot(b[0] - a[0], b[1] - a[1]); if (L < 4) continue; const o = outN(i), bays = Math.max(1, Math.round(L / 3.2)), ry = Math.atan2(o[0], -o[1]); /* plain white sash windows, no labels */
       for (let k = 0; k < bays; k++) { const t = (k + 0.5) / bays, e = a[0] + (b[0] - a[0]) * t + o[0] * 0.06, nn = a[1] + (b[1] - a[1]) * t + o[1] * 0.06; mesh(new T.BoxGeometry(0.95, 1.25, 0.08), 0xf4f6f8, e, nn, 1.75, ry); mesh(new T.BoxGeometry(0.75, 1.05, 0.1), 0x1f2a34, e + o[0] * 0.02, nn + o[1] * 0.02, 1.75, ry); } }
     solid(P); info.fishermens = 'OSM 175649064; heights/roof UNCERTAIN'; });
-  if (on('LANDMARKS')) run('nelson', () => { /* Nelson's Monument (Norfolk Naval Pillar), OSM way 201845724 + node 330169817. Doric column: ~44 m overall is the published figure; plinth/shaft split and the crowning statue are UNCERTAIN (statue shown as a plain stone cap, no figure). */
+  /* v142: world-v85.js already builds the Britannia Nelson's Monument on the same OSM way; this second column is the duplicate. IE_V142=false restores it. */
+  if (on('LANDMARKS') && (window.IE_V142 === false || window.IE_V85_NELSON_OLD === true)) run('nelson', () => { /* Nelson's Monument (Norfolk Naval Pillar), OSM way 201845724 + node 330169817. Doric column: ~44 m overall is the published figure; plinth/shaft split and the crowning statue are UNCERTAIN (statue shown as a plain stone cap, no figure). */
     const e = -196.2, n = -1664.7, stone = 0xd9d2c0;
     mesh(new T.BoxGeometry(4.3, 4.6, 4.3), stone, e, n, 2.3); mesh(new T.BoxGeometry(3.7, 1.2, 3.7), 0xcdc5b0, e, n, 5.2);
     mesh(new T.CylinderGeometry(1.2, 1.6, 27, 14), 0xdcd5c3, e, n, 19.3); for (const y of [8, 20, 31]) mesh(new T.CylinderGeometry(1.5, 1.5, 0.35, 14), 0xcdc5b0, e, n, y);

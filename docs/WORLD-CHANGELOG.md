@@ -1,9 +1,12 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=141
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=142
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+## v142 — tiny tidy (preview only)
+Module `assets/js/world-v142.js`; kill switch `IE_V142=false`. Stale "3D world did not start" banner now clears once the world runs (footer said v40, now v142); graphics panel nudged right of the floating ? button on desktop; duplicate v141 Nelson's Monument off (Britannia version from v85 stays). Skipped as UNCERTAIN: map-jump misfires, Britannia Pier players (v141 already ungated).
 
 ## v141 — Joe's v140 walk-through fixes (this pass)
 Joseph (7 Dec): "Massive improvement, still lots missing". Preview only; main is still v130. New module `assets/js/world-v141.js`; kill switch `IE_V141=false` restores the old behaviour everywhere.
