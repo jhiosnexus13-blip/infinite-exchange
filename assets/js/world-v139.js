@@ -71,7 +71,7 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
     for (let f = 0; f < h.fl; f++) winRow(a, b, [nx, ny], f * fh + fh * 0.58, bays, 0.95, 1.5, I.sash, I.glass, k => f === 0 && k === Math.floor(bays / 2));
     const q = at(a, b, (Math.floor(bays / 2) + 0.5) / bays, 0.18, [nx, ny]); I.door.add(q[0], q[1], 1.05, ryN(nx, ny), 1.0, 2.1, 0.16); };
 
-  fetch('/assets/data/v139.json?v=143').then(r => r.json()).then(D => {
+  fetch('/assets/data/v139.json?v=144').then(r => r.json()).then(D => {
     /* ================= 1. Great Yarmouth Minster ================= */
     run('minster', () => {
       const p = D.min; let [cx, cy, lu, lv, ang] = obbMin(p); if (Math.cos(ang) < 0) ang += Math.PI; const ca = Math.cos(ang), sa = Math.sin(ang), U = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca];
@@ -140,6 +140,11 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
       { const a = P[3], b = P[4], n = outN(P, a, b), ry = ryN(...n), q = at(a, b, 0.7, 0.31, n);
         I.archS.add(q[0], q[1], 0, ry, 2.9, 4.2, 1);
         I.archG.add(q[0] + n[0] * 0.05, q[1] + n[1] * 0.05, 0, ry, 2.2, 3.6, 1); }
+      /* v144: the clock tower, Dutch gables, pediment and planted-bed front sit on the NW principal (Hall Plain) elevation P[3]->P[4],
+         not the SW river face. Checked against Joe's east-facing Hall Quay Street View (tower bearing ~95 deg from the camera, which only fits
+         the NW face). IE_V144_TH_OLD=true restores the v140 river-face tower. */
+      const TF = window.IE_V144_TH_OLD === true ? [a, b] : [P[3], P[4]];
+      { const a = TF[0], b = TF[1], n = outN(P, a, b), ry = ryN(n[0], n[1]);
       /* centred clock tower rising from the front: brick shaft, stone quoins, clock, belfry, octagonal cupola, lantern, dome, vane */
       const tc = at(a, b, 0.5, 1.4, n), tw = warp(tc[0], tc[1]), TS = 6.4;
       { const s = new T.Mesh(new T.BoxGeometry(TS, 27, TS), M(BR)); s.position.set(tw.x, 13.5, tw.z); s.rotation.y = ry; root.add(s);
@@ -180,7 +185,8 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
         for (let i = 0; i < 9; i++) { const q = at(k0, k1, (i + 0.5) / 9, 0, [0, 0]); for (let j = 0; j < 5; j++) { const r = [q[0] + n[0] * (2 + j * 2.2), q[1] + n[1] * (2 + j * 2.2)]; I.tint.add(r[0], r[1], 0.07, ry, 0.9, 0.04, 0.9, 0x8f8578); } }
         const sq = D.star && D.star.sq; if (sq) { const fm = at(a, b, 0.5, 0, n); let best = null; for (const p of sq) { const dd = len(p, fm); if (!best || dd < best[0]) best = [dd, p]; } const c = best[1], ya = new Inst(unit, B(0xf2c21a), 16), H = 5;
           for (const [u, v, l, r] of [[0, -H, 2 * H, 0], [0, H, 2 * H, 0], [-H, 0, 2 * H, Math.PI / 2], [H, 0, 2 * H, Math.PI / 2], [0, 0, 2 * H * 1.41, Math.PI / 4], [0, 0, 2 * H * 1.41, -Math.PI / 4]]) ya.add(c[0] + u, c[1] + v, 0.1, r, l, 0.03, 0.15); ya.build(root); } }
-      solid(P); info.townhall = { riverElevation: 'SW', principalEntrance: 'NW', towerModelHeight: 40 };
+      }
+      solid(P); info.townhall = { riverElevation: 'SW', principalEntrance: 'NW', towerFace: window.IE_V144_TH_OLD === true ? 'SW' : 'NW', towerModelHeight: 40 };
     });
     /* ================= 3. Hall Quay row: bank, Star Hotel, Georgian block, red-brick gabled ================= */
     run('hallquay', () => { const SR = D.star; if (!SR) return;

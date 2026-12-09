@@ -132,8 +132,10 @@ export function initV114Earth(o) {
     fx.earthMesh = mesh;
     info.terrain = true;
     info.verts = pos.count;
-    (window.__groundParts = window.__groundParts || []).push((x, z) => {
-      /* rooms / bridges unshift and return first; we only answer in the baked extent */
+    const gpT = window.__groundParts = window.__groundParts || []; gpT.push(gpT.__terr = (x, z) => {
+      /* rooms / bridges unshift and return first; we only answer in the baked extent.
+         v144: tagged as __terr so world.js keeps it LAST — when the DTM loaded before yarmouth-geo.json it was pushed ahead of the
+         river bridge decks (fx.bridgeH) and piers, so Haven / Herring / Breydon decks returned the ground under them. */
       const e = x, n = -z;
       const u = (ORG.lon + e / ME - BBOX.lon0) / (BBOX.lon1 - BBOX.lon0);
       const vv = (ORG.lat + n / MN - BBOX.lat0) / (BBOX.lat1 - BBOX.lat0);
@@ -149,7 +151,7 @@ export function initV114Earth(o) {
   /* v121: adaptive edge blend (<= ~7% slope at dune / river-bank / beach edges) + the v121 street network in the flat mask (tools/bake-dtm-v121.py).
      IE_V121_SLOPES=false loads the v120 images. */
   const dv = window.IE_V121_SLOPES === false ? 'v120' : 'v121';
-  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=143` : `/assets/img/gy-dtm-${dv}.png?v=143`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
+  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=144` : `/assets/img/gy-dtm-${dv}.png?v=144`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
   const aerUrl = lite ? '/assets/img/gy-s2-2025-lite.jpg?v=114' : '/assets/img/gy-s2-2025.jpg?v=114';
 
   Promise.all([loadImg(dtmUrl), loadImg(aerUrl)]).then(([dimg, aimg]) => {

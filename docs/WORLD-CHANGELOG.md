@@ -1,10 +1,16 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=143
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=144
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v144 (preview only, 9 Dec 2026) — Joe's Town Hall / speckle / Haven Bridge report
+- Town Hall: clock tower, Dutch gables, pediment and the planted-bed front moved from the SW river face to the NW principal (Hall Plain) elevation P[3]->P[4]. Checked against Joe's east-facing Hall Quay Street View: the tower bearing (~95 deg from the camera) only fits the NW face. Footprint unchanged. IE_V144_TH_OLD=true restores v140.
+- Speckled fronts: v127 only swapped v69 facade skins to the brick/plaster shader at 4-28 s after load; skins that streamed in later stayed on the facade69 window shader (the TV-static pattern). The swap now keeps running every 8 s up to 10 min. IE_V144_BRICK=false restores the old cut-off. Cause likely, not walked.
+- Bridges: the v114 terrain height was pushed onto __groundParts in load order, so when the DTM images arrived before yarmouth-geo.json it sat ahead of fx.bridgeH and returned the ground under Haven / Herring / Breydon / Vauxhall / Acle decks (also piers). Terrain is now tagged and kept last. IE_V144_GROUND=false restores. Cause likely (load race), not walked.
+- People, NPCs and visitors untouched. Star Hotel left as mapped.
 
 ## v143 (preview only, 9 Dec 2026) — kill switch IE_V143=false
 - JHIOS Office: Enter / F open and exit it (was click only); room widened 40x32 -> 48x40.
