@@ -39,7 +39,7 @@ export function initV65(o) {
     AB(0x1b1f24, 5.2, 0.12, 5.2, he, hn, 0.08); AB(0x55606b, 4.4, 0.2, 4.4, he, hn, 0.22); AB(0x8a96a3, 3.6, 0.08, 3.6, he, hn, 0.36);
     CY(0x3dff9a, 3.0, 3.0, 0.06, he, hn, 0.42, 40); /* glow ring */
     AB(0x2f3740, 0.2, 0.12, 1.8, he + 0.9, hn, 0.55); /* handle */
-    board('JHIOS // VERSIONS OF REALITY · FICTION', 5.2, 0.7, he + 3.4, hn, 1.6, Math.PI / 2, '#06140c', '#3dff9a'); /* face east toward jumper */
+    board('JHIOS // VERSIONS OF REALITY', 5.2, 0.7, he + 3.4, hn, 1.6, Math.PI / 2, '#06140c', '#3dff9a'); /* face east toward jumper */
     CY(0x3dff9a, 0.12, 0.12, 8, he, hn, 4.2, 8); /* tall light so you spot it from Lodge jump */
     info.lodge = [fe, nc]; info.hatch = [he, hn]; }
 

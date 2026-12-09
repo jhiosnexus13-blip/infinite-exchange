@@ -1,9 +1,22 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=142
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=143
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+
+## v143 (preview only, 9 Dec 2026) — kill switch IE_V143=false
+- JHIOS Office: Enter / F open and exit it (was click only); room widened 40x32 -> 48x40.
+- YouTube: new ✕ CLOSE on the panel (and a round ✕ on the minimised panel) stops and clears the video; bottom-bar ✕ now stops too. ▾ MINIMISE unchanged.
+- Arc Cinema: door sign reads SHOWTIMES; door prompt = ENTER + SHOWTIMES link (greatyarmouth.arccinema.co.uk/whatson); simple empty interior (foyer, concessions, Screen 1). No film playback.
+- Venue links: Joyland (joyland.org.uk) and Pleasure Beach (pleasure-beach.co.uk) proximity buttons. Others skipped (no confirmed URL in repo).
+- Market Gates: walk corridor extended through the Regent Road mouth (under the curved glass), the south apron mouth and the north mouth (UNCERTAIN, not walked).
+- Giant Wheel: opaque low-poly wheel follows the NEON wheel so it shows on every graphics level.
+- Wellington: v69 transparent Winter Gardens glasshouse stand-in (0xbfe4ff, 0.35) hidden.
+- CERN + Dance rooms: beam pipe, detector, control desk, cryo tanks, cable trays / sand floor, standing stones, fire-pit rocks, logs, torches, night sky. Figures untouched.
+- Disclaimer boards removed ("not a real venue", "not a real fire site", FICTION tags on hatch/portal/game room).
+- People figures left exactly as they were.
 
 ## v142 — tiny tidy (preview only)
 Module `assets/js/world-v142.js`; kill switch `IE_V142=false`. Stale "3D world did not start" banner now clears once the world runs (footer said v40, now v142); graphics panel nudged right of the floating ? button on desktop; duplicate v141 Nelson's Monument off (Britannia version from v85 stays). Skipped as UNCERTAIN: map-jump misfires, Britannia Pier players (v141 already ungated).

@@ -29,7 +29,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   /* world rotation about Y for a box whose local +z should point along the outward normal (nE, nN) */
   const ryN = (nx, ny) => Math.atan2(nx, -ny);
 
-  fetch('/assets/data/v138.json?v=142').then(r => r.json()).then(D => {
+  fetch('/assets/data/v138.json?v=143').then(r => r.json()).then(D => {
     const root = new T.Group(); root.name = 'v138'; S.add(root);
 
     /* ======== 1. Havenbridge House ======== */
@@ -143,6 +143,9 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     /* walk/collision corridor: no solid (OSM mall, v65 footprints) inside it */
     const rect = (a, b, hw) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * hw, ny = (b[0] - a[0]) / L * hw; return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]; };
     fx.corr = fx.corr || []; for (const pl of UND) for (let i = 0; i < pl.length - 1; i++) fx.corr.push(rect(pl[i], pl[i + 1], 6.2));
+    /* v143: the corridor stopped short of every mouth (Regent Road end under the curved glass n<414, the south apron end n<463, the north end n>525),
+       so the OSM mall footprint still blocked each approach. Extend each mouth past the footprint edge. UNCERTAIN: not walked. */
+    if (window.IE_V143 !== false) for (const pl of [[[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-501.2, 463.5], [-500.6, 450.0]], [[-506.6, 525.0], [-506.9, 542.0]]]) for (let i = 0; i < pl.length - 1; i++) fx.corr.push(rect(pl[i], pl[i + 1], 6.2));
     /* undercroft: ceiling + side walls + strip lights (readable as a tunnel from inside) */
     const g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 40);
     for (const pl of UND) for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty);
