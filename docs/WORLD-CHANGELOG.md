@@ -1,10 +1,17 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=144
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=145
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v145 (preview only, 11 Dec 2026) — Seatrax Christmas tree
+- New `assets/js/world-v145.js` (kill switches `IE_V145=false`, `IE_V145_SEATRAX=false`). Seatrax UK yard, Portland Wharf, Southtown Road (NR31 0JJ), west bank of the Yare, south of Haven Bridge. Centred e=-742 n=-457 (~52.5994N 1.7255E), ~23 m inland of the OSM river bank. **Exact spot UNCERTAIN** (postcode centroid only; nudge `SITE`).
+- Yard (always shown): yellow/green lattice-boom crawler crane (boom ~24 m, tip 25.4 m, A-frame + pendants, cab, counterweight), six anchor pipes on ballast blocks, 3-2-1 stack of long pipes, flatbed lorry + artic low-loader carrying lattice boom sections, green portacabin. Solids for crane, lorries, cabin, pipe stack.
+- Tree (1 Dec - 31 Jan, visitor's local month 12 or 1): six emissive green light ropes from the boom tip to the pipes (bulbs + glow points), spinning gold 8-point star, green glow pool on the quay and shimmering green reflection streaks on the river. Out of season the crane is a plain yard crane (no lights, no star).
+- Override for previews: `window.IE_V145_XMAS = true|false` or `?xmas=1` / `?xmas=0`.
+- All plain meshes / Points / basic materials (no sprites, no shadows needed) so it shows in every graphics layer. Cache-bust bumped to ?v=145. Source: Great Yarmouth Mercury (six strings from the jib, star on top); lorry/cab colours generic, not livery.
 
 ## v144 (preview only, 9 Dec 2026) — Joe's Town Hall / speckle / Haven Bridge report
 - Town Hall: clock tower, Dutch gables, pediment and the planted-bed front moved from the SW river face to the NW principal (Hall Plain) elevation P[3]->P[4]. Checked against Joe's east-facing Hall Quay Street View: the tower bearing (~95 deg from the camera) only fits the NW face. Footprint unchanged. IE_V144_TH_OLD=true restores v140.
