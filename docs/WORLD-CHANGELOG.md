@@ -1,10 +1,18 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=145
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=146
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v146 (preview only, 11 Dec 2026) — Atlantis Tower ("Arena tower") rebuilt
+- New `assets/js/world-v146.js` (kill switch `IE_V146=false` restores the old tower). Real name: **Atlantis Tower** (OSM "Oasis Tower", way 176937091; "The Tower Complex", 32 Marine Parade NR30 2EN; built 1965). Sources: Great Yarmouth Mercury Apr 2026, EDP 2016, SIA sale particulars, OSM.
+- Position: OSM octagon centre e=-23.5 n=110.5 (old model e=-25 n=107, unrotated). Turned 11 deg to match the octagon edges and the complex outline.
+- Built: beige square shaft with vertical dark glazing strips and a big arched window on each face, splayed neck, octagonal glazed observation drum with blue mullions and cream sill, curved teal iron brackets under the drum, broad shallow octagonal roof with thin spire, 6-storey grey/brown block with balconies on the SOUTH side (per Joe's photo), warm night glow on the strips, drum and block windows (follows day/night).
+- Old tower shaft/crown (world-v69), old inland flatblock (world-v69) and old stand-in boxes (world-fx) are skipped unless IE_V146=false. Ground-floor fascia boards kept. Label sprite changed to "ATLANTIS TOWER".
+- UNCERTAIN: height (no published figure; antennas to 26.3 m on an unknown roof; model spire tip ~50 m, old ~70 m), block extent/height/balconies, teal vs blue brackets (reference frames look blue).
+- Cache-bust bumped to ?v=146.
 
 ## v145 (preview only, 11 Dec 2026) — Seatrax Christmas tree
 - New `assets/js/world-v145.js` (kill switches `IE_V145=false`, `IE_V145_SEATRAX=false`). Seatrax UK yard, Portland Wharf, Southtown Road (NR31 0JJ), west bank of the Yare, south of Haven Bridge. Centred e=-742 n=-457 (~52.5994N 1.7255E), ~23 m inland of the OSM river bank. **Exact spot UNCERTAIN** (postcode centroid only; nudge `SITE`).
