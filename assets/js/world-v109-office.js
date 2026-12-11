@@ -11,7 +11,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
   if (window.IE_V109_OFFICE === false) { info.off = true; info.ready = true; return { info, update() {} }; }
 
   const PASS = String(window.IE_OFFICE_PASS || 'JHIOS-MAINFRAME'); // Joseph can override via window.IE_OFFICE_PASS
-  const FY = -220, OX = -1340, OZ = -4600, W = 40, D = 32, H = 24;
+  const FY = -220, OX = -1340, OZ = -4600, W = window.IE_V143 === false ? 40 : 48, D = window.IE_V143 === false ? 32 : 40, H = 24; /* v143: wider + deeper so the aisles are less cramped */
   const grp = new T.Group(); grp.name = 'v109-office'; S.add(grp);
   const MC = new Map();
   const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!MC.has(k)) MC.set(k, new T.MeshBasicMaterial(Object.assign({ color: c, fog: false }, o))); return MC.get(k); };
@@ -247,7 +247,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     const now = new Date();
     const hh = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/London' });
     hub.paint(FLEET_DEMO.concat([
-      { t: `Preview  ·  v2-round2 /world?v=140     live locked`, s: 18, c: '#7fe9ff' },
+      { t: `Preview  ·  v2-round2 /world?v=150     live locked`, s: 18, c: '#7fe9ff' },
       { t: `London  ${hh}     values are demo only`, s: 18, c: '#9a98b8' },
     ]));
   }
@@ -344,6 +344,8 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
   btn.style.cssText = 'position:fixed;left:50%;bottom:34%;transform:translateX(-50%);z-index:142;display:none;padding:12px 20px;font:bold 15px ui-monospace,monospace;background:#07020a;color:#3dff9a;border:2px solid #3dff9a;border-radius:8px;cursor:pointer';
   let act = null; const fire = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (act) act(); };
   btn.onclick = fire; btn.ontouchend = fire;
+  /* v143: Enter / F work like the other enterables (was click / tap only) */
+  addEventListener('keydown', e => { if (window.IE_V143 === false || btn.style.display !== 'block' || !act) return; if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'KeyF') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; if (modal && !modal.hidden) return; e.preventDefault(); fire(); });
   const show = (txt, fn) => { act = fn; btn.textContent = txt; btn.style.display = 'block'; };
 
   /* spawn on the south apron, looking north into the arena (yaw=PI → +Z) */
@@ -391,13 +393,13 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
       P.pos.z = Math.max(OZ - D / 2 + 0.8, Math.min(OZ + D / 2 - 0.8, P.pos.z));
       if (P.pos.y < FY + 1) P.pos.y = FY + 1.7;
       const nearExit = Math.hypot(P.pos.x - OX, P.pos.z - (OZ - 12.4)) < 3.6;
-      if (nearExit) show('EXIT OFFICE — tap', exit); else btn.style.display = 'none';
+      if (nearExit) show('EXIT OFFICE — tap / Enter / F', exit); else btn.style.display = 'none';
       return;
     }
     if (performance.now() - exitT < 1000) { btn.style.display = 'none'; return; }
     if (fx.v87Info && fx.v87Info.inside) { btn.style.display = 'none'; return; }
     const near = Math.hypot(P.pos.x - hp.x, P.pos.z - hp.z) < 4.5 && P.pos.y < 8;
-    if (near) show(info.unlocked ? 'ENTER JHIOS OFFICE ↓ — tap' : 'JHIOS OFFICE ↓ — PASSWORD', () => enter(false));
+    if (near) show(info.unlocked ? 'ENTER JHIOS OFFICE ↓ — tap / Enter / F' : 'JHIOS OFFICE ↓ — PASSWORD', () => enter(false));
     else btn.style.display = 'none';
   }
   return { info, update, enter, exit, clearRoomState };

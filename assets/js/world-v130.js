@@ -20,12 +20,12 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
   if (on('FILL')) fillPlots(T, S, warp, fx, info, LITE);
   if (on('STAIRS')) beattyStairs(T, S, warp, fx, info);
-  if (on('SIGNS')) fetch('/assets/data/gy-roads-v121.json?v=140').then(r => r.json()).then(D => {
+  if (on('SIGNS') && window.IE_V141 === false) fetch('/assets/data/gy-roads-v121.json?v=150').then(r => r.json()).then(D => {
     try { placeSigns(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 signs', e); }
   }).catch(e => console.warn('v130 signs data', e));
 
   if (on('23')) {
-    import('./bedroom-23-sturdee.js?v=140').then(m => {
+    import('./bedroom-23-sturdee.js?v=150').then(m => {
       fx.bedroom23 = m.initBedroom23({ T, S, CAM, P, LITE, warp, fx });
       fx.interiorFor = d => (fx.bedroom23 && fx.bedroom23.owns(d)) ? fx.bedroom23 : null;
       info.house23 = !!(fx.bedroom23 && fx.bedroom23.info && fx.bedroom23.info.ready);
@@ -40,7 +40,7 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
 /* ---------------- 1. gap-fill plots ---------------- */
 function fillPlots(T, S, warp, fx, info, LITE) {
-  fetch('/assets/data/newtown-v130-fill.json?v=140').then(r => r.json()).then(D => {
+  fetch('/assets/data/newtown-v130-fill.json?v=150').then(r => r.json()).then(D => {
     try { buildFill(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 fill', e); }
   }).catch(e => console.warn('v130 fill data', e));
 }
@@ -71,8 +71,19 @@ function buildFill(T, S, warp, fx, info, LITE, D) {
     }
     /* roof cap */
     const cx = W3.reduce((s, p) => s + p.x, 0) / W3.length, cz = W3.reduce((s, p) => s + p.z, 0) / W3.length;
-    const rh = h + 0.08;
-    for (let i = 0; i < W3.length; i++) {
+    let rh = h + 0.08, pitched = false;
+    if (window.IE_V141 !== false && W3.length === 4) { /* v141: ~2.6 m a storey (5.4 m wall) and a pitched roof along the long side, not a 6.2 m flat slab */
+      const hw = (b.storeys || 2) * 2.6 + 0.2, d01 = Math.hypot(W3[1].x - W3[0].x, W3[1].z - W3[0].z), d12 = Math.hypot(W3[2].x - W3[1].x, W3[2].z - W3[1].z);
+      const [p0, p1, p2, p3] = d01 >= d12 ? W3 : [W3[1], W3[2], W3[3], W3[0]], m = (a, c) => ({ x: (a.x + c.x) / 2, z: (a.z + c.z) / 2 }), R0 = m(p3, p0), R1 = m(p1, p2), rise = Math.min(2.4, Math.min(d01, d12) * 0.32);
+      pos.length = 0;
+      for (let i = 0; i < 4; i++) { const a = W3[i], c = W3[(i + 1) % 4]; pos.push(a.x, 0, a.z, c.x, 0, c.z, c.x, hw, c.z, a.x, 0, a.z, c.x, hw, c.z, a.x, hw, a.z); }
+      const T3 = (a, ya, c, yc, d, yd) => push(ROOF, [a.x, ya, a.z, c.x, yc, c.z, d.x, yd, d.z]), top = hw + rise;
+      T3(p0, hw, p1, hw, R1, top); T3(p0, hw, R1, top, R0, top); T3(p2, hw, p3, hw, R0, top); T3(p2, hw, R0, top, R1, top);
+      push(wall, [p1.x, hw, p1.z, p2.x, hw, p2.z, R1.x, top, R1.z, p3.x, hw, p3.z, p0.x, hw, p0.z, R0.x, top, R0.z]);
+      if (!LITE) push(CHIM, boxAt((R0.x + R1.x) / 2, top + 0.3, (R0.z + R1.z) / 2, 0.6, 1.2, 0.6));
+      pitched = true;
+    }
+    for (let i = 0; !pitched && i < W3.length; i++) {
       const a = W3[i], c = W3[(i + 1) % W3.length];
       buckets.has(-1); // keep linter quiet if any
       (function () {
@@ -83,7 +94,7 @@ function buildFill(T, S, warp, fx, info, LITE, D) {
     }
     push(wall, pos);
     /* two chimney nubs on longer plots */
-    if (!LITE && Math.abs(A) / 2 > 50) {
+    if (!pitched && !LITE && Math.abs(A) / 2 > 50) {
       push(CHIM, boxAt(cx + 0.8, rh + 0.6, cz, 0.6, 1.2, 0.6));
     }
     /* collision + v128 door target */

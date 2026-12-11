@@ -60,7 +60,7 @@ function initFronts(T, S, P, LITE, warp, fx, info, phone) {
     const t = Math.max(0, Math.min(1, ((e - e0) * dx + (n - n0) * dy) / l));
     return Math.hypot(e - e0 - t * dx, n - n0 - t * dy);
   };
-  fetch('/assets/data/gy-roads-v121.json?v=140').then(r => r.json()).then(D => {
+  fetch('/assets/data/gy-roads-v121.json?v=150').then(r => r.json()).then(D => {
     const CELL = 32, grid = new Map();
     const add = (e0, n0, e1, n1, hw) => {
       const rec = [e0, n0, e1, n1, hw];
@@ -266,10 +266,11 @@ function buildParkAlley(T, S, LITE, warp, fx, info, grp, box, M, solid, gp, phon
     g.font = 'bold 92px Impact,Arial Black,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillStyle = '#f4f4f0'; g.strokeStyle = '#d8d8d4'; g.lineWidth = 2;
     g.fillText('OOPS!', 40, 300); g.strokeText('OOPS!', 40, 300);
+    if (window.IE_V141 === false) { /* v141: A and J moved to the rear of the Sturdee-curve house (world-v141.js); only OOPS! stays here */
     g.font = 'bold 70px Impact,Arial Black,sans-serif';
     g.fillText('A', 400, 220);
     g.font = 'bold 64px Impact,Arial Black,sans-serif';
-    g.fillText('J', 300, 430);
+    g.fillText('J', 300, 430); }
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.PlaneGeometry(3.2, 3.2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: T.DoubleSide, fog: true }));
     const p = warp(west - 0.13, cy - 1.4); m.position.set(p.x, 1.15, p.z); m.rotation.y = -Math.PI / 2; grp.add(m); }
@@ -315,7 +316,9 @@ function buildCunninghamFlats(T, S, LITE, warp, fx, info, grp, box, M, solid, gp
     if (e > ef - 1.8 && e < ef - 0.15 && n > n0 + 0.2 && n < n1 - 0.2) return 2.9;
     return null;
   });
-  /* street-name plaque on the south gable — a street sign, not a home label */
+  if (window.IE_V141 !== false) (fx.signSpots || (fx.signSpots = [])).push({ e: xc + 1.5, n: n0 - 0.12, face: [0, -1], y: 2.5, src: 'cunningham-flats' });
+  else {
+  /* (old) street-name plaque on the south gable — a street sign, not a home label */
   { const c = document.createElement('canvas'); c.width = 512; c.height = 86;
     const k = c.getContext('2d');
     k.fillStyle = '#1f5c3a'; k.fillRect(0, 0, 512, 86);
@@ -325,6 +328,7 @@ function buildCunninghamFlats(T, S, LITE, warp, fx, info, grp, box, M, solid, gp
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     const bs = new T.Mesh(new T.PlaneGeometry(2.2, 0.36), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
     const bw = warp(xc + 1.5, n0 - 0.12); bs.position.set(bw.x, 2.9, bw.z); S.add(bs); }
+  }
   info.flats = true;
 }
 
@@ -386,6 +390,7 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
     houses[midI].te = -0.35538791648674556; houses[midI].tn = -0.9347189036363873;
     houses[midI].ne = 0.9347189036363873; houses[midI].nn = -0.35538791648674556;
   }
+  info.h23 = houses[midI] ? { c: houses[midI].c.slice(), te: houses[midI].te, tn: houses[midI].tn, ne: houses[midI].ne, nn: houses[midI].nn, HW, HD, H } : null; /* v141: back of 23 Sturdee */
   const at = (h, u, v) => [h.c[0] + h.te * u + h.ne * v, h.c[1] + h.tn * u + h.nn * v];
   const EXT_BRICK = M(0x8f4630), EXT_ROOF = M(0x3a3a3e), EXT_WIN = M(0x1a2832), EXT_LAWN = M(0x4a7a38), EXT_FENCE = M(0x7a5a38), EXT_CONC = M(0x9a9a96);
   for (let i = 0; i < houses.length; i++) {

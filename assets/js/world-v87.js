@@ -28,7 +28,7 @@ export function initV87({ T, S, LITE, warp, fx, P }) {
       if (u) new T.TextureLoader().load(u, tx => { tx.colorSpace = T.SRGBColorSpace; m.material.map = tx; m.material.color.set(0xffffff); m.material.needsUpdate = true; }); };
     window.JX ? JX.load().then(go).catch(() => {}) : 0; return m; };
   const FICTION = 'FICTION \u00b7 JHIOS world art \u00b7 not a real venue or facility';
-  const fiction = (g, x, y, z, ry) => board(g, FICTION, 4.4, 0.5, x, y, z, ry, '#06140c', '#3dff9a');
+  const fiction = (g, x, y, z, ry) => window.IE_V143 === false ? board(g, FICTION, 4.4, 0.5, x, y, z, ry, '#06140c', '#3dff9a') : null; /* v143: disclaimer boards removed */
   /* v109: room owns only the track it started; stop/pause never kills a visitor-picked song.
      Auto-loop listens for JX 'state' pause vs natural end — deliberate pause must stick. */
   const music = {
@@ -259,7 +259,7 @@ export function initV87({ T, S, LITE, warp, fx, P }) {
     sk.fillStyle = '#3dff9a'; sk.beginPath(); sk.arc(512, 385, 10, 0, 7); sk.fill();
     for (const [ang, len] of [[-1.1, 220], [-0.55, 240], [0.55, 240], [1.1, 220], [-1.6, 180], [1.6, 180]]) {
       sk.strokeStyle = '#ffd76a'; sk.lineWidth = 14; sk.beginPath(); sk.moveTo(512, 520); sk.lineTo(512 + Math.cos(ang - Math.PI / 2) * len, 520 + Math.sin(ang - Math.PI / 2) * len); sk.stroke(); }
-    sk.fillStyle = '#e8fff2'; sk.font = 'bold 42px Arial'; sk.textAlign = 'center'; sk.fillText('SHIVA PORTAL', 512, 920); sk.font = '28px Arial'; sk.fillText('FICTION · Versions Of Reality', 512, 970);
+    sk.fillStyle = '#e8fff2'; sk.font = 'bold 42px Arial'; sk.textAlign = 'center'; sk.fillText('SHIVA PORTAL', 512, 920); sk.font = '28px Arial'; sk.fillText('Versions Of Reality', 512, 970);
     const shiva = new T.Mesh(new T.CircleGeometry(2.8, 48), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), side: T.DoubleSide, fog: false, toneMapped: false }));
     shiva.position.set(px, 2.9, pz); shiva.rotation.y = -pa; g.add(shiva);
     const portal = new T.Mesh(new T.TorusGeometry(3.05, 0.22, 12, 48), mat(0x3dff9a)); portal.position.copy(shiva.position); portal.rotation.y = -pa; g.add(portal);

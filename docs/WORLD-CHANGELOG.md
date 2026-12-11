@@ -1,9 +1,90 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=140
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=150
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+
+
+## v150 (preview only, 11 Dec 2026) — review fixes + 4-storey block
+- Kill switch `IE_V150=false` (fixes live inside `world-v149.js` behind the flag; new `world-v150.js` handles the banner label and lite link).
+- Ramp landing walk surface now runs in to the deck edge (d 0 to 0.35 m gap closed) across the 6.5 m opening; render surface extended the same way, no size change.
+- Rear brick outer face is at 0.30 m: door panels now 0.31-0.35 m, red fire box 0.31-0.42 m (were behind the brick).
+- Hazard stripe loop counted the wrong way (zero segments); now counts up.
+- Deck fascia overhang trimmed at the ramp opening (south end of the west edge) to stop z-fighting with the landing.
+- Error banner shows the active build (v150); "TRY LITE MODE" keeps existing query params (v, xmas) and adds lite=1.
+- Joe: residential block is 4 storeys above the deck, not 5. Same storey height (3.1 m), so top drops from 24.5 m to 21.4 m; one row fewer of windows/doors/balconies. Deck, tower, footprint, fronts and ramp unchanged.
+
+## v149 (preview only, 11 Dec 2026) — rooftop car park deck, rear + ramp, tower recolour, Street View fixes
+- New `assets/js/world-v149.js` (kill switch `IE_V149=false`). The Atlantis Tower and its block stand on the flat rooftop car park of the Tower Complex (OSM way 176937085; its east face is the v148 shopfront row). Deck height 9.0 m = ESTIMATE (~2 storeys; the OSM building extrudes at 9 m). Tower unchanged in height (spire tip ~55 m from ground, shaft base at the deck).
+- Deck: dark-grey slab with a deep overhanging fascia band on slim round columns, low parapet, white dashed bays, yellow arrows, parked cars, lamp posts. Block rebuilt on the deck: 5 storeys (15.5 m, ESTIMATE), dark grey-blue cladding, glass-balustrade balconies, dark soffit band; charcoal-brick rear with 4 pairs of small square windows per floor, recessed white-door strip, small metal balconies on the north corner; antenna masts. Old v146 block skipped behind the flag.
+- Rear (west) face: red/orange brick + grey piers + band, big dark window, hazard stripe, gate with spiky guard, grey box, louvre vent, mesh cage + red fire box, dark double doors. Access ramp (3.6 m wide, ~22% gradient = ESTIMATE, 46 m long) runs along the rear from the north end up to a landing on the deck at the south-west corner, with grey concrete parapet.
+- Walkable: ramp + deck via `__groundParts` (ramp/deck only lift you if you are already at that height, so the pocket under the ramp stays at ground level); the deck outline is a collision corridor whose `fx.corrSolid` keeps the building solid at ground level and makes the deck edge a wall (open at the ramp landing). No vehicle engine exists, so "drivable" = vehicle-sized geometry only.
+- Street View (Apr 2018) fixes in v148 fronts: Gold Rush is now a low single-storey yellow arcade ("GOLD RUSH" fascia, red/yellow CASINO badge at the north end) with the cream 3-storey Victorian (sash windows, two-storey corner bay + balcony) rising behind; Caesar's Palace is three ornate red-and-white gables with turret pinnacles on a cream front. The v148 12 m gothic/stepped-gable blocks are gone.
+- Tower recoloured: cream shaft, blue glazing, tan/gold cap, blue-grey struts. v146 tower, v148 fronts and v149 meshes are re-skinned to baked-shade Basic materials (dimmed at night) so REAL mode no longer turns them black.
+- The "VIPER ROOM GY" panel was hanging under the tower-top card; it now sits on the Tower Complex front (south end of the teal frontage) at ~6 m, scaled 0.55; its content, link and tap action are unchanged.
+
+## v148 (preview only, 11 Dec 2026) — Marine Parade ground-floor frontages by Atlantis Tower
+- New `assets/js/world-v148.js` (kill switch `IE_V148=false`). Fronts face east to the sea, placed on the OSM east edges; photo left = south, right = north (camera on the seafront looking inland).
+- South to north: Victorian red-brick shop with orange awning (no. 24, OSM "Fish & Grill"; identity UNCERTAIN); light-blue 4-storey hotel-style block (unnamed way 176982453; UNCERTAIN); Silver Slipper 26-30 (CONFIRMED) with blue fascia and lit pink SILVER SLIPPER fascia over an open lit arcade; Mission (OSM bar) with blue "SILVER ..." fascia (UNCERTAIN); The Mint 31 as the terracotta windowless block with warm uplights (name CONFIRMED, photo match UNCERTAIN); teal frontage with white stylised strokes sign and lit entrance under the tower complex, 32 (business UNCERTAIN); Caesar's Palace 33 with 5 cream stepped gables and pink/purple neon tubes (name CONFIRMED, match UNCERTAIN); green fascia with red round logo (unnamed strip; UNCERTAIN); Gold Rush 35 as cream ornate gothic with pinnacles (name CONFIRMED, match UNCERTAIN).
+- Street furniture: lamp posts with diamond banners, bollards, bins, black info board, Union Jacks on the promenade, a few static cars and pedestrians.
+- Seatrax tree (v145): boom tip raised to 41.2 m, star centre 1.9 m above the tip (star top ~43 m, ESTIMATE from Joe's photo: tree ~4-5x the 3-4 storey terraces across the river); crane moved in to ~6.5 m from the centre so the boom is steeper; anchor ring tightened from radius 10.2 m to 6.0 m (base spread ~12 m, ~0.29 of the cone height).
+- Old ground-floor fascia boards on the tower's prom face (Buddha Club, Tower Bar, Subway; world-v69 + world-fx sign labels) are hidden while v148 is on; `IE_V148=false` brings them back.
+- Viper Room panel untouched. Plain Lambert/Basic + canvas sign boards, so it shows in every graphics layer.
+
+## v147 (preview only, 11 Dec 2026) — real heights, Market Gates, graves, HUD tidy
+- Heights (estimates, no published figures found): Atlantis Tower shaft top 34 m, drum 36-41 m, spire tip ~55 m (adjacent hotel block antennas in planning papers used as scale); Seatrax tree star top ~30 m (Mercury: "among the tallest artificial trees in the UK"; Liverpool ONE 30 m, Cheshire Oaks ~27 m). Tower turned to -5 deg (street axis) with the apartment block on the west/inland side.
+- Market Gates (`world-v138.js`): three covered OSM lanes (Regent Blvd PSV north, Temple Rd PSV south, Temple Rd general south), 5.05 m ceiling (16'6"). Lanes and footways walkable; only pillars (`fx.corrSolid`) and real walls collide. Buses follow a Catmull-Rom path with heading eased from axle points.
+- Graves (`world-v147.js` + `assets/data/v147-graves.json`, baked by `tools/build-v147-graves.py`, OSM ODbL): graves are placed only inside the real OSM cemetery polygons, >= 2.6 m from the edge, clear of footways/roads/buildings/water. Old Cemetery (way 175643707, includes the St Nicholas' Minster churchyard side) replaces v64's rectangular grid that spilled over the housing streets. Gorleston Cemetery (way 219454768) and Gorleston Crematorium grounds (way 219457862, sparser) filled with rows of stones on earth mounds plus a few yews. `IE_V147_GRAVES=false` restores v64's old grid and drops the new graves.
+- HUD (touch): header link clipped between PLAYLISTS and the minimap (no overlap), 44 px close button, new always-visible `GFX · <layer>` chip beside MENU that opens the menu on the GRAPHICS switcher. Features unchanged; the graphics switcher already lived inside MENU on phones (it is not removed), the welcome modal covers everything until Start/Enter is tapped.
+- Magdalen Way shops: not touched this pass (next pass).
+
+## v146 (preview only, 11 Dec 2026) — Atlantis Tower ("Arena tower") rebuilt
+- New `assets/js/world-v146.js` (kill switch `IE_V146=false` restores the old tower). Real name: **Atlantis Tower** (OSM "Oasis Tower", way 176937091; "The Tower Complex", 32 Marine Parade NR30 2EN; built 1965). Sources: Great Yarmouth Mercury Apr 2026, EDP 2016, SIA sale particulars, OSM.
+- Position: OSM octagon centre e=-23.5 n=110.5 (old model e=-25 n=107, unrotated). Turned 11 deg to match the octagon edges and the complex outline.
+- Built: beige square shaft with vertical dark glazing strips and a big arched window on each face, splayed neck, octagonal glazed observation drum with blue mullions and cream sill, curved teal iron brackets under the drum, broad shallow octagonal roof with thin spire, 6-storey grey/brown block with balconies on the SOUTH side (per Joe's photo), warm night glow on the strips, drum and block windows (follows day/night).
+- Old tower shaft/crown (world-v69), old inland flatblock (world-v69) and old stand-in boxes (world-fx) are skipped unless IE_V146=false. Ground-floor fascia boards kept. Label sprite changed to "ATLANTIS TOWER".
+- UNCERTAIN: height (no published figure; antennas to 26.3 m on an unknown roof; model spire tip ~50 m, old ~70 m), block extent/height/balconies, teal vs blue brackets (reference frames look blue).
+- Cache-bust bumped to ?v=146.
+
+## v145 (preview only, 11 Dec 2026) — Seatrax Christmas tree
+- New `assets/js/world-v145.js` (kill switches `IE_V145=false`, `IE_V145_SEATRAX=false`). Seatrax UK yard, Portland Wharf, Southtown Road (NR31 0JJ), west bank of the Yare, south of Haven Bridge. Centred e=-742 n=-457 (~52.5994N 1.7255E), ~23 m inland of the OSM river bank. **Exact spot UNCERTAIN** (postcode centroid only; nudge `SITE`).
+- Yard (always shown): yellow/green lattice-boom crawler crane (boom ~24 m, tip 25.4 m, A-frame + pendants, cab, counterweight), six anchor pipes on ballast blocks, 3-2-1 stack of long pipes, flatbed lorry + artic low-loader carrying lattice boom sections, green portacabin. Solids for crane, lorries, cabin, pipe stack.
+- Tree (1 Dec - 31 Jan, visitor's local month 12 or 1): six emissive green light ropes from the boom tip to the pipes (bulbs + glow points), spinning gold 8-point star, green glow pool on the quay and shimmering green reflection streaks on the river. Out of season the crane is a plain yard crane (no lights, no star).
+- Override for previews: `window.IE_V145_XMAS = true|false` or `?xmas=1` / `?xmas=0`.
+- All plain meshes / Points / basic materials (no sprites, no shadows needed) so it shows in every graphics layer. Cache-bust bumped to ?v=145. Source: Great Yarmouth Mercury (six strings from the jib, star on top); lorry/cab colours generic, not livery.
+
+## v144 (preview only, 9 Dec 2026) — Joe's Town Hall / speckle / Haven Bridge report
+- Town Hall: clock tower, Dutch gables, pediment and the planted-bed front moved from the SW river face to the NW principal (Hall Plain) elevation P[3]->P[4]. Checked against Joe's east-facing Hall Quay Street View: the tower bearing (~95 deg from the camera) only fits the NW face. Footprint unchanged. IE_V144_TH_OLD=true restores v140.
+- Speckled fronts: v127 only swapped v69 facade skins to the brick/plaster shader at 4-28 s after load; skins that streamed in later stayed on the facade69 window shader (the TV-static pattern). The swap now keeps running every 8 s up to 10 min. IE_V144_BRICK=false restores the old cut-off. Cause likely, not walked.
+- Bridges: the v114 terrain height was pushed onto __groundParts in load order, so when the DTM images arrived before yarmouth-geo.json it sat ahead of fx.bridgeH and returned the ground under Haven / Herring / Breydon / Vauxhall / Acle decks (also piers). Terrain is now tagged and kept last. IE_V144_GROUND=false restores. Cause likely (load race), not walked.
+- People, NPCs and visitors untouched. Star Hotel left as mapped.
+
+## v143 (preview only, 9 Dec 2026) — kill switch IE_V143=false
+- JHIOS Office: Enter / F open and exit it (was click only); room widened 40x32 -> 48x40.
+- YouTube: new ✕ CLOSE on the panel (and a round ✕ on the minimised panel) stops and clears the video; bottom-bar ✕ now stops too. ▾ MINIMISE unchanged.
+- Arc Cinema: door sign reads SHOWTIMES; door prompt = ENTER + SHOWTIMES link (greatyarmouth.arccinema.co.uk/whatson); simple empty interior (foyer, concessions, Screen 1). No film playback.
+- Venue links: Joyland (joyland.org.uk) and Pleasure Beach (pleasure-beach.co.uk) proximity buttons. Others skipped (no confirmed URL in repo).
+- Market Gates: walk corridor extended through the Regent Road mouth (under the curved glass), the south apron mouth and the north mouth (UNCERTAIN, not walked).
+- Giant Wheel: opaque low-poly wheel follows the NEON wheel so it shows on every graphics level.
+- Wellington: v69 transparent Winter Gardens glasshouse stand-in (0xbfe4ff, 0.35) hidden.
+- CERN + Dance rooms: beam pipe, detector, control desk, cryo tanks, cable trays / sand floor, standing stones, fire-pit rocks, logs, torches, night sky. Figures untouched.
+- Disclaimer boards removed ("not a real venue", "not a real fire site", FICTION tags on hatch/portal/game room).
+- People figures left exactly as they were.
+
+## v142 — tiny tidy (preview only)
+Module `assets/js/world-v142.js`; kill switch `IE_V142=false`. Stale "3D world did not start" banner now clears once the world runs (footer said v40, now v142); graphics panel nudged right of the floating ? button on desktop; duplicate v141 Nelson's Monument off (Britannia version from v85 stays). Skipped as UNCERTAIN: map-jump misfires, Britannia Pier players (v141 already ungated).
+
+## v141 — Joe's v140 walk-through fixes (this pass)
+Joseph (7 Dec): "Massive improvement, still lots missing". Preview only; main is still v130. New module `assets/js/world-v141.js`; kill switch `IE_V141=false` restores the old behaviour everywhere.
+
+- **Floating music players on every graphics layer:** v116 hid every cluster/orbit/feature/screen/track panel outside NEON and v116's `catalogNeon` filed them as neon; fx.js also gated them on `__gfx==='neon'`. They now stay visible (and playing, same positions) on LITE/SOLID/REAL and low/auto graphics.
+- **Street-name signs, root cause:** v130 picked the first vertex of each name inside a 30 m bucket, so a plate could stand on a different street; v131 and world-streets also hard-coded names. v141 takes the name from the nearest OSM street (`gy-roads-v121.json`) and only places a sign if that street really is the nearest at that spot. Beatty Close flats gable now resolves to Beatty Close (7 m), the N-S flats to Cunningham Avenue (OSM runs Cunningham Avenue right along them).
+- **Sign style:** low wide white plaque, black border and lettering, two silver posts in the ground at the kerb, or flat on the wall where a building stands at the corner. Caps 90 phone/LITE, 220 desktop. Colours in one `SIGN` constant at the top of world-v141.js.
+- **Graffiti:** A and J removed from the community centre (OOPS! stays) and sprayed around the rear upstairs window of 23 Sturdee Avenue (two plain rear windows added; the left one, over the extension). No text names the room.
+- **Houses:** Chaucer Road houses now 2.6 m a storey (5.4 m, was 6.2 m flat slabs) with pitched slate roofs, chimneys and party walls; v130 gap-fill plots get pitched roofs along the long side. "Lewi G's house" could not be isolated in the data (partial).
+- **Landmarks (UNCERTAIN heights/roofs):** Fisherman's Hospital (OSM 175649064), Nelson's Monument (OSM 201845724). Custom House skipped: not identifiable in OSM.
+- Cache-bust `?v=141`.
 
 ## v140 — ChatGPT accuracy patch + review fixes on v139 (this pass)
 Joseph (7 Dec): ChatGPT reviewed v139 against Historic England / Geograph / OSM and produced a patch (Drive: infinite-exchange-v139-accuracy.patch) plus a review Doc. Preview only; main is still v130. Only `world-v139.js` and `v139.json` changed (plus cache-bust).

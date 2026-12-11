@@ -29,7 +29,7 @@ export function initV127({ T, S, LITE, warp, fx }) {
     })();
     const loader = new T.TextureLoader();
     let brickTex = plaster, ready = false;
-    loader.load('/assets/img/v116/brick_4_diff_1k.jpg?v=140', tx => {
+    loader.load('/assets/img/v116/brick_4_diff_1k.jpg?v=150', tx => {
       tx.colorSpace = T.SRGBColorSpace || tx.colorSpace; tx.wrapS = tx.wrapT = T.RepeatWrapping;
       tx.generateMipmaps = true; tx.minFilter = T.LinearMipmapLinearFilter; tx.magFilter = T.LinearFilter;
       tx.anisotropy = plaster.anisotropy; tx.needsUpdate = true; brickTex = tx; ready = true;
@@ -116,7 +116,7 @@ export function initV127({ T, S, LITE, warp, fx }) {
     info,
     update() {
       const t = (performance.now() - st.t0) / 1000;
-      if (st.applyBrick && st.brick < 5 && t > 4 + st.brick * 6) { st.brick++; const n = st.applyBrick(); st.brickN += n; info.brick = st.brickN; fx.v127Info = info; }
+      if (st.applyBrick && (st.brick < 5 ? t > 4 + st.brick * 6 : (window.IE_V144_BRICK !== false && t < 600 && t > 28 + (st.brick - 4) * 8))) { /* v144: keep re-skinning late-loading v69 facade skins (they stayed on the TV-static window shader when they arrived after 28 s) */ st.brick++; const n = st.applyBrick(); st.brickN += n; info.brick = st.brickN; fx.v127Info = info; }
       if (t > 2) liftGround();
     }
   };

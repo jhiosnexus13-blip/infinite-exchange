@@ -49,7 +49,7 @@ export function initV86({ T, S, LBL, LITE, warp, fx }) {
 
   run('lore', () => { // campfires stay as world lore (council bans beach fires; Bure Park has no fire pit) - plaques say so
     for (const [e, n, k, lbl] of [[420, 2650, 'campfire_beach', 'campfire beach (lore)'], [-754, 2910, 'campfire_bure', 'campfire Bure (lore)']]) {
-      if (L1) { box(0x3a2a1c, 0.12, 1.0, 0.12, e + 5, n - 9, 0.5); board('LORE \u00b7 ' + (k === 'campfire_beach' ? 'DANCE OF THE ANCIENTS' : 'BURE PARK FIRE') + '\nnot a real fire site', 1.6, 0.8, e + 5.08, n - 9, 1.3, E_, '#2a1d12', '#f2d38a', 0.7); }
+      if (L1) { box(0x3a2a1c, 0.12, 1.0, 0.12, e + 5, n - 9, 0.5); board('LORE \u00b7 ' + (k === 'campfire_beach' ? 'DANCE OF THE ANCIENTS' : 'BURE PARK FIRE') + (window.IE_V143 === false ? '\nnot a real fire site' : ''), 1.6, 0.8, e + 5.08, n - 9, 1.3, E_, '#2a1d12', '#f2d38a', 0.7); }
       jump(k, lbl, e + 9, n - 4, e, n, 0.05); }
     if (window.IE_V86_DANCE === false) return; const e = 420, n = 2650, R = 12; // ritual ring around the beach fire
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + 0.2, te = e + Math.cos(a) * R, tn = n + Math.sin(a) * R, h = 2.6 + (i % 3) * 0.5; cyl(0x7a6450, 0.22, 0.32, h, te, tn, h / 2, 7); box(0x5a4632, 1.1, 0.16, 0.16, te, tn, h - 0.4, -a);

@@ -24,9 +24,10 @@ export function initStreets(o, X) {
   const rv = [], ri = [];
   const quad = (a, b, c, d, y) => { const k = rv.length / 3; for (const q of [a, b, c, d]) rv.push(q.x, y, q.z); ri.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   // ---- terrace filler ----
-  const tv = [], ti = []; const TH = 6.2, DEP = 7, OFF = 9, LEN = LITE ? 24 : 12; let terr = 0;
+  const tv = [], ti = []; const TH_ = 6.2, TH = 6.2, DEP = 7, OFF = 9, LEN = LITE ? 24 : 12; let terr = 0;
   const ctv = [], cti = [], chq = [], stv = [], sti = [], sgv = [], sgi = [], stq = []; // v57: Chaucer Road terraces get their own red-brick arrays + front details
-  const box = (c, t, n, len, V = tv, I = ti) => { const k = V.length / 3, hw = len / 2;
+  const CTH = window.IE_V141 !== false ? 5.4 : TH; /* v141: Chaucer Road houses ~2.6 m a storey, not 6.2 m slabs */
+  const box = (c, t, n, len, V = tv, I = ti) => { const k = V.length / 3, hw = len / 2, TH = V === ctv ? CTH : TH_;
     const pts = [[-hw, 0], [hw, 0], [hw, DEP], [-hw, DEP]].map(([u, v]) => [c[0] + t[0] * u + n[0] * v, c[1] + t[1] * u + n[1] * v]).map(p => warp(p[0], p[1]));
     for (const y of [0, TH]) for (const p of pts) V.push(p.x, y, p.z);
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; I.push(k + i, k + j, k + 4 + j, k + i, k + 4 + j, k + 4 + i); } I.push(k + 4, k + 5, k + 6, k + 4, k + 6, k + 7); terr++; };
@@ -80,7 +81,7 @@ export function initStreets(o, X) {
       put(new T.BoxGeometry(0.7, 1.1, 0.7), M(0x2c6a34), fx0 + 4.9, cy + 1.6, 0.55); } // wheelie bin
     const [px, py] = TR.palm; put(new T.CylinderGeometry(0.18, 0.25, 2.4, 6), M(0x6b5130), px, py, 1.2);
     for (let i = 0; i < (LITE ? 8 : 16); i++) { const a = i / (LITE ? 8 : 16) * Math.PI * 2, lf = put(new T.ConeGeometry(0.12, 2.2, 4), M(0x3f8a3a), px + Math.cos(a) * 0.6, py + Math.sin(a) * 0.6, 3.0); lf.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); } }
-  for (let k = 0; k < ctv.length; k += 24) { const kk = fv.length / 3; for (const j of [12, 15, 18, 21]) fv.push(ctv[k + j], TH + 0.05, ctv[k + j + 2]); fi.push(kk, kk + 1, kk + 2, kk, kk + 2, kk + 3); } // Chaucer roofs
+  for (let k = 0; k < ctv.length; k += 24) { const kk = fv.length / 3; for (const j of [12, 15, 18, 21]) fv.push(ctv[k + j], CTH + 0.05, ctv[k + j + 2]); fi.push(kk, kk + 1, kk + 2, kk, kk + 2, kk + 3); } // Chaucer roofs
   for (let k = 0; k < tv.length; k += 24) { const kk = fv.length / 3; for (const j of [12, 15, 18, 21]) fv.push(tv[k + j], TH + 0.05, tv[k + j + 2]); fi.push(kk, kk + 1, kk + 2, kk, kk + 2, kk + 3); } // filler roofs
   if (cwv.length) grp.add(new T.Mesh(geo(cwv, cwi), new T.MeshBasicMaterial({ color: 0xa2432b, side: T.DoubleSide })));
   if (wv.length) grp.add(new T.Mesh(geo(wv, wi), new T.MeshBasicMaterial({ color: 0x7e4630, side: T.DoubleSide })));
@@ -261,12 +262,14 @@ export function initStreets(o, X) {
       AB(GR, L, 0.06, 0.06, xc, nf + 1.7, 4.15); for (let x = x0; x <= x1; x += 2) AB(GR, 0.05, 0.3, 0.05, x, nf + 1.7, 4.0);
       for (let x = x0 + 1; x <= x1; x += 6.4) AB(CR, 0.25, 2.8, 0.25, x, nf + 1.55, 1.4);
       for (const sx of [x0 + 5, x1 - 9]) { AB(CR, 1.6, 0.25, 1.6, sx - 0.8, nf + 2.6, 2.9); AB(GR, Math.hypot(4, 2.9), 0.18, 1.1, sx + 2, nf + 2.6, 1.45, 0, 0, Math.atan2(2.9, 4)); AB(CR, 0.2, 1.1, 1.6, sx - 1.6, nf + 2.6, 2.4); }
+      if (window.IE_V141 !== false) (window.__signSpots || (window.__signSpots = [])).push({ e: x0 - 0.12, n: nc + 1.5, face: [-1, 0], y: 2.5, src: 'beatty-flats' }); // v141: name from the nearest OSM street, low UK plaque
+      else {
       AB(0x1f5c3a, 0.08, 0.42, 2.0, x0 - 0.08, nc + 1.5, 2.9); AB(WH, 0.06, 0.32, 1.9, x0 - 0.11, nc + 1.5, 2.9); // street-name sign on the west gable
       { const c = document.createElement('canvas'); c.width = 512; c.height = 86; const k = c.getContext('2d');
         /* v109: Joseph ref — green street plaque on the wall (UK plate: green field, cream letters), snapped flush to the gable board at y=2.9 */
         k.fillStyle = '#1f5c3a'; k.fillRect(0, 0, 512, 86); k.strokeStyle = '#f4f4ee'; k.lineWidth = 6; k.strokeRect(8, 8, 496, 70);
         k.fillStyle = '#f4f4ee'; k.font = 'bold 52px Arial,sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('BEATTY CLOSE', 256, 46);
-        const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const bs = new T.Mesh(new T.PlaneGeometry(1.88, 0.31), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); const bw = warp(x0 - 0.12, nc + 1.5); bs.position.set(bw.x, 2.9, bw.z); bs.rotation.y = -Math.PI / 2; S.add(bs); }
+        const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const bs = new T.Mesh(new T.PlaneGeometry(1.88, 0.31), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); const bw = warp(x0 - 0.12, nc + 1.5); bs.position.set(bw.x, 2.9, bw.z); bs.rotation.y = -Math.PI / 2; S.add(bs); } }
       AB(0x5a8a3c, 48, 0.06, 38, -116, 2309, 0.05);                                           // the square green behind the flats
       // v62: the blocks flanking the green WEST + EAST are single-storey bungalows (Joseph: bungalows either side of the green behind the flats, none at its south end).
       // Three per side, gable roofs, front windows + door facing the green. Plain and unlabelled: no numbers, names or signs.
@@ -293,11 +296,12 @@ export function initStreets(o, X) {
     // Chaucer Road (Joseph's Street View at the south end): red-brick semis with small grey porch canopies, low red-brick front walls with grey
     // metal railings, a green 'CHAUCER ROAD' sign on a front wall, and a footpath leading back between the houses.
     chq.forEach(([c, t, nn], idx) => { const ry = Math.atan2(t[1], t[0]), at = (u, v) => [c[0] + t[0] * u + nn[0] * v, c[1] + t[1] * u + nn[1] * v];
+      if (window.IE_V141 !== false) { const m = at(0, DEP / 2); addG(0x4b4f55, tri(DEP + 0.7, 2.5, LEN + 0.5), m[0], m[1], CTH, ry + Math.PI / 2); for (const u of [-LEN / 2 + 0.6, 0, LEN / 2 - 0.6]) { const q = at(u, DEP / 2); AB(0x9a4a32, 0.7, 1.5, 0.7, q[0], q[1], CTH + 2.2, ry); } for (const u of [-LEN / 2, 0, LEN / 2]) { const q = at(u, DEP / 2); AB(0xd8cbb0, 0.1, CTH, DEP + 0.05, q[0], q[1], CTH / 2, ry); } } /* v141: pitched slate roof + chimneys + party walls */
       const fw = at(0, -2.6); AB(0x9a3f2a, LEN - 1.2, 0.8, 0.3, fw[0], fw[1], 0.4, ry); AB(GR, LEN - 1.2, 0.05, 0.05, fw[0], fw[1], 1.25, ry);
       for (let u = -LEN / 2 + 0.6; u <= LEN / 2 - 0.6; u += 1.2) { const q = at(u, -2.6); AB(GR, 0.05, 0.45, 0.05, q[0], q[1], 1.02, ry); }
       for (const u of [-LEN / 4, LEN / 4]) { const p1 = at(u, -0.55), d1 = at(u, -0.03); AB(0x5b6066, 1.9, 0.12, 1.1, p1[0], p1[1], 2.55, ry); AB(u < 0 ? 0xc0303a : WH, 0.95, 2.0, 0.08, d1[0], d1[1], 1.0, ry);
         for (const du of [-1.9, 1.9]) for (const y of [1.5, 4.4]) { const w1 = at(u + du * (u < 0 ? -1 : 1) * 0 + du, -0.03); AB(WH, 1.5, 1.1, 0.08, w1[0], w1[1], y, ry); } }
-      if (idx === 0) { const sg = at(LEN / 4, -2.8); AB(0x1f6b3c, 2.4, 0.4, 0.06, sg[0], sg[1], 0.5, ry); const sw = warp(sg[0], sg[1]); const sl = LBL('CHAUCER ROAD', '#e8fff0', 0.45); sl.position.set(sw.x, 1.3, sw.z); S.add(sl);
+      if (idx === 0) { const sg = at(LEN / 4, -2.8); if (window.IE_V141 !== false) (window.__signSpots || (window.__signSpots = [])).push({ e: sg[0] - nn[0] * 0.2, n: sg[1] - nn[1] * 0.2, face: [-nn[0], -nn[1]], y: 0.95, src: 'chaucer-wall' }); else { AB(0x1f6b3c, 2.4, 0.4, 0.06, sg[0], sg[1], 0.5, ry); const sw = warp(sg[0], sg[1]); const sl = LBL('CHAUCER ROAD', '#e8fff0', 0.45); sl.position.set(sw.x, 1.3, sw.z); S.add(sl); }
         const ap = at(-LEN / 2 - 1.4, DEP / 2 - 1); AB(0x6a6560, 1.8, 0.05, DEP + 6, ap[0], ap[1], 0.09, ry); // footpath back between the houses
         for (const du of [-1, 1]) { const fp = at(-LEN / 2 - 1.4 + du * 1.0, DEP / 2); AB(0x6b4a32, 0.08, 1.6, DEP + 2, fp[0], fp[1], 0.8, ry); } } }); // fences
     for (const [hex, list] of MB) { const pos = []; for (const g of list) { const nb = g.index ? g.toNonIndexed() : g; pos.push(...nb.attributes.position.array); nb.dispose(); g.dispose(); }
