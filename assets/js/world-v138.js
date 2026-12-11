@@ -29,7 +29,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   /* world rotation about Y for a box whose local +z should point along the outward normal (nE, nN) */
   const ryN = (nx, ny) => Math.atan2(nx, -ny);
 
-  fetch('/assets/data/v138.json?v=147').then(r => r.json()).then(D => {
+  fetch('/assets/data/v138.json?v=148').then(r => r.json()).then(D => {
     const root = new T.Group(); root.name = 'v138'; S.add(root);
 
     /* ======== 1. Havenbridge House ======== */

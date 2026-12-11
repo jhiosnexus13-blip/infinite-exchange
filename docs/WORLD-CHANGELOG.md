@@ -1,10 +1,18 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=147
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=148
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v148 (preview only, 11 Dec 2026) — Marine Parade ground-floor frontages by Atlantis Tower
+- New `assets/js/world-v148.js` (kill switch `IE_V148=false`). Fronts face east to the sea, placed on the OSM east edges; photo left = south, right = north (camera on the seafront looking inland).
+- South to north: Victorian red-brick shop with orange awning (no. 24, OSM "Fish & Grill"; identity UNCERTAIN); light-blue 4-storey hotel-style block (unnamed way 176982453; UNCERTAIN); Silver Slipper 26-30 (CONFIRMED) with blue fascia and lit pink SILVER SLIPPER fascia over an open lit arcade; Mission (OSM bar) with blue "SILVER ..." fascia (UNCERTAIN); The Mint 31 as the terracotta windowless block with warm uplights (name CONFIRMED, photo match UNCERTAIN); teal frontage with white stylised strokes sign and lit entrance under the tower complex, 32 (business UNCERTAIN); Caesar's Palace 33 with 5 cream stepped gables and pink/purple neon tubes (name CONFIRMED, match UNCERTAIN); green fascia with red round logo (unnamed strip; UNCERTAIN); Gold Rush 35 as cream ornate gothic with pinnacles (name CONFIRMED, match UNCERTAIN).
+- Street furniture: lamp posts with diamond banners, bollards, bins, black info board, Union Jacks on the promenade, a few static cars and pedestrians.
+- Seatrax tree (v145): boom tip raised to 41.2 m, star centre 1.9 m above the tip (star top ~43 m, ESTIMATE from Joe's photo: tree ~4-5x the 3-4 storey terraces across the river); crane moved in to ~6.5 m from the centre so the boom is steeper; anchor ring tightened from radius 10.2 m to 6.0 m (base spread ~12 m, ~0.29 of the cone height).
+- Old ground-floor fascia boards on the tower's prom face (Buddha Club, Tower Bar, Subway; world-v69 + world-fx sign labels) are hidden while v148 is on; `IE_V148=false` brings them back.
+- Viper Room panel untouched. Plain Lambert/Basic + canvas sign boards, so it shows in every graphics layer.
 
 ## v147 (preview only, 11 Dec 2026) — real heights, Market Gates, graves, HUD tidy
 - Heights (estimates, no published figures found): Atlantis Tower shaft top 34 m, drum 36-41 m, spire tip ~55 m (adjacent hotel block antennas in planning papers used as scale); Seatrax tree star top ~30 m (Mercury: "among the tallest artificial trees in the UK"; Liverpool ONE 30 m, Cheshire Oaks ~27 m). Tower turned to -5 deg (street axis) with the apartment block on the west/inland side.

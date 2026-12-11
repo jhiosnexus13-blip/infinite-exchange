@@ -81,7 +81,7 @@ export function initV141({ T, S, warp, fx, LITE, LOW }) {
     info.signs = total; info.names = geoms.size;
   }
   if (on('SIGNS')) run('signs-boot', () => { const go = (n) => { if (fx.geo && fx.geo.done === false && n < 90) return setTimeout(() => go(n + 1), 1000);
-      fetch('/assets/data/gy-roads-v121.json?v=147').then(r => r.json()).then(D => run('signs', () => signs(D))).catch(e => info.errs.push('signs data: ' + e)); }; setTimeout(() => go(0), 1500); });
+      fetch('/assets/data/gy-roads-v121.json?v=148').then(r => r.json()).then(D => run('signs', () => signs(D))).catch(e => info.errs.push('signs data: ' + e)); }; setTimeout(() => go(0), 1500); });
 
   /* ======== 4. 'A' + 'J' on the back of 23 Sturdee Avenue, around the rear upstairs window ======== */
   if (on('GRAFFITI')) run('graffiti23', () => { let tries = 0;

@@ -300,8 +300,8 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     if (window.IE_V84_TOWER_OLD === true) for (const dn of [-6, 0, 5]) AB(0x9aa0a6, 0.2, 6, 0.2, e - 4, n + dn, 40);
     }
     // existing ground fascias on tower prom face (Street View); do not invent new subway-style boards
-    board('THE BUDDHA CLUB', 10, 1.3, e + 13.3, n - 13, 4.4, Math.PI / 2, '#8d9096', '#ffffff', 0.6); board('THE TOWER BAR\nPublic House', 10, 1.5, e + 13.3, n, 4.4, Math.PI / 2, '#5b2a86', '#ffffff', 0.55);
-    board('SUBWAY', 7, 1.3, e + 13.3, n + 13, 4.4, Math.PI / 2, '#0b7a3e', '#ffd200', 0.7); }
+    if (window.IE_V148 === false) { board('THE BUDDHA CLUB', 10, 1.3, e + 13.3, n - 13, 4.4, Math.PI / 2, '#8d9096', '#ffffff', 0.6); board('THE TOWER BAR\nPublic House', 10, 1.5, e + 13.3, n, 4.4, Math.PI / 2, '#5b2a86', '#ffffff', 0.55);
+    board('SUBWAY', 7, 1.3, e + 13.3, n + 13, 4.4, Math.PI / 2, '#0b7a3e', '#ffd200', 0.7); } /* v148: old ground fascia boards hidden while the v148 Marine Parade frontage is on */ }
   { const [e, n] = loc(52.604614, 1.737329); // v107: Marina Centre (OSM way 1083970021) seaward across Marine Parade — dark navy, 1–2 storeys (~10% tower ht), solar roof, surface parking
     const MH = 6; // ~10% of 58 m shaft
     AB(0x15253a, 34, MH, 48, e, n, MH / 2); // navy body, long axis // coast (N–S)
