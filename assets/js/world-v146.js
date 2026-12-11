@@ -4,14 +4,15 @@
    OSM way 176937091 (octagonal footprint, ~13 m across).
    Position: OSM octagon centre e=-23.5 n=110.5 (world metres from 52.6035N 1.7365E). The old model sat at e=-25 n=107 (postcode centroid), ~3.5 m south and unrotated.
    Orientation: the octagon's edges run at ~11 deg to the world axes (edge bearings -21.8 / 68.2 deg), and the complex outline (way 176937085) is skewed the same way, so the shaft is turned to match.
-   UNCERTAIN: overall height (no published figure found; the 26.3 m antenna figure is on an unknown roof). Model: shaft top 30 m, drum top ~37 m, roof apex ~40 m, spire tip ~50 m (old model was ~70 m to the spire tip).
+   v147 heights: hotel roof ~20.5 m = ESTIMATE from planning 06/22/0520/F + 06/26/0084/F (antennas on the hotel roof, tops 25.0-26.3 m AGL, less ~5 m of steelwork/antennas). Tower: no published height; ESTIMATE ~2x the hotel roof: shaft top 34 m, drum 36-41 m, roof apex ~44 m, spire tip ~55 m. Old (v69) tower was ~70 m.
+   (v146 note) UNCERTAIN: overall height (no published figure found; the 26.3 m antenna figure is on an unknown roof). Model: shaft top 30 m, drum top ~37 m, roof apex ~40 m, spire tip ~50 m (old model was ~70 m to the spire tip).
    Attached block: Joe's photo says it is on the left (south) as seen from the sea. Modelled as a 6-storey grey/brown block with balconies on the south side of the shaft, over the OSM complex footprint. Its exact extent, height and balcony layout are UNCERTAIN.
    Old tower parts are skipped in world-v69.js / world-fx.js behind the same flag. Plain Lambert/Basic materials, no sprites, so it shows in every graphics layer. Night glow follows fx.env.state.day. */
 export function initV146({ T, S, warp, fx, LITE, LOW }) {
   const info = { built: [], errs: [] }; fx.v146Info = info; window.__fx146 = info;
   if (window.IE_V146 === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v146 ' + k, e); info.errs.push(k + ': ' + e); } };
-  const C = { e: -23.5, n: 110.5 }, ROT = 11 * Math.PI / 180; /* local +x = east-ish (sea), +z = south-ish */
+  const C = { e: -23.5, n: 110.5 }, ROT = -5 * Math.PI / 180; /* local +x = east-ish (sea), +z = south-ish */
   const root = new T.Group(); root.name = 'v146-atlantis'; { const w = warp(C.e, C.n); root.position.set(w.x, 0, w.z); } root.rotation.y = ROT; S.add(root);
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -31,7 +32,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
   const BEIGE = 0xdccfae, BEIGE_D = 0xc9bb99, CREAM = 0xe8dfc8, GLASS = 0x1d2b3a, GLASS2 = 0x2a3d52, BLUE = 0x2b6fb5, TEAL = 0x1f6f6a, ROOF = 0xd5d9dc, ROOF_E = 0xbfc4c8, GREY = 0x8d8a82, GREYB = 0x7a756c, RAIL = 0xd9d6cc, WHITE = 0xf0eee6;
   const solid = new Merge(), glow = new Merge();
   const R8 = Math.PI / 8; /* octagon with flat faces on the axes */
-  const SHAFT = 5.6, TOP = 30;
+  const SHAFT = 5.6, TOP = 34, BLOCK_H = 20.5;
   /* ---------- 1. podium + shaft ---------- */
   run('shaft', () => {
     solid.box(0, 4.6, 0, 13.6, 9.2, 13.6, BEIGE_D); /* base of the tower inside the complex, rises above the OSM podium (~9 m) */
@@ -41,7 +42,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     for (let f = 0; f < 4; f++) { const a = f * Math.PI / 2, nx = Math.cos(a), nz = Math.sin(a), tx = -nz, tz = nx;
       for (const o of [-3.3, 0, 3.3]) { const cx = nx * (SHAFT + 0.06) + tx * o, cz = nz * (SHAFT + 0.06) + tz * o; solid.boxA([cx, (10.4 + TOP - 1.2) / 2, cz], [tx, 0, tz], [0, 1, 0], [nx, 0, nz], 1.15, (TOP - 1.2 - 10.4) / 2, 0.06, GLASS); }
       /* big arched window at the top of the shaft (seen in the reference frames) */
-      const cx = nx * (SHAFT + 0.08), cz = nz * (SHAFT + 0.08), w = 3.4, y0 = 17.5, y1 = 24.5;
+      const cx = nx * (SHAFT + 0.08), cz = nz * (SHAFT + 0.08), w = 3.4, y0 = 20.0, y1 = 27.5;
       solid.boxA([cx, (y0 + y1) / 2, cz], [tx, 0, tz], [0, 1, 0], [nx, 0, nz], w / 2 + 0.25, (y1 - y0) / 2 + 0.2, 0.05, BLUE);
       solid.boxA([nx * (SHAFT + 0.12) + tx * 0, (y0 + y1) / 2, nz * (SHAFT + 0.12)], [tx, 0, tz], [0, 1, 0], [nx, 0, nz], w / 2, (y1 - y0) / 2, 0.05, GLASS2);
       const N = 10; for (let i = 0; i < N; i++) { const t0 = Math.PI * i / N, t1 = Math.PI * (i + 1) / N, p = t => [nx * (SHAFT + 0.12) + tx * Math.cos(t) * w / 2, y1 + Math.sin(t) * w / 2, nz * (SHAFT + 0.12) + tz * Math.cos(t) * w / 2];
@@ -55,7 +56,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.box(sx * SHAFT, (9.6 + TOP) / 2, sz * SHAFT, 0.7, TOP - 9.6, 0.7, CREAM);
   });
   /* ---------- 2. observation drum, brackets, roof, spire ---------- */
-  const D0 = 32.2, D1 = 37.0, DR = 9.4;
+  const D0 = 36.2, D1 = 41.0, DR = 9.4;
   run('drum', () => {
     solid.prism(0, 0, TOP, D0 - 1.4, SHAFT * 1.25, 7.0, 8, R8, BEIGE); /* splayed cream neck under the drum */
     solid.prism(0, 0, D0 - 1.4, D0, 7.0, DR + 0.3, 8, R8, CREAM, null, CREAM); /* flared underside / cantilever */
@@ -79,24 +80,24 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
   });
   /* ---------- 3. attached 6-storey block on the south side ---------- */
   run('block', () => {
-    const X0 = -15.5, X1 = 12.0, Z0 = 5.4, Z1 = 24.0, H = 18.6, FH = 3.1; /* z+ is south */
+    /* v147: the block sits WEST (inland) of the shaft, over the OSM wing way 176937093 (e -56..-21, n 99..121, ~35 x 22 m, tower at its east end) inside the complex way 176937085.
+       v146 put it on the south side from the photo's "left of the tower", but that wing is centred on the tower north-south and runs inland; from a south-east viewpoint it reads as "left". */
+    const X0 = -33, X1 = 0, Z0 = -10.5, Z1 = 11.5, H = BLOCK_H, FH = H / 6; /* local x+ = seaward, z+ = south */
     solid.box((X0 + X1) / 2, H / 2, (Z0 + Z1) / 2, X1 - X0, H, Z1 - Z0, GREY);
-    solid.box((X0 + X1) / 2, H + 0.25, (Z0 + Z1) / 2, X1 - X0 + 0.6, 0.5, Z1 - Z0 + 0.6, GREYB); /* roof slab / parapet */
-    solid.box((X0 + X1) / 2, 1.6, (Z0 + Z1) / 2, X1 - X0 + 0.2, 3.2, Z1 - Z0 + 0.2, 0x6b665e); /* darker ground floor */
-    const face = (ax, fixed, horiz, a0, a1, out) => { /* horiz: 'x' face runs along x at z=fixed, else along z at x=fixed */
+    solid.box((X0 + X1) / 2, H + 0.25, (Z0 + Z1) / 2, X1 - X0 + 0.6, 0.5, Z1 - Z0 + 0.6, GREYB);
+    solid.box((X0 + X1) / 2, 1.6, (Z0 + Z1) / 2, X1 - X0 + 0.2, 3.2, Z1 - Z0 + 0.2, 0x6b665e);
+    const face = (fixed, horiz, a0, a1, out) => {
       for (let fl = 1; fl < 6; fl++) { const y = fl * FH; const n = Math.floor((a1 - a0) / 3.4);
         for (let k = 0; k < n; k++) { const a = a0 + (k + 0.5) * (a1 - a0) / n; const px = horiz === 'x' ? a : fixed + out * 0.06, pz = horiz === 'x' ? fixed + out * 0.06 : a;
           const sx = horiz === 'x' ? 2.0 : 0.08, sz = horiz === 'x' ? 0.08 : 2.0; solid.box(px, y + 1.55, pz, sx, 2.0, sz, GLASS2); glow.box(px + (horiz === 'x' ? 0 : out * 0.03), y + 1.55, pz + (horiz === 'x' ? out * 0.03 : 0), sx * 0.9 + (horiz === 'x' ? 0 : 0.02), 1.8, sz * 0.9 + (horiz === 'x' ? 0.02 : 0), 0xffd9a0);
-          /* balcony slab + railing in front of the window */
           const bx = horiz === 'x' ? a : fixed + out * 0.75, bz = horiz === 'x' ? fixed + out * 0.75 : a; solid.box(bx, y + 0.45, bz, horiz === 'x' ? 2.8 : 1.5, 0.18, horiz === 'x' ? 1.5 : 2.8, 0xbdb8ab);
           const rx = horiz === 'x' ? a : fixed + out * 1.45, rz = horiz === 'x' ? fixed + out * 1.45 : a; solid.box(rx, y + 1.0, rz, horiz === 'x' ? 2.8 : 0.08, 0.95, horiz === 'x' ? 0.08 : 2.8, RAIL);
-          for (const s of [-1, 1]) { const ex = horiz === 'x' ? a + s * 1.4 : fixed + out * 0.75, ez = horiz === 'x' ? fixed + out * 0.75 : a + s * 1.4; solid.box(ex, y + 1.0, ez, horiz === 'x' ? 0.08 : 1.5, 0.95, horiz === 'x' ? 1.5 : 0.08, RAIL); } } } };
-    face(0, Z1, 'x', X0 + 0.6, X1 - 0.6, 1); /* south face */
-    face(0, X1, 'z', Z0 + 0.6, Z1 - 0.6, 1); /* east (sea) face */
-    face(0, X0, 'z', Z0 + 0.6, Z1 - 0.6, -1); /* west face */
-    /* roof plant */
-    for (const [x, z, w, h] of [[-8, 12, 3, 1.6], [-2, 17, 2.4, 1.2], [5, 10, 3.2, 1.8], [8, 19, 2, 1.1]]) solid.box(x, H + 0.5 + h / 2, z, w, h, w * 0.8, 0x9a9c9e);
-    if (fx.addSolid) { const pts = [[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]].map(([x, z]) => { const c = Math.cos(ROT), s = Math.sin(ROT); const wx = x * c + z * s, wz = -x * s + z * c; return [C.e + wx, C.n - wz]; }); fx.addSolid(pts); }
+          for (const sg of [-1, 1]) { const ex = horiz === 'x' ? a + sg * 1.4 : fixed + out * 0.75, ez = horiz === 'x' ? fixed + out * 0.75 : a + sg * 1.4; solid.box(ex, y + 1.0, ez, horiz === 'x' ? 0.08 : 1.5, 0.95, horiz === 'x' ? 1.5 : 0.08, RAIL); } } } };
+    face(Z1, 'x', X0 + 0.6, X1 - 0.6, 1); /* south face */
+    face(Z0, 'x', X0 + 0.6, X1 - 0.6, -1); /* north face */
+    face(X0, 'z', Z0 + 0.6, Z1 - 0.6, -1); /* west (inland) end */
+    for (const [x, z, w, h] of [[-26, -3, 3, 1.6], [-20, 5, 2.4, 1.2], [-12, -4, 3.2, 1.8], [-28, 7, 2, 1.1]]) solid.box(x, H + 0.5 + h / 2, z, w, h, w * 0.8, 0x9a9c9e);
+    if (fx.addSolid) { const c = Math.cos(ROT), s = Math.sin(ROT); fx.addSolid([[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]].map(([x, z]) => [C.e + x * c + z * s, C.n - (-x * s + z * c)])); }
   });
   run('solids', () => { if (fx.addSolid) { const pts = []; for (const [x, z] of [[-7, -7], [7, -7], [7, 7], [-7, 7]]) { const c = Math.cos(ROT), s = Math.sin(ROT); pts.push([C.e + x * c + z * s, C.n - (-x * s + z * c)]); } fx.addSolid(pts); } });
   const solidMesh = solid.build(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); if (solidMesh) { solidMesh.name = 'v146-atlantis-solid'; root.add(solidMesh); }
@@ -106,10 +107,10 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
   run('label', () => { let k = 0; const fix = () => { const L = fx.landmarks && fx.landmarks.tower_complex; let best = null, bd = 1e9;
       if (L) S.traverse(o => { if (!o.isSprite) return; const d = Math.hypot(o.position.x - L.pos.x, o.position.z - L.pos.z); if (d < bd) { bd = d; best = o; } });
       if (best && bd < 3) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, 512, 128); g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5dffc0'; g.fillText('ATLANTIS TOWER', 256, 66);
-        best.material.map = new T.CanvasTexture(c); best.material.needsUpdate = true; best.position.y = Math.max(best.position.y, 56); info.label = 'ATLANTIS TOWER'; return; }
+        best.material.map = new T.CanvasTexture(c); best.material.needsUpdate = true; best.position.y = Math.max(best.position.y, 62); info.label = 'ATLANTIS TOWER'; return; }
       if (++k < 40) setTimeout(fix, 700); }; fix(); });
   let last = -9;
   function update(t) { if (t - last < 0.5) return; last = t; const day = fx.env && fx.env.state ? fx.env.state.day : 1; const night = Math.max(0, Math.min(1, (0.55 - day) / 0.35)); glowMat.opacity = night * 0.85; if (glowMesh) glowMesh.visible = night > 0.02; }
-  info.site = { e: C.e, n: C.n, rotDeg: 11 }; console.info('[IE] v146 ready', info);
+  info.site = { e: C.e, n: C.n, rotDeg: -5 }; console.info('[IE] v146 ready', info);
   return { info, update };
 }

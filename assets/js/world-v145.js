@@ -36,7 +36,7 @@ export function initV145({ T, S, warp, fx, LITE, LOW }) {
   const rectSolid = (F, x0, x1, z0, z1) => solid([F(x0, 0, z0), F(x1, 0, z0), F(x1, 0, z1), F(x0, 0, z1)].map(p => [p[0], p[2]]));
   const Y = 0xe3b10a, YD = 0xc99700, GRN = 0x2f9e4a, DK = 0x2a2c2e, GREY = 0x6d7176, STEEL = 0x56636f, RUST = 0xb4601c, WHITE = 0xeeeeea, GLASS = 0x172431, TYRE = 0x141414;
   const lit = new Merge(), glow = new Merge(); /* lit: Lambert; glow: Basic (emissive look, season-gated) */
-  const TIP = [0, 25.4, 0];
+  const TIP = [0, 24.6, 0]; /* v147: star top ~30 m. Mercury (Dec 2025): 'believed to be among the tallest artificial trees in the UK', vs Cheshire Oaks ~27 m (90 ft) and Liverpool ONE 30 m; no published Seatrax figure, so this is an ESTIMATE (tree about 27-30 m to the star) */
   /* ---------------- 1. crane ---------------- */
   run('crane', () => {
     const base = [-9.5, 0, -7.2], fwd = nrm([TIP[0] - base[0], 0, TIP[2] - base[2]]), ry = Math.atan2(-fwd[2], fwd[0]), F = F0(base[0], base[2], ry);
@@ -52,7 +52,7 @@ export function initV145({ T, S, warp, fx, LITE, LOW }) {
     lit.box(F, 2.0, 4.35, 1.1, 1.9, 1.9, 1.5, Y); lit.box(F, 2.98, 4.55, 1.1, 0.06, 1.2, 1.2, GLASS); lit.box(F, 2.0, 4.55, 1.86, 1.4, 1.2, 0.06, GLASS); lit.box(F, 2.0, 5.38, 1.1, 2.1, 0.12, 1.7, YD);
     glow.box(F, 2.0, 5.55, 1.1, 0.3, 0.16, 0.5, 0xfff0b0); /* roof beacon (always on, dim) */
     /* boom pivot + A-frame gantry + pendants */
-    const piv = F(1.7, 3.9, 0), apex = F(-0.7, 11.2, 0), back = F(-4.2, 4.3, 0);
+    const piv = F(1.7, 3.9, 0), apex = F(-0.7, 10.8, 0), back = F(-4.2, 4.3, 0);
     for (const z of [-0.95, 0.95]) lit.bar(F(-1.7, 4.6, z), apex, 0.22, Y);
     lit.bar(F(-1.7, 4.6, -0.95), F(-1.7, 4.6, 0.95), 0.16, YD); lit.bar(F(-1.15, 7.8, -0.5), F(-1.15, 7.8, 0.5), 0.12, YD);
     lit.bar(apex, TIP, 0.08, 0x202020); lit.bar(apex, back, 0.08, 0x202020); lit.bar(apex, lerp(piv, TIP, 0.55), 0.05, 0x202020);
@@ -123,14 +123,14 @@ export function initV145({ T, S, warp, fx, LITE, LOW }) {
     rope.boxA(top, [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.28, 0.28, 0.28, 0xb6ffc8); /* hub where all six meet */
     ropeMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); const rm = rope.build(ropeMat); if (rm) xmasG.add(rm);
     const mk = (arr, size, color, op) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr.flat(), 3)); const p = new T.Points(g, new T.PointsMaterial({ size, map: blob, color, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true })); p.frustumCulled = false; xmasG.add(p); return p; };
-    ptsA = mk(bulbs, 1.5, 0x44ff80, 0.85); ptsB = mk(bulbs.filter((_, i) => i % 3 === 0), 3.4, 0x33ff77, 0.4); starHalo = mk([[0, 28.5, 0]], 17, 0xffd15a, 0.6);
+    ptsA = mk(bulbs, 1.5, 0x44ff80, 0.85); ptsB = mk(bulbs.filter((_, i) => i % 3 === 0), 3.4, 0x33ff77, 0.4); starHalo = mk([[0, TIP[1] + 2.9, 0]], 17, 0xffd15a, 0.6);
     /* eight-point gold star, emissive, slow spin */
     const R = 2.7, r = 1.15, th = 0.32, P = [], C = [], pt = (a, rad) => [Math.sin(a) * rad, Math.cos(a) * rad], ring = []; for (let i = 0; i < 16; i++) ring.push(pt(i * Math.PI / 8, i % 2 ? r : R));
     const push = (v, hex) => { const c = new T.Color(hex); P.push(...v); C.push(c.r, c.g, c.b); };
     for (let i = 0; i < 16; i++) { const a = ring[i], b = ring[(i + 1) % 16], hexO = i % 2 ? 0xffc21a : 0xffdd55;
       for (const z of [th, -th]) { push([0, 0, z], 0xfff7c8); push([a[0], a[1], z], hexO); push([b[0], b[1], z], i % 2 ? 0xffdd55 : 0xffc21a); }
       push([a[0], a[1], th], 0xd89a00); push([b[0], b[1], th], 0xd89a00); push([b[0], b[1], -th], 0xd89a00); push([a[0], a[1], th], 0xd89a00); push([b[0], b[1], -th], 0xd89a00); push([a[0], a[1], -th], 0xd89a00); }
-    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); sg.setAttribute('color', new T.Float32BufferAttribute(C, 3)); starM = new T.Mesh(sg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); starM.position.set(0, 28.5, 0); starM.frustumCulled = false; xmasG.add(starM);
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); sg.setAttribute('color', new T.Float32BufferAttribute(C, 3)); starM = new T.Mesh(sg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); starM.position.set(0, TIP[1] + 2.9, 0); starM.frustumCulled = false; xmasG.add(starM);
     /* glows: green pool on the quay, green reflection streaks on the river (east of the bank) */
     const gm = new T.MeshBasicMaterial({ map: blob, color: 0x2bff6a, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
     gGlow = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), gm); gGlow.position.set(0, 0.18, 0); gGlow.renderOrder = 3; gGlow.raycast = () => {}; xmasG.add(gGlow);

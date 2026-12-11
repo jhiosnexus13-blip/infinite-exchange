@@ -29,7 +29,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   /* world rotation about Y for a box whose local +z should point along the outward normal (nE, nN) */
   const ryN = (nx, ny) => Math.atan2(nx, -ny);
 
-  fetch('/assets/data/v138.json?v=146').then(r => r.json()).then(D => {
+  fetch('/assets/data/v138.json?v=147').then(r => r.json()).then(D => {
     const root = new T.Group(); root.name = 'v138'; S.add(root);
 
     /* ======== 1. Havenbridge House ======== */
@@ -137,33 +137,60 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   }).catch(e => { console.warn('v138 data', e); info.errs.push('data: ' + e); });
 
   /* ======== 4. Market Gates: bus lanes under the centre ======== */
+  /* v147: rebuilt from OSM (api 0.6, Dec 2026). Covered lanes under the centre, all covered=yes, maxheight 16'6" (5.03 m):
+       Regent Boulevard (way 37804063 + 59556935) PSV-only (access=no psv=yes foot=yes), one-way NORTH (-506,409)->(-514,500)->(-507,525);
+       Temple Road (way 37804186) PSV-only, foot=yes, one-way SOUTH (-507,525)->(-503,484)->(-501,460);
+       Temple Road (way 37804178) general traffic, one lane, one-way SOUTH (-507,525)->(-499,516)->(-494,488)->(-489,461).
+     Pedestrians are allowed on the PSV lanes (foot=yes), so the whole undercroft is walkable; collision is kept only on real pillars (fx.corrSolid) and the
+     OSM mall footprints outside the corridor. Buses follow a Catmull-Rom spline of the PSV loop with eased heading (axle-based yaw). */
   run('mg', () => {
-    const UND = [[[-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0]], [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 463.5]]];
+    const NORTH = [[-506.0, 409.0], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0]];
+    const SOUTH = [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1]];
+    const GEN = [[-506.6, 525.0], [-499, 516], [-495, 507], [-494, 488], [-489, 461]];
+    const UND = [NORTH, SOUTH, GEN];
     const ROUTE = [[-511.1, 401.6], [-507.5, 406.6], [-505.9, 409.2], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1], [-500.4, 448.1], [-499, 433.6], [-491, 415.1], [-491.2, 406.7], [-490.5, 398.3], [-500, 399.5]];
-    /* walk/collision corridor: no solid (OSM mall, v65 footprints) inside it */
-    const rect = (a, b, hw) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * hw, ny = (b[0] - a[0]) / L * hw; return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]; };
-    fx.corr = fx.corr || []; for (const pl of UND) for (let i = 0; i < pl.length - 1; i++) fx.corr.push(rect(pl[i], pl[i + 1], 6.2));
-    /* v143: the corridor stopped short of every mouth (Regent Road end under the curved glass n<414, the south apron end n<463, the north end n>525),
-       so the OSM mall footprint still blocked each approach. Extend each mouth past the footprint edge. UNCERTAIN: not walked. */
-    if (window.IE_V143 !== false) for (const pl of [[[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-501.2, 463.5], [-500.6, 450.0]], [[-506.6, 525.0], [-506.9, 542.0]]]) for (let i = 0; i < pl.length - 1; i++) fx.corr.push(rect(pl[i], pl[i + 1], 6.2));
-    /* undercroft: ceiling + side walls + strip lights (readable as a tunnel from inside) */
-    const g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 40);
-    for (const pl of UND) for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty);
+    const HW = 6.2;
+    const rect = (a, b, hw) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * hw, ny = (b[0] - a[0]) / L * hw; return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]; };
+    const disc = (c, r) => { const o = []; for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; o.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); } return o; };
+    fx.corr = fx.corr || [];
+    const addCorr = pl => { for (let i = 0; i < pl.length - 1; i++) fx.corr.push(rect(pl[i], pl[i + 1], HW)); for (let i = 1; i < pl.length - 1; i++) fx.corr.push(disc(pl[i], HW)); }; /* v147: a disc at every bend closes the outer-corner wedges that were invisible walls */
+    for (const pl of UND) addCorr(pl);
+    /* mouths past the footprint edge: Regent Road end (under the curved glass), the south apron end, the north end */
+    for (const pl of [[[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-501.2, 463.5], [-500.6, 450.0], [-499, 433.6]], [[-489, 461], [-489.5, 448]], [[-506.6, 525.0], [-506.9, 542.0]]]) addCorr(pl);
+    /* real collision inside the undercroft: pillars only. Rows down the two medians between the three lanes, every ~11 m, 0.9 m square. */
+    const pillars = [];
+    const xAt = (pl, n) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1]; if ((a[1] - n) * (b[1] - n) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (n - a[1]) / (b[1] - a[1]); } return null; };
+    for (let n = 468; n <= 508; n += 10) { const xn = xAt(NORTH, n), xs = xAt(SOUTH, n), xg = xAt(GEN, n); if (xn != null && xs != null && Math.abs(xn - xs) > 5) pillars.push([(xn + xs) / 2, n]); if (xg != null && xs != null && Math.abs(xg - xs) > 5) pillars.push([(xg + xs) / 2, n]); }
+    const PH = 0.55; const psolid = pillars.map(([e, n]) => [[e - PH, n - PH], [e + PH, n - PH], [e + PH, n + PH], [e - PH, n + PH]]);
+    fx.corrSolid = (e, n, r) => { for (const q of psolid) { if (e < q[0][0] - r || e > q[1][0] + r || n < q[0][1] - r || n > q[2][1] + r) continue; if (inP(q, e, n)) return true; for (let i = 0; i < 8; i++) { const a = i * 0.7853981633974483; if (inP(q, e + Math.cos(a) * r, n + Math.sin(a) * r)) return true; } } return false; };
+    function inP(p, e, n) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; }
+    /* undercroft shell: one ceiling slab per lane at the OSM clearance (16'6" = 5.03 m), outer side walls only, columns on the pillar grid, strip lights */
+    const CL = 5.05, g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 60), cols = new Inst(unit, M(0x8a8d92), 40);
+    UND.forEach((pl, li) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty);
       const w = warp(mx, my), mk = (sx, sy, sz, ox, oy, col) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), M(col)); m.position.set(w.x + Math.cos(ry) * ox, oy, w.z - Math.sin(ry) * ox); m.rotation.y = ry; g.add(m); };
-      mk(12.4, 0.5, L + 0.8, 0, 4.9, 0x4a4d52); mk(0.5, 4.7, L + 0.8, 6.2, 2.4, 0x6d7075); mk(0.5, 4.7, L + 0.8, -6.2, 2.4, 0x6d7075);
-      for (let t = 4; t < L; t += 9) lights.add(a[0] + tx * t, a[1] + ty * t, 4.6, ry, 0.5, 0.1, 2.2); }
-    lights.build(g);
-    /* buses: First-style single-deckers (no logos) around the real PSV loop */
-    const pts = ROUTE.concat([ROUTE[0]]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const TOT = cum[cum.length - 1];
-    const at = s => { s = ((s % TOT) + TOT) % TOT; let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
+      mk(HW * 2, 0.5, L + 0.8, 0, CL + 0.25 + li * 0.01, 0x4a4d52);
+      for (let t = 4; t < L; t += 9) lights.add(a[0] + tx * t, a[1] + ty * t, CL - 0.1, ry, 0.5, 0.1, 2.2); } });
+    /* outer walls: west side of the north lane, east side of the general lane (the lanes' outer edges); the gap between lanes stays open */
+    const wall = (pl, side) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty), w = warp(mx, my);
+      if (my < 428 || my > 522) continue; const m = new T.Mesh(new T.BoxGeometry(0.5, CL - 0.1, L + 0.8), M(0x6d7075)); m.position.set(w.x + Math.cos(ry) * side * HW, (CL - 0.1) / 2, w.z - Math.sin(ry) * side * HW); m.rotation.y = ry; g.add(m); } };
+    wall(NORTH, -1); wall(GEN, 1);
+    for (const [e, n] of pillars) cols.add(e, n, CL / 2, 0, 1.1, CL, 1.1, 0x8a8d92); lights.build(g); cols.build(g);
+    /* buses: First-style single-deckers (no logos) around the real PSV loop, on a smoothed closed Catmull-Rom spline */
+    const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return [0, 1].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)); };
+    const N = ROUTE.length, dense = []; for (let i = 0; i < N; i++) { const p0 = ROUTE[(i + N - 1) % N], p1 = ROUTE[i], p2 = ROUTE[(i + 1) % N], p3 = ROUTE[(i + 2) % N], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), SEG = Math.max(2, Math.ceil(L / 1.5)); for (let k = 0; k < SEG; k++) dense.push(cr(p0, p1, p2, p3, k / SEG)); }
+    const pts = dense.concat([dense[0]]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const TOT = cum[cum.length - 1];
+    const at = s => { s = ((s % TOT) + TOT) % TOT; let lo = 1, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m + 1; else hi = m; } const i = lo, f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
     const buses = []; const NB = LITE ? 2 : 3;
     for (let k = 0; k < NB; k++) { const b = new T.Group(); const body = new T.Mesh(new T.BoxGeometry(2.5, 2.5, 11.4), M(0x5b2a86)); body.position.y = 1.65; b.add(body);
       const win = new T.Mesh(new T.BoxGeometry(2.54, 0.85, 10.6), B(0x1b2733)); win.position.y = 2.15; b.add(win); const roof = new T.Mesh(new T.BoxGeometry(2.3, 0.15, 11), M(0xe8e8ea)); roof.position.y = 2.95; b.add(roof);
       const skirt = new T.Mesh(new T.BoxGeometry(2.52, 0.5, 11.4), M(0x2a2030)); skirt.position.y = 0.55; b.add(skirt);
       for (const [x, z, col] of [[-0.8, 5.72, 0xfff1b0], [0.8, 5.72, 0xfff1b0], [-0.8, -5.72, 0xff3030], [0.8, -5.72, 0xff3030]]) { const l = new T.Mesh(new T.BoxGeometry(0.4, 0.2, 0.05), B(col)); l.position.set(x, 0.9, z); b.add(l); }
-      g.add(b); buses.push({ g: b, s: k * TOT / NB, v: 5.5 }); }
-    info.buses = NB; info.loopM = Math.round(TOT);
-    upd.push((t, dt) => { for (const u of buses) { u.s += u.v * Math.min(dt, 0.1); const p = at(u.s), q = at(u.s + 3), w = warp(p[0], p[1]), w2 = warp(q[0], q[1]); u.g.position.set(w.x, 0, w.z); u.g.rotation.y = Math.atan2(w2.x - w.x, w2.z - w.z); } });
+      g.add(b); buses.push({ g: b, s: k * TOT / NB, v: 5.5, yaw: null }); }
+    info.buses = NB; info.loopM = Math.round(TOT); info.smooth = 'catmull-rom';
+    upd.push((t, dt) => { dt = Math.min(dt, 0.1); for (const u of buses) { u.s += u.v * dt; const f = at(u.s + 4.5), r = at(u.s - 4.5), c = at(u.s), wc = warp(c[0], c[1]), wf = warp(f[0], f[1]), wr = warp(r[0], r[1]);
+        /* yaw from the front and rear axle points (the body swings through bends like a real bus), then eased */
+        const target = Math.atan2(wf.x - wr.x, wf.z - wr.z); if (u.yaw == null) u.yaw = target; let d = target - u.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); u.yaw += d * (1 - Math.exp(-dt * 7));
+        u.g.position.set(wc.x, 0, wc.z); u.g.rotation.y = u.yaw; } });
   });
 
   return { info, update(t, dt) { for (const f of upd) { try { f(t, dt); } catch (e) { info.errs.push(String(e)); } } } };

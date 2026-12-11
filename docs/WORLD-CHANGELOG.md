@@ -1,10 +1,17 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=146
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=147
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v147 (preview only, 11 Dec 2026) — real heights, Market Gates, graves, HUD tidy
+- Heights (estimates, no published figures found): Atlantis Tower shaft top 34 m, drum 36-41 m, spire tip ~55 m (adjacent hotel block antennas in planning papers used as scale); Seatrax tree star top ~30 m (Mercury: "among the tallest artificial trees in the UK"; Liverpool ONE 30 m, Cheshire Oaks ~27 m). Tower turned to -5 deg (street axis) with the apartment block on the west/inland side.
+- Market Gates (`world-v138.js`): three covered OSM lanes (Regent Blvd PSV north, Temple Rd PSV south, Temple Rd general south), 5.05 m ceiling (16'6"). Lanes and footways walkable; only pillars (`fx.corrSolid`) and real walls collide. Buses follow a Catmull-Rom path with heading eased from axle points.
+- Graves (`world-v147.js` + `assets/data/v147-graves.json`, baked by `tools/build-v147-graves.py`, OSM ODbL): graves are placed only inside the real OSM cemetery polygons, >= 2.6 m from the edge, clear of footways/roads/buildings/water. Old Cemetery (way 175643707, includes the St Nicholas' Minster churchyard side) replaces v64's rectangular grid that spilled over the housing streets. Gorleston Cemetery (way 219454768) and Gorleston Crematorium grounds (way 219457862, sparser) filled with rows of stones on earth mounds plus a few yews. `IE_V147_GRAVES=false` restores v64's old grid and drops the new graves.
+- HUD (touch): header link clipped between PLAYLISTS and the minimap (no overlap), 44 px close button, new always-visible `GFX · <layer>` chip beside MENU that opens the menu on the GRAPHICS switcher. Features unchanged; the graphics switcher already lived inside MENU on phones (it is not removed), the welcome modal covers everything until Start/Enter is tapped.
+- Magdalen Way shops: not touched this pass (next pass).
 
 ## v146 (preview only, 11 Dec 2026) — Atlantis Tower ("Arena tower") rebuilt
 - New `assets/js/world-v146.js` (kill switch `IE_V146=false` restores the old tower). Real name: **Atlantis Tower** (OSM "Oasis Tower", way 176937091; "The Tower Complex", 32 Marine Parade NR30 2EN; built 1965). Sources: Great Yarmouth Mercury Apr 2026, EDP 2016, SIA sale particulars, OSM.
