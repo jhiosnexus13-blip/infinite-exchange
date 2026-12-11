@@ -150,7 +150,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     m.position.set(x + tx * 0.85 + ox * 0.28, y + 0.08, z + tz * 0.85 + oz * 0.28);
     m.rotation.y = ang; m.renderOrder = 3; numGrp.add(m);
   }
-  fetch('/assets/data/gy-housenumbers-v134.json?v=149').then(r => r.json()).then(d => {
+  fetch('/assets/data/gy-housenumbers-v134.json?v=150').then(r => r.json()).then(d => {
     if (d && d.points) { indexNums(d.points); info.housenumbers = d.count; st.cx = 1e9; }
   }).catch(() => {});
 

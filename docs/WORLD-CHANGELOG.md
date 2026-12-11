@@ -1,10 +1,19 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=149
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=150
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v150 (preview only, 11 Dec 2026) — review fixes + 4-storey block
+- Kill switch `IE_V150=false` (fixes live inside `world-v149.js` behind the flag; new `world-v150.js` handles the banner label and lite link).
+- Ramp landing walk surface now runs in to the deck edge (d 0 to 0.35 m gap closed) across the 6.5 m opening; render surface extended the same way, no size change.
+- Rear brick outer face is at 0.30 m: door panels now 0.31-0.35 m, red fire box 0.31-0.42 m (were behind the brick).
+- Hazard stripe loop counted the wrong way (zero segments); now counts up.
+- Deck fascia overhang trimmed at the ramp opening (south end of the west edge) to stop z-fighting with the landing.
+- Error banner shows the active build (v150); "TRY LITE MODE" keeps existing query params (v, xmas) and adds lite=1.
+- Joe: residential block is 4 storeys above the deck, not 5. Same storey height (3.1 m), so top drops from 24.5 m to 21.4 m; one row fewer of windows/doors/balconies. Deck, tower, footprint, fronts and ramp unchanged.
 
 ## v149 (preview only, 11 Dec 2026) — rooftop car park deck, rear + ramp, tower recolour, Street View fixes
 - New `assets/js/world-v149.js` (kill switch `IE_V149=false`). The Atlantis Tower and its block stand on the flat rooftop car park of the Tower Complex (OSM way 176937085; its east face is the v148 shopfront row). Deck height 9.0 m = ESTIMATE (~2 storeys; the OSM building extrudes at 9 m). Tower unchanged in height (spire tip ~55 m from ground, shaft base at the deck).

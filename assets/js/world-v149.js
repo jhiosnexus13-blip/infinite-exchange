@@ -7,6 +7,7 @@
    Tower height unchanged: shaft base ~9 m deck, spire tip ~55 m from ground (v146/v147). Also: tower recoloured cream/blue/tan, Viper panel moved off the tower top to the Tower Complex front (panel untouched),
    and v146/v148 meshes are re-skinned to baked-shade Basic materials so they don't go dark in REAL mode. Everything is plain meshes (no sprites): shows in every graphics layer. Heights/layout of the rear + ramp are ESTIMATES from Joe's photos. */
 export function initV149({ T, S, warp, fx, LITE }) {
+  const V150 = window.IE_V150 !== false; /* v150 fixes: landing meets deck, rear details proud of brick, hazard loop, fascia trimmed at the opening, block 4 storeys */
   const info = { built: [], errs: [] }; fx.v149Info = info; window.__fx149 = info;
   if (window.IE_V149 === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v149 ' + k, e); info.errs.push(k + ': ' + e); } };
@@ -46,8 +47,12 @@ export function initV149({ T, S, warp, fx, LITE }) {
     const tris = T.ShapeUtils.triangulateShape(POLY.map(p => new T.Vector2(p[0], p[1])), []); for (const q of tris) solid.tri([...POLY[q[0]], DECK], [...POLY[q[1]], DECK], [...POLY[q[2]], DECK], 0x3e4146);
     for (let i = 0; i < POLY.length; i++) { const a = POLY[i], b = POLY[(i + 1) % POLY.length], nn = outN(a, b), east = i === 4, o = east ? 0 : 0.7;
       const a2 = [a[0] + nn[0] * o, a[1] + nn[1] * o], b2 = [b[0] + nn[0] * o, b[1] + nn[1] * o];
-      solid.quad([...a2, DECK - 1.15], [...b2, DECK - 1.15], [...b2, DECK], [...a2, DECK], DGF); /* deep dark-grey slab edge */
-      solid.quad([...a2, DECK], [...b2, DECK], [...b, DECK], [...a, DECK], DG);
+      /* v150: trim the overhanging fascia at the ramp landing opening (south end of the west edge) so it doesn't overlap the landing at deck height */
+      const flen = Math.hypot(b[0] - a[0], b[1] - a[1]), fux = (b[0] - a[0]) / flen, fuy = (b[1] - a[1]) / flen;
+      const fsegs = (V150 && i === 0) ? [[0, flen - LAND]] : [[0, flen]];
+      for (const [t0, t1] of fsegs) { const a3 = [a[0] + fux * t0, a[1] + fuy * t0], b3 = [a[0] + fux * t1, a[1] + fuy * t1], a4 = [a3[0] + nn[0] * o, a3[1] + nn[1] * o], b4 = [b3[0] + nn[0] * o, b3[1] + nn[1] * o];
+        solid.quad([...a4, DECK - 1.15], [...b4, DECK - 1.15], [...b4, DECK], [...a4, DECK], DGF); /* deep dark-grey slab edge */
+        solid.quad([...a4, DECK], [...b4, DECK], [...b3, DECK], [...a3, DECK], DG); }
       /* low parapet wall (skip the open landing where the ramp arrives) */
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, ins = east ? 0.55 : 0.12, th = 0.3, H = 1.1;
       const segs = i === 0 ? [[0, len - LAND - 0.0]] : [[0, len]]; /* edge 0 runs north->south: keep the north part, open the last LAND m (south end) */
@@ -70,7 +75,7 @@ export function initV149({ T, S, warp, fx, LITE }) {
   });
 
   /* ---------- 2. residential block on the deck (5 storeys, west/inland of the tower) ---------- */
-  run('block', () => { const X0 = -33, X1 = 0, Z0 = -10.5, Z1 = 11.5, FH = 3.1, NF = 5, H = FH * NF, y0 = DECK, TOPY = y0 + H, ZM = (Z0 + Z1) / 2;
+  run('block', () => { const X0 = -33, X1 = 0, Z0 = -10.5, Z1 = 11.5, FH = 3.1, NF = V150 ? 4 : 5, H = FH * NF, y0 = DECK, TOPY = y0 + H, ZM = (Z0 + Z1) / 2;
     boxL(solid, X0, X1, Z0, Z1, y0, TOPY, SLATE); boxL(solid, X0 - 0.15, X1 + 0.15, Z0 - 0.15, Z1 + 0.15, TOPY, TOPY + 0.45, 0x2c3138);
     boxL(solid, X0 - 0.45, X1 + 0.45, Z0 - 0.45, Z1 + 0.45, y0, y0 + 0.75, 0x23272d); /* dark soffit / overhang band at deck level */
     /* rear (west) face: dark charcoal brick, regular grid of small dark-framed square windows in two pairs of columns, recessed white-door strip with glass balustrades, small metal balconies on the left (north) corner */
@@ -99,15 +104,15 @@ export function initV149({ T, S, warp, fx, LITE }) {
     /* north end (ramp is still low): big dark-glazed window in grey frame, yellow/black hazard strip, spiky anti-climb guard + grey metal gate, small grey box */
     const nE = s => LE - s; /* distance from north end -> s */
     boxE(solid, nE(11), nE(5.5), -0.22, 0.3, 0.9, 3.5, 0x6b6f75); boxE(solid, nE(10.6), nE(5.9), -0.3, 0.32, 1.2, 3.2, 0x16202a); boxE(glow, nE(10.4), nE(6.1), -0.34, -0.3, 1.3, 3.1, 0x3b5a73);
-    for (let s = nE(11.4); s > nE(4.8); s -= 0.7) boxE(solid, s - 0.17, s + 0.17, -0.25, 0.3, 0.1, 0.5, s * 7 % 2 > 1 ? YEL : 0x111111); /* hazard stripe */
+    for (let s = nE(11.4); V150 ? s < nE(4.8) : s > nE(4.8); s += V150 ? 0.7 : -0.7) boxE(solid, s - 0.17, s + 0.17, -0.25, 0.3, 0.1, 0.5, s * 7 % 2 > 1 ? YEL : 0x111111); /* hazard stripe */
     boxE(solid, nE(3.6), nE(0.8), -0.3, 0.3, 0, 2.3, 0x6e7479); boxE(solid, nE(3.2), nE(1.2), -0.34, 0.3, 0.1, 2.15, 0x555a60); /* grey metal gate */
     for (let s = nE(3.7); s < nE(0.7) + 0.01; s += 0.3) { const [e, n] = EP(s, -0.36), [e2, n2] = EP(s + 0.15, -0.5); solid.tri([e, n, 2.3], [e + (e2 - e) * 0.6, n + (n2 - n) * 0.6, 2.3], [e2, n2, 2.85], 0x9a9da2); } /* spiky fan guard */
     boxE(solid, nE(12.5), nE(11.6), -0.3, 0.1, 0, 0.8, 0x777b80);
     /* under-ramp wall (south of the glazing): louvred vent, mesh cage with red fire box, pair of dark double doors in brick */
     boxE(solid, 24, 41, -0.12, 0.3, 0, hz, BRICKD);
     boxE(solid, 21.2, 23.8, -0.2, 0.22, 1.7, 3.5, 0x777b80); for (let y = 1.85; y < 3.4; y += 0.22) boxE(solid, 21.35, 23.65, -0.32, 0.22, y, y + 0.1, 0x2a2d31); /* louvre */
-    boxE(solid, 28, 31.5, -0.5, 0.2, 0, 2.6, 0x4e5257); for (let s = 28.2; s < 31.5; s += 0.35) boxE(solid, s, s + 0.05, -0.55, 0.2, 0.05, 2.55, 0x9aa0a6); boxE(solid, 29.2, 30.3, -0.45, -0.2, 0.9, 1.7, 0xc01820); /* mesh cage + red fire box */
-    boxE(solid, 34.5, 37.8, -0.28, 0.25, 0, 2.6, 0x23262b); boxE(solid, 34.6, 36.1, -0.32, -0.28, 0.1, 2.5, 0x14161a); boxE(solid, 36.2, 37.7, -0.32, -0.28, 0.1, 2.5, 0x14161a);
+    boxE(solid, 28, 31.5, -0.5, 0.2, 0, 2.6, 0x4e5257); for (let s = 28.2; s < 31.5; s += 0.35) boxE(solid, s, s + 0.05, -0.55, 0.2, 0.05, 2.55, 0x9aa0a6); boxE(solid, 29.2, 30.3, V150 ? 0.31 : -0.45, V150 ? 0.42 : -0.2, 0.9, 1.7, 0xc01820); /* mesh cage + red fire box */
+    boxE(solid, 34.5, 37.8, -0.28, 0.25, 0, 2.6, 0x23262b); boxE(solid, 34.6, 36.1, V150 ? 0.31 : -0.32, V150 ? 0.35 : -0.28, 0.1, 2.5, 0x14161a); boxE(solid, 36.2, 37.7, V150 ? 0.31 : -0.32, V150 ? 0.35 : -0.28, 0.1, 2.5, 0x14161a);
     info.rear = true; });
 
   /* ---------- 4. access ramp along the rear (west) wall, rising from the north end up to the deck at the south end ---------- */
@@ -123,7 +128,7 @@ export function initV149({ T, S, warp, fx, LITE }) {
       if (k % 4 === 0) { for (const d of [RD1 - 0.2]) { const r = 0.2, [cx, cy] = EP(a.s, d + 0.0); for (let j = 0; j < 6; j++) { const t0 = j / 6 * Math.PI * 2, t1 = (j + 1) / 6 * Math.PI * 2; solid.quad([cx + Math.cos(t0) * r, cy + Math.sin(t0) * r, 0], [cx + Math.cos(t1) * r, cy + Math.sin(t1) * r, 0], [cx + Math.cos(t1) * r, cy + Math.sin(t1) * r, a.h - 0.5], [cx + Math.cos(t0) * r, cy + Math.sin(t0) * r, a.h - 0.5], 0x8a8d92); } } } /* slim support columns */
       /* dashed white centre line */ if (k % 2 === 0) solid.quad(q(a.s, 2.1, a.h + 0.03), q((a.s + b.s) / 2, 2.1, (a.h + b.h) / 2 + 0.03), q((a.s + b.s) / 2, 2.25, (a.h + b.h) / 2 + 0.03), q(a.s, 2.25, a.h + 0.03), WHITE); }
     /* flat landing at the deck end (no outer parapet gap so it joins the deck; parapet kept on the outer side) */
-    { const q = (s, d, y) => [...EP(s, d), y]; solid.quad(q(0, RD0, DECK), q(LAND, RD0, DECK), q(LAND, RD1, DECK), q(0, RD1, DECK), 0x4a4d52); for (const d of [RD1, RD1 - 0.3]) solid.quad(q(0, d, DECK), q(LAND, d, DECK), q(LAND, d, DECK + 1.1), q(0, d, DECK + 1.1), GRY); solid.quad(q(0, RD1, DECK + 1.1), q(LAND, RD1, DECK + 1.1), q(LAND, RD1 - 0.3, DECK + 1.1), q(0, RD1 - 0.3, DECK + 1.1), 0xb9b7b0);
+    { const q = (s, d, y) => [...EP(s, d), y]; solid.quad(q(0, V150 ? 0 : RD0, DECK), q(LAND, V150 ? 0 : RD0, DECK), q(LAND, RD1, DECK), q(0, RD1, DECK), 0x4a4d52); for (const d of [RD1, RD1 - 0.3]) solid.quad(q(0, d, DECK), q(LAND, d, DECK), q(LAND, d, DECK + 1.1), q(0, d, DECK + 1.1), GRY); solid.quad(q(0, RD1, DECK + 1.1), q(LAND, RD1, DECK + 1.1), q(LAND, RD1 - 0.3, DECK + 1.1), q(0, RD1 - 0.3, DECK + 1.1), 0xb9b7b0);
       solid.quad(q(0, RD1, DECK - 0.5), q(LAND, RD1, DECK - 0.5), q(LAND, RD1, DECK), q(0, RD1, DECK), 0x6e7277); solid.quad(q(0, RD1, DECK - 0.5), q(0, RD0, DECK - 0.5), q(0, RD0, DECK), q(0, RD1, DECK), 0x6e7277); }
     /* collision: outer parapet strip, banded so it only blocks people standing on the ramp (not the ground-level pocket under it) */
     if (fx.addSolid) for (let k = 0; k < N; k += 2) { const a = surf[k], b = surf[Math.min(N, k + 2)], lo = Math.min(a.h, b.h) - 1.2; const p = [EP(a.s, RD1 - 0.3), EP(a.s, RD1 + 0.1), EP(b.s, RD1 + 0.1), EP(b.s, RD1 - 0.3)]; fx.addSolid(p, lo, 60); }
@@ -135,7 +140,7 @@ export function initV149({ T, S, warp, fx, LITE }) {
     const gp = window.__groundParts = window.__groundParts || [];
     gp.unshift((x, z, y) => { const e = x, n = -z; if (e < -66 || e > -4 || n < 82 || n > 140) return null;
       const [s, d] = sd(e, n);
-      if (d >= RD0 && d <= RD1 && s >= -0.2 && s <= LE) { const h = s <= LAND ? DECK : rampH(LE - s); if (h <= 0.6 || y >= h + 1.0) return h; return null; } /* ground-level people stay under the slab */
+      if (d >= (V150 && s <= LAND + 0.05 ? 0 : RD0) && d <= RD1 && s >= -0.2 && s <= LE) { const h = s <= LAND ? DECK : rampH(LE - s); if (h <= 0.6 || y >= h + 1.0) return h; return null; } /* ground-level people stay under the slab */
       if (inPoly(POLY, e, n) && y > DECK - 1.0) return DECK;
       return null; });
     /* collision: a corridor polygon (deck outline pushed out ~1 m) hands the decision to fx.corrSolid, which keeps the building solid at ground level, makes the deck edge a wall (open at the landing) */
