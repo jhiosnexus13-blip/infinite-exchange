@@ -1,10 +1,19 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=148
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=149
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v149 (preview only, 11 Dec 2026) — rooftop car park deck, rear + ramp, tower recolour, Street View fixes
+- New `assets/js/world-v149.js` (kill switch `IE_V149=false`). The Atlantis Tower and its block stand on the flat rooftop car park of the Tower Complex (OSM way 176937085; its east face is the v148 shopfront row). Deck height 9.0 m = ESTIMATE (~2 storeys; the OSM building extrudes at 9 m). Tower unchanged in height (spire tip ~55 m from ground, shaft base at the deck).
+- Deck: dark-grey slab with a deep overhanging fascia band on slim round columns, low parapet, white dashed bays, yellow arrows, parked cars, lamp posts. Block rebuilt on the deck: 5 storeys (15.5 m, ESTIMATE), dark grey-blue cladding, glass-balustrade balconies, dark soffit band; charcoal-brick rear with 4 pairs of small square windows per floor, recessed white-door strip, small metal balconies on the north corner; antenna masts. Old v146 block skipped behind the flag.
+- Rear (west) face: red/orange brick + grey piers + band, big dark window, hazard stripe, gate with spiky guard, grey box, louvre vent, mesh cage + red fire box, dark double doors. Access ramp (3.6 m wide, ~22% gradient = ESTIMATE, 46 m long) runs along the rear from the north end up to a landing on the deck at the south-west corner, with grey concrete parapet.
+- Walkable: ramp + deck via `__groundParts` (ramp/deck only lift you if you are already at that height, so the pocket under the ramp stays at ground level); the deck outline is a collision corridor whose `fx.corrSolid` keeps the building solid at ground level and makes the deck edge a wall (open at the ramp landing). No vehicle engine exists, so "drivable" = vehicle-sized geometry only.
+- Street View (Apr 2018) fixes in v148 fronts: Gold Rush is now a low single-storey yellow arcade ("GOLD RUSH" fascia, red/yellow CASINO badge at the north end) with the cream 3-storey Victorian (sash windows, two-storey corner bay + balcony) rising behind; Caesar's Palace is three ornate red-and-white gables with turret pinnacles on a cream front. The v148 12 m gothic/stepped-gable blocks are gone.
+- Tower recoloured: cream shaft, blue glazing, tan/gold cap, blue-grey struts. v146 tower, v148 fronts and v149 meshes are re-skinned to baked-shade Basic materials (dimmed at night) so REAL mode no longer turns them black.
+- The "VIPER ROOM GY" panel was hanging under the tower-top card; it now sits on the Tower Complex front (south end of the teal frontage) at ~6 m, scaled 0.55; its content, link and tap action are unchanged.
 
 ## v148 (preview only, 11 Dec 2026) — Marine Parade ground-floor frontages by Atlantis Tower
 - New `assets/js/world-v148.js` (kill switch `IE_V148=false`). Fronts face east to the sea, placed on the OSM east edges; photo left = south, right = north (camera on the seafront looking inland).

@@ -29,7 +29,8 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     const prism = (cx, cz, y0, y1, r0, r1, N, rot, hex, top, bot) => { const a = [], b = []; for (let i = 0; i < N; i++) { const t = rot + i / N * Math.PI * 2; a.push([cx + Math.cos(t) * r0, y0, cz + Math.sin(t) * r0]); b.push([cx + Math.cos(t) * r1, y1, cz + Math.sin(t) * r1]); }
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; quad(a[i], a[j], b[j], b[i], hex); if (top) tri([cx, y1, cz], b[i], b[j], top); if (bot) tri([cx, y0, cz], a[j], a[i], bot); } };
     return { tri, quad, box, boxA, bar, prism, build(mat) { if (!P.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C2, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return new T.Mesh(g, mat); } }; }
-  const BEIGE = 0xdccfae, BEIGE_D = 0xc9bb99, CREAM = 0xe8dfc8, GLASS = 0x1d2b3a, GLASS2 = 0x2a3d52, BLUE = 0x2b6fb5, TEAL = 0x1f6f6a, ROOF = 0xd5d9dc, ROOF_E = 0xbfc4c8, GREY = 0x8d8a82, GREYB = 0x7a756c, RAIL = 0xd9d6cc, WHITE = 0xf0eee6;
+  const V149 = window.IE_V149 !== false; /* v149: tower on the car-park deck; cream shaft, BLUE glazing, tan/gold cap, blue-grey struts; block + deck are in world-v149.js */
+  const BEIGE = 0xdccfae, BEIGE_D = 0xc9bb99, CREAM = 0xe8dfc8, GLASS = V149 ? 0x2f6db3 : 0x1d2b3a, GLASS2 = V149 ? 0x3d86c8 : 0x2a3d52, BLUE = 0x2b6fb5, TEAL = V149 ? 0x5d7488 : 0x1f6f6a, ROOF = V149 ? 0xc8a45e : 0xd5d9dc, ROOF_E = V149 ? 0xb08a48 : 0xbfc4c8, GREY = 0x8d8a82, GREYB = 0x7a756c, RAIL = 0xd9d6cc, WHITE = 0xf0eee6;
   const solid = new Merge(), glow = new Merge();
   const R8 = Math.PI / 8; /* octagon with flat faces on the axes */
   const SHAFT = 5.6, TOP = 34, BLOCK_H = 20.5;
@@ -79,7 +80,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     glow.prism(0, 0, D0 + 1.1, D1 - 0.5, DR + 0.04, DR + 0.04, 8, R8, 0xffd27a);
   });
   /* ---------- 3. attached 6-storey block on the south side ---------- */
-  run('block', () => {
+  if (!V149) run('block', () => {
     /* v147: the block sits WEST (inland) of the shaft, over the OSM wing way 176937093 (e -56..-21, n 99..121, ~35 x 22 m, tower at its east end) inside the complex way 176937085.
        v146 put it on the south side from the photo's "left of the tower", but that wing is centred on the tower north-south and runs inland; from a south-east viewpoint it reads as "left". */
     const X0 = -33, X1 = 0, Z0 = -10.5, Z1 = 11.5, H = BLOCK_H, FH = H / 6; /* local x+ = seaward, z+ = south */

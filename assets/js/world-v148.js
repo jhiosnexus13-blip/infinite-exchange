@@ -16,6 +16,7 @@ export function initV148({ T, S, warp, fx, LITE }) {
   const info = { built: [], errs: [], names: {} }; fx.v148Info = info; window.__fx148 = info;
   if (window.IE_V148 === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v148 ' + k, e); info.errs.push(k + ': ' + e); } };
+  const V149 = window.IE_V149 !== false; /* v149: Gold Rush = low yellow arcade, Caesar's = red/white gables (Street View, Apr 2018); the old 12 m gothic/stepped-gable blocks are gone */
   const grp = new T.Group(); grp.name = 'v148-fronts'; S.add(grp);
   /* merged vertex-coloured geometry: world (e, n, y) */
   function Merge() { const P = [], C = [], col = new T.Color();
@@ -110,17 +111,22 @@ export function initV148({ T, S, warp, fx, LITE }) {
     F.box(solid, 0, L, 0.3, 0.55, 8.2, 8.7, WHITE);
     info.names.teal = 'Tower complex ground floor, 32 Marine Parade - business name UNCERTAIN'; });
 
-  /* ---------- 6. stepped gable arcade (Caesar's Palace) ---------- */
-  run('gables', () => { const F = Front([-6.1, 132.3], [-4.6, 150.9]), L = F.L, N = 5, bw = L / N;
-    F.box(solid, 0, L, -0.3, 0.35, 0, 7.2, CREAM);
+  /* ---------- 6. Caesar's Palace ---------- */
+  run('gables', () => { const F = Front([-6.1, 132.3], [-4.6, 150.9]), L = F.L, N = V149 ? 3 : 5, bw = L / N, RED = 0xb3262b, RW = 0xf4f0e6, H = V149 ? 9.0 : 7.2;
+    F.box(solid, 0, L, -0.3, 0.35, 0, H, CREAM);
     for (let i = 0; i < N; i++) { const s0 = i * bw, c = s0 + bw / 2;
       glassFront(F, s0 + 0.5, s0 + bw - 0.5, 0.3, 0.3, 3.4, true);
-      /* stepped pointed pediment: three steps up to a point */
-      const steps = [[0.0, 0.9, 7.2, 8.0], [0.9, 1.7, 8.0, 8.8], [1.7, 2.3, 8.8, 9.6]];
-      for (const [a, b, y0, y1] of steps) { F.box(solid, c - bw / 2 + a, c - bw / 2 + b, 0.3, 0.6, y0, y1, CREAM); F.box(solid, c + bw / 2 - b, c + bw / 2 - a, 0.3, 0.6, y0, y1, CREAM); }
-      F.box(solid, c - bw / 2 + 2.3, c + bw / 2 - 2.3, 0.3, 0.6, 7.2, 10.6, CREAM);
-      { const p1 = F.P(c - (bw / 2 - 2.3), 0.62, 10.6), p2 = F.P(c + (bw / 2 - 2.3), 0.62, 10.6), p3 = F.P(c, 0.62, 12.0); solid.tri(p1, p2, p3, CREAM); }
-      /* vertical pink/purple neon tubes each side of the bay */
+      if (V149) { /* ornate red-and-white stepped gable, small turret pinnacles either side */
+        const hw = bw / 2 - 0.35; for (let k = 0; k < 5; k++) { const w = hw * (1 - k / 5.4); F.box(solid, c - w, c + w, 0.28, 0.62, H + k * 0.8, H + (k + 1) * 0.8, k % 2 ? RW : RED); }
+        { const p1 = F.P(c - 0.9, 0.64, H + 4.0), p2 = F.P(c + 0.9, 0.64, H + 4.0), p3 = F.P(c, 0.64, H + 5.4); solid.tri(p1, p2, p3, RED); }
+        F.box(solid, c - 0.5, c + 0.5, 0.3, 0.6, H + 1.0, H + 3.0, RW); F.panel(solid, c - 0.4, c + 0.4, 0.64, H + 1.3, H + 2.6, 0x3a2a2a);
+        for (const sg of [-1, 1]) { const tx = c + sg * (bw / 2 - 0.15); F.box(solid, tx - 0.28, tx + 0.28, 0.3, 0.86, H, H + 2.2, RW); const a = F.P(tx - 0.34, 0.3, H + 2.2), b = F.P(tx + 0.34, 0.3, H + 2.2), d = F.P(tx - 0.34, 0.9, H + 2.2), e2 = F.P(tx + 0.34, 0.9, H + 2.2), t = F.P(tx, 0.6, H + 3.6);
+          solid.tri(a, b, t, RED); solid.tri(d, e2, t, RED); solid.tri(a, d, t, 0x8f1c20); solid.tri(b, e2, t, 0x8f1c20); }
+        for (const sg of [-1, 1]) { const sx = c + sg * 1.3; F.panel(solid, sx - 0.5, sx + 0.5, 0.37, 5.0, 7.4, WHITE); F.panel(solid, sx - 0.4, sx + 0.4, 0.39, 5.15, 7.2, 0x3a4a5c); } }
+      else { const steps = [[0.0, 0.9, 7.2, 8.0], [0.9, 1.7, 8.0, 8.8], [1.7, 2.3, 8.8, 9.6]];
+        for (const [a, b, y0, y1] of steps) { F.box(solid, c - bw / 2 + a, c - bw / 2 + b, 0.3, 0.6, y0, y1, CREAM); F.box(solid, c + bw / 2 - b, c + bw / 2 - a, 0.3, 0.6, y0, y1, CREAM); }
+        F.box(solid, c - bw / 2 + 2.3, c + bw / 2 - 2.3, 0.3, 0.6, 7.2, 10.6, CREAM);
+        { const p1 = F.P(c - (bw / 2 - 2.3), 0.62, 10.6), p2 = F.P(c + (bw / 2 - 2.3), 0.62, 10.6), p3 = F.P(c, 0.62, 12.0); solid.tri(p1, p2, p3, CREAM); } }
       F.tube(glow, s0 + 0.25, 0.5, 3.8, 7.0, 0.16, i % 2 ? PINK : PURPLE); F.tube(glow, s0 + bw - 0.25, 0.5, 3.8, 7.0, 0.16, i % 2 ? PURPLE : PINK); }
     canopy(F, 0, L, 3.5, 0xd8d0bc, 2.4);
     info.names.gables = "Caesar's Palace, 33 Marine Parade (CONFIRMED name; photo match UNCERTAIN)"; });
@@ -131,16 +137,24 @@ export function initV148({ T, S, warp, fx, LITE }) {
     F.box(glow, 0, L, 0.3, 0.7, 3.6, 5.4, GREEN); F.sign(L / 2 - 1.6, L / 2 + 1.6, 0.73, 3.65, 5.35, logoRound);
     canopy(F, 0, L, 3.4, GREEN, 2.0); info.names.green = 'unnamed OSM strip (way 1069605810) - name UNCERTAIN'; });
 
-  /* ---------- 7b. cream ornate gothic, Gold Rush ---------- */
-  run('gothic', () => { const F = Front([-3.8, 159.3], [-1.4, 189.3]), L = F.L, H = 12;
-    F.box(solid, 0, L, -0.3, 0.35, 0, H, CREAM);
-    for (let f = 0; f < 2; f++) { const y = 5.2 + f * 3.0; for (let s = 1.5; s < L - 1.6; s += 3.0) { F.panel(solid, s - 0.15, s + 1.35, 0.37, y - 0.1, y + 2.3, WHITE); F.panel(solid, s, s + 1.2, 0.39, y, y + 2.1, 0x39485a);
-        const a = F.P(s - 0.15, 0.38, y + 2.3), b = F.P(s + 1.35, 0.38, y + 2.3), c = F.P(s + 0.6, 0.38, y + 3.0); solid.tri(a, b, c, WHITE); } }
-    glassFront(F, 0.6, L - 0.6, 0.3, 0.3, 3.6, true); F.box(solid, 0, L, 0.3, 0.65, 3.8, 4.9, 0x8a1f2b);
-    /* parapet + gothic pinnacles */
-    F.box(solid, -0.2, L + 0.2, -0.4, 0.7, H, H + 0.9, 0xf2ead6);
-    for (let s = 0.6; s < L; s += 4.2) { F.box(solid, s - 0.35, s + 0.35, 0.1, 0.8, H + 0.9, H + 2.6, 0xf2ead6); const a = F.P(s - 0.35, 0.45, H + 2.6), b = F.P(s + 0.35, 0.45, H + 2.6), c = F.P(s, 0.45, H + 3.8); solid.tri(a, b, c, 0xf2ead6); solid.tri(F.P(s - 0.35, 0.1, H + 2.6), F.P(s + 0.35, 0.1, H + 2.6), c, 0xf2ead6); }
-    info.names.gothic = 'Gold Rush, 35 Marine Parade (CONFIRMED name; photo match UNCERTAIN)'; });
+  /* ---------- 7b. Gold Rush ---------- */
+  run('gothic', () => { const F = Front([-3.8, 159.3], [-1.4, 189.3]), L = F.L;
+    if (!V149) { const H = 12; F.box(solid, 0, L, -0.3, 0.35, 0, H, CREAM); glassFront(F, 0.6, L - 0.6, 0.3, 0.3, 3.6, true); F.box(solid, -0.2, L + 0.2, -0.4, 0.7, H, H + 0.9, 0xf2ead6); info.names.gothic = 'Gold Rush, 35 Marine Parade (v148 gothic)'; return; }
+    /* Street View Apr 2018: low single-storey wide flat arcade box, bright yellow fascia "GOLD RUSH", red/yellow "CASINO" badge at the end; cream 3-storey Victorian building rises behind with sash windows and a two-storey corner bay + balcony */
+    const YEL = 0xf5c400, FH = 4.7;
+    F.box(solid, 0, L, -0.3, 0.7, 0, 3.2, 0xd9d3c4); glassFront(F, 0.5, L - 0.5, 0.74, 0.3, 3.1, true);
+    F.box(solid, -0.15, L + 0.15, 0.1, 1.0, 3.2, FH, YEL); F.box(glow, 0, L, 0.98, 1.03, 3.25, 3.4, 0xfff2a0); F.box(glow, 0, L, 0.98, 1.03, FH - 0.2, FH - 0.05, 0xfff2a0);
+    F.sign(0.5, L - 5.2, 1.06, 3.4, FH - 0.25, textSign('GOLD RUSH', '#f5c400', '#b3121a', 'bold 190px Arial, sans-serif'));
+    F.sign(L - 4.9, L - 0.4, 1.06, 3.4, FH - 0.25, textSign('CASINO', '#c9141c', '#ffd200', 'bold 150px Arial, sans-serif', '#ffd200'));
+    F.box(solid, -0.15, L + 0.15, -0.3, 1.1, FH, FH + 0.2, 0xe9e2cf); /* flat roof edge */
+    const CR = 0xe9dfc2, HV = 9.4; /* cream rendered 3-storey Victorian behind (sits on the OSM footprint's rear/upper volume) */
+    F.box(solid, 0, L, -0.3, 0.25, FH, HV, CR);
+    for (let f = 0; f < 2; f++) { const y = 5.5 + f * 2.0; for (let s = 1.6; s < L - 7.2; s += 3.0) { F.panel(solid, s - 0.12, s + 1.22, 0.28, y - 0.08, y + 1.6, WHITE); F.panel(solid, s, s + 1.1, 0.3, y, y + 0.8, 0x39485a); F.panel(solid, s, s + 1.1, 0.3, y + 0.85, y + 1.5, 0x39485a); } }
+    F.box(solid, L - 6.8, L - 1.6, 0.25, 1.7, FH + 0.3, HV - 0.4, CR); /* two-storey corner bay */
+    for (let f = 0; f < 2; f++) { const y = 5.6 + f * 2.0; for (const s of [L - 6.1, L - 4.2, L - 2.3]) { F.panel(solid, s - 0.05, s + 1.1, 1.72, y, y + 1.5, WHITE); F.panel(solid, s + 0.05, s + 1.0, 1.74, y + 0.1, y + 1.4, 0x39485a); } }
+    F.box(solid, L - 7.4, L - 1.0, 0.25, 2.4, FH + 0.3, FH + 0.55, 0x8d9096); for (let s = L - 7.3; s < L - 1.0; s += 0.5) F.box(solid, s, s + 0.06, 2.3, 2.4, FH + 0.55, FH + 1.35, 0x1b1b1b); F.box(solid, L - 7.4, L - 1.0, 2.3, 2.4, FH + 1.3, FH + 1.4, 0x1b1b1b); /* balcony */
+    F.box(solid, -0.2, L + 0.2, -0.4, 0.5, HV, HV + 0.35, 0xf6f1e2);
+    info.names.gothic = 'Gold Rush, 35 Marine Parade (CONFIRMED name; low yellow arcade + cream Victorian per Street View Apr 2018)'; });
 
   /* ---------- 8. street furniture along the west pavement and promenade ---------- */
   run('furniture', () => { const road = [[-6.6, 8.6], [-1.7, 62.2], [-1.0, 72.2], [2.0, 112.9], [5.6, 157.0], [8.3, 195.4]];

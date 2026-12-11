@@ -14,7 +14,7 @@ export function initV147({ T, S, warp, fx, LITE }) {
   const dSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((x - a[0]) * dx + (y - a[1]) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
   const dLine = (x, y, pts, closed) => { let m = 1e9; for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) m = Math.min(m, dSeg(x, y, pts[i], pts[(i + 1) % pts.length])); return m; };
   const CFG = { old: { dx: 4.3, dz: 2.7, skip: 0.07, yew: 0.012 }, gorleston_cemetery: { dx: 4.3, dz: 2.7, skip: 0.06, yew: 0.012 }, gorleston_crematorium: { dx: 6.2, dz: 3.6, skip: 0.42, yew: 0.02 } };
-  fetch(new URL('../data/v147-graves.json?v=148', import.meta.url)).then(r => r.json()).then(D => {
+  fetch(new URL('../data/v147-graves.json?v=149', import.meta.url)).then(r => r.json()).then(D => {
     const stones = [], yews = [];
     for (const [key, A] of Object.entries(D.areas)) {
       const c = CFG[key], P = A.poly, [x0, x1, y0, y1] = A.bbox, kx = LITE ? 1.35 : 1, kz = LITE ? 1.5 : 1; let n = 0;
