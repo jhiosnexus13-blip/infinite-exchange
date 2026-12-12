@@ -1,10 +1,16 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=156
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=157
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v157 (preview only, 12 Dec 2026, kill switch IE_V157)
+- North Denes airfield (Caister Road) from OSM: grass runways 09/27 (way 36365401, 30 m from Esri z18) and 18/36 (way 36365285, 25 m), grass + concrete taxiways, apron 200291793 (concrete), three helipads with yellow rings and H; white threshold marks at both 09/27 ends (seen on the satellite). Surfaces follow the terrain; no collision added; existing OSM hangars untouched.
+- Procedural light aircraft (Cessna-size, parked on the apron) and helicopter (on helipad 200291206). Walk up, F / tap: FREE FLIGHT (W/S speed, A/D turn, R/F or arrows climb; on-screen pad on touch) or AIR TOUR (racecourse, Newtown, seafront, Britannia + Wellington piers, river at Haven Bridge, Market Place, Minster). Esc / button = auto return, landing, taxi back, player set down beside the aircraft.
+- Flight never below 50 m above ground (Nelson's Monument ~44 m), soft ceiling 400 m, map edges steer back. Uses the train's riding flag, so walking/ramps/portals are untouched when not flying.
+- New `references/` pack (rules, versions, roadmap, area notes, arcade doc list).
 
 ## v156 (preview only, kill switch IE_V156)
 - Community centre bay: low curved brick wall (1.13 m brick + coping = 1.25 m, car-scaled) measured from Esri z19 + Joe's satellite; west leg e -112.3, run along n 2405 to the centre's original OSM west wall (OOPS! kept). Paved one-car bay, small green west of centre, lawn north of centre.
