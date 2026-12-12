@@ -1,10 +1,17 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=151
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=152
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v152 (preview only, 12 Dec 2026) — tower viewpoint redo + Victorian gasholder
+- Kill switch `IE_V152=false` (new `world-v152.js`; the v151 drum room and lift pads are skipped while v152 is on).
+- Exactly two entry portals, both instant: seafront entrance of the tower complex (ground level, seafront side, about e -3.2 n 109.2) and the car park deck (east of the shaft). Each puts the player inside the top room.
+- Inside the room two return pads: orange = back to the car park deck, green = back to the seafront entrance. Portals only fire after the player has stepped off them, so arriving never bounces back.
+- Windows are see-through (opacity 0.1, depthWrite off, no fog); white frames with 3 panes per side, dark-red skirting, cream band above, dark ceiling, dark carpet with gold pattern, round wooden tables on dark pedestals, wooden-armed chairs, optional CCTV stickers. Collision: window band (octagon clamp) and furniture.
+- Gasholder No.172 (Barrack Road, Grade II, Historic England 1096789; listing 52.59433, 1.7303; OSM way 201986059 centre e -418, n -1013): 14 columns (listing; Joe's photo read about 16), 3 tiers of lattice girders, rusty brown, dark tank with pale flat top, fence. Listing: about 29.8 m diameter, about 29 m high. Collision on the base. The OSM silo footprint is hidden.
 
 ## v151 (preview only, 12 Dec 2026) — ramp at speed, parapets, tower viewpoint room, Wellington Pier, Market Gates open
 - Kill switch `IE_V151=false` (new `world-v151.js` plus small gated edits in v69/v77/v80/v81/v138/v146/v149/world-fx).

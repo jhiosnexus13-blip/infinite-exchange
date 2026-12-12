@@ -73,7 +73,7 @@ export function initV151({ T, S, warp, fx, LITE }) {
   const lw = (x, z, y) => { const [e, n] = L2W(x, z); return [e, n, y]; };
   const rim = [], rimIn = []; for (let i = 0; i < 8; i++) { const t = R8 + i / 8 * Math.PI * 2; rim.push([Math.cos(t) * DR, Math.sin(t) * DR]); rimIn.push([Math.cos(t) * 8.45, Math.sin(t) * 8.45]); }
   const room = new Merge(), glass = [];
-  run('room', () => {
+  run('room', () => { if (window.IE_V152 !== false) return; /* v152: old drum room + lift pads replaced by the viewpoint room in world-v152.js */
     const lbox = (cx, cz, hl, hw, yaw, y0, y1, hex) => { const c = Math.cos(yaw), s = Math.sin(yaw), P = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([a, b]) => [cx + a * c - b * s, cz + a * s + b * c]);
       for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; room.quad(lw(a[0], a[1], y0), lw(b[0], b[1], y0), lw(b[0], b[1], y1), lw(a[0], a[1], y1), hex); } room.quad(lw(P[0][0], P[0][1], y1), lw(P[1][0], P[1][1], y1), lw(P[2][0], P[2][1], y1), lw(P[3][0], P[3][1], y1), hex); };
     for (let i = 0; i < 8; i++) { const a = rim[i], b = rim[(i + 1) % 8]; /* floor + ceiling + night light strips */
@@ -103,7 +103,7 @@ export function initV151({ T, S, warp, fx, LITE }) {
     const ring = new T.Mesh(new T.TorusGeometry(0.95, 0.05, 6, 24), new T.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; g.add(ring);
     const col = new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 2.6, 16, 1, true), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false })); col.position.y = 1.35; g.add(col); grp.add(g); return g; };
   const gnd0 = (o, dy) => { gnd.push([o, dy]); return o; };
-  run('lifts', () => {
+  run('lifts', () => { if (window.IE_V152 !== false) return; /* v152: replaced by the two entry portals */
     const groundAt = (e, n) => { let g = 0; for (const f of window.__groundParts || []) { const v = f(e, -n, 1.7); if (v != null) { g = v; break; } } return g; };
     const GP = { e: -6.5, n: 109.5 }; const DP = L2W(8.4, 0);
     PADS.push({ e: GP.e, n: GP.n, f0: -3, f1: 2.5, to: 'room', label: 'Viewpoint lift', g: gnd0(padVis(GP.e, GP.n, 0, 0x3de0ff, 'VIEWPOINT LIFT', [1, 0]), 0) });
@@ -122,7 +122,7 @@ export function initV151({ T, S, warp, fx, LITE }) {
     else { const e = -4.4, n = 109.5, p = warp(e, n); const g = groundAt ? groundAt(e, n) : 0; tp(p.x, p.z, g, Math.PI / 2, P); toast('Street level'); } };
 
   /* ---------- walk rule in the room (floor) ---------- */
-  run('roomfloor', () => { const gp = window.__groundParts = window.__groundParts || []; gp.unshift((x, z, y) => { if (y < D0 - 1.2) return null; const [lx, lz] = W2L(x, -z); return (lx * lx + lz * lz < 9.3 * 9.3) ? FLOOR : null; }); });
+  run('roomfloor', () => { if (window.IE_V152 !== false) return; const gp = window.__groundParts = window.__groundParts || []; gp.unshift((x, z, y) => { if (y < D0 - 1.2) return null; const [lx, lz] = W2L(x, -z); return (lx * lx + lz * lz < 9.3 * 9.3) ? FLOOR : null; }); });
 
   /* =================== 3. Wellington Pier arcade + Wellington Bowl =================== */
   run('wellington', () => {
@@ -186,7 +186,7 @@ export function initV151({ T, S, warp, fx, LITE }) {
     const e = P.pos.x, n = -P.pos.z, foot = P.pos.y - 1.7;
     /* tower room: radial clamp + floor snap */
     const [lx, lz] = W2L(e, n);
-    if (foot > D0 - 1.5 && lx * lx + lz * lz < 12 * 12) { const r = Math.hypot(lx, lz); if (r > 8.0) { const k = 8.0 / r, nx = lx * k, nz = lz * k, w = L2W(nx, nz), p = warp(w[0], w[1]); P.pos.x = p.x; P.pos.z = p.z; } if (foot < FLOOR + 0.35) P.pos.y = FLOOR + 1.7; }
+    if (window.IE_V152 === false && foot > D0 - 1.5 && lx * lx + lz * lz < 12 * 12) { const r = Math.hypot(lx, lz); if (r > 8.0) { const k = 8.0 / r, nx = lx * k, nz = lz * k, w = L2W(nx, nz), p = warp(w[0], w[1]); P.pos.x = p.x; P.pos.z = p.z; } if (foot < FLOOR + 0.35) P.pos.y = FLOOR + 1.7; }
     else {
       /* car park ramp/deck: snap + keep inside the walkable region at any speed */
       const near = e > -72 && e < 0 && n > 78 && n < 146, g = window.__groundNow || 0;
@@ -195,7 +195,7 @@ export function initV151({ T, S, warp, fx, LITE }) {
         else if (last && foot > 1.0 && (on || window.__groundNow > 1.5 || foot > 1.6) && !okOn(e, n)) { P.pos.x = last.x; P.pos.z = last.z; P.pos.y = last.y; }
         else if (!on && foot < 1.0) last = null; } else last = null; }
     /* lift pads */
-    if (t > cool) for (const pd of PADS) { if (Math.hypot(e - pd.e, n - pd.n) < 1.05 && foot >= pd.f0 && foot <= pd.f1) { if (pd.t0 == null) pd.t0 = t; if (t - pd.t0 > 0.7) { pd.t0 = null; go(pd.to, P, info.groundAt); break; } } else pd.t0 = null; }
+    if (window.IE_V152 === false && t > cool) for (const pd of PADS) { if (Math.hypot(e - pd.e, n - pd.n) < 1.05 && foot >= pd.f0 && foot <= pd.f1) { if (pd.t0 == null) pd.t0 = t; if (t - pd.t0 > 0.7) { pd.t0 = null; go(pd.to, P, info.groundAt); break; } } else pd.t0 = null; }
   }
   info.dbg = { okOn, okDeck, okRamp, sd, W2L, L2W }; info.S = S;
   console.info('[IE] v151 ready', info);
