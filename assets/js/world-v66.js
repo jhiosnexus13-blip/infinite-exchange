@@ -139,7 +139,7 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
   hatch.add(at(new T.Mesh(new T.BoxGeometry(2.2, 0.08, 2.2), new T.MeshBasicMaterial({ color: 0x1b2420 })), 0, 0.04, 0));
   const hr = new T.Mesh(new T.TorusGeometry(1.25, 0.05, 6, 32), new T.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.6 })); hr.rotation.x = -Math.PI / 2; hr.position.y = 0.1; hatch.add(hr);
   try { const l = LBL && LBL('THE STACK · ACCESS HATCH', '#00ff9d'); if (l) { l.position.set(HP.x, 2.4, HP.z); S.add(l); } } catch {}
-  function stackPanel() { open('stack', `<h3>THE STACK // LAYER MAP</h3><p class="m">A fictional JHIOS access hatch. This explains how the world is built in layers. Original lore, not a real place.</p>
+  function stackPanel() { open('stack', `<h3>THE STACK // LAYER MAP</h3><p class="m">A fictional JHIOS access hatch. This explains how the world is built in layers.</p>
     <p><b style="color:#00ff9d">L0 · STREET</b> The town you walk: Yarmouth's roads, seafront and markets drawn from open map data. Everyone starts here.</p>
     <p><b style="color:#00ff9d">L1 · SIGNAL</b> Live presence. Other Operators show as dots, chat lines and voice notes. Anonymous unless you choose a call-sign.</p>
     <p><b style="color:#00ff9d">L2 · ARCHIVE</b> The music catalogue under the streets. Tracks are pinned only where Joseph has confirmed a place; the rest wait in the vault, unplaced.</p>

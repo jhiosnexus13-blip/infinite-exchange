@@ -31,7 +31,7 @@ export function initV81(o) {
     mk(new T.CylinderGeometry(2.8, 2.8, 0.1, 40), 0x55606b, 0.22);
     mk(new T.CylinderGeometry(3.2, 3.2, 0.05, 40), 0x3dff9a, 0.3);
     mk(new T.CylinderGeometry(0.15, 0.15, 10, 8), 0x3dff9a, 5.2);
-    board('JHIOS // VERSIONS OF REALITY · FICTION', 6.5, 0.85, hp.x + 0.2, 1.8, hp.z, E, '#06140c', '#3dff9a');
+    board('JHIOS // VERSIONS OF REALITY', 6.5, 0.85, hp.x + 0.2, 1.8, hp.z, E, '#06140c', '#3dff9a');
     const lb = LBL && LBL('VERSIONS OF REALITY · STORY HATCH', '#3dff9a', 1.1); if (lb) { lb.position.set(hp.x, 7.5, hp.z); grp.add(lb); }
     fx.v65Info = fx.v65Info || {}; fx.v65Info.hatch = [he, hn];
     PJ.versions_hatch = [warp(he + 16, hn).x, warp(he + 16, hn).z, [hp.x, hp.z, 0.1]];
@@ -109,7 +109,7 @@ export function initV81(o) {
       // 7: Wellington foreground cream slab near the deck root (x 56..125, z 478..498)
       if (bb.max.x < 130 && bb.min.x > 40 && bb.min.z > 470 && bb.max.z < 506 && bb.max.y < 4 && bb.max.y > 1.4 && hsv.l > 0.75 && sz.y < 2.5 && Math.max(sz.x, sz.z) > 8) { m.visible = false; cream++; } });
     info.skySlabs = sky; info.wellCream = cream; return true; }, 1, 9000);
-  PJ.wellington_pier = [128, 488, [214, 488, 0.05], true]; info.fixes.push('wellington-nudge');
+  PJ.wellington_pier = window.IE_V151 !== false ? [60, 466, [119, 470, 0.05], true] : [128, 488, [214, 488, 0.05], true]; /* v151: neck of the real (OSM) pier, facing the Wellington Bowl */ info.fixes.push('wellington-nudge');
   // 8: harbour magenta wires + clutter
   retry(() => { const hs = fx.harbourSpawn; if (!hs) return false; let w = 0, c = 0;
     for (const cl of fx.clusters || []) { const p = cl.grp.position; if (Math.hypot(p.x - hs[0], p.z - hs[1]) > 160) continue; let shown = 0;

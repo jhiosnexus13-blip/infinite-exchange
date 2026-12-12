@@ -93,6 +93,14 @@ body.touch #v81g,body.touch #v114act,body.touch #v66act{top:calc(env(safe-area-i
 body.touch #globe-label{top:calc(env(safe-area-inset-top) + 7rem)!important;bottom:auto!important;left:50%!important;right:auto!important;
   transform:translateX(-50%)!important;max-width:min(300px,72vw)!important;font-size:10px!important;line-height:1.3!important;white-space:normal!important;transition:opacity .6s}
 body.touch #globe-label.v118fade{opacity:0;pointer-events:none}
+/* v147 HUD tidy (touch): header link clipped between PLAYLISTS and the minimap, 44px close button, GFX quick chip beside MENU */
+body.touch .hud{left:9.5rem!important;right:auto!important;transform:none!important;align-items:flex-start!important;text-align:left!important;max-width:calc(100vw - 16.5rem)!important;font-size:.6rem!important;line-height:1.2}
+body.touch .hud #hint{display:none!important}
+#v115panel .v115x{width:44px;height:44px}
+#v115panel h3{padding-right:48px}
+#v147gfx{position:fixed;top:calc(env(safe-area-inset-top) + 3.15rem);left:calc(.5rem + env(safe-area-inset-left) + 5.1rem);z-index:55;min-height:44px;min-width:44px;padding:0 .8rem;border-radius:22px;
+  border:1px solid #00ff9d88;background:rgba(0,12,10,.92);color:#dfffe8;font:700 .72rem ui-monospace,monospace;letter-spacing:.06em;cursor:pointer;touch-action:manipulation;display:none}
+body.touch #v147gfx{display:block}
 `;
   document.head.appendChild(css);
 
@@ -143,6 +151,10 @@ body:not(.touch) #wlite button[data-gfx]{min-height:28px!important;min-width:0!i
 body:not(.touch) #wlite .v116tip{display:none}`;
     document.head.appendChild(dcss);
     document.body.append(btn, panel);
+    /* v147: always-visible graphics quick chip (shows the current layer, opens the menu on the GRAPHICS block) */
+    { const g = document.createElement('button'); g.id = 'v147gfx'; g.type = 'button'; g.setAttribute('aria-label', 'Graphics layers'); g.textContent = 'GFX';
+      const sync = () => { const on = document.querySelector('#wlite button[aria-pressed="true"], #v116gfx button[aria-pressed="true"]'); g.textContent = 'GFX · ' + (on ? on.textContent.trim().toUpperCase() : '…'); };
+      g.addEventListener('click', e => { e.stopPropagation(); open(); panel.scrollTop = 0; }); document.body.appendChild(g); sync(); setInterval(sync, 1500); }
     place(); gather();
     addEventListener('resize', place);
     /* late-created widgets (weather, operator, train, chat) */

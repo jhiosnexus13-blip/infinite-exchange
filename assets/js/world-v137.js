@@ -30,7 +30,10 @@ export function initV137({ T, S, warp, fx }) {
     ['elizabethan_house', "Elizabethan House", [52.605214, 1.724988], [52.605307, 1.725276], null, false, '#ffcc66', 'ELIZ HOUSE'],
     ['time_tide', "Time and Tide", [52.601606, 1.730882], [52.601595, 1.731207], null, false, '#ffcc66', 'TIME+TIDE'],
     ['st_georges_theatre', "St George's Theatre", [52.60528, 1.729844], [52.605193, 1.729552], null, false, '#ffcc66', 'ST GEORGE TH'],
-    ['gy_station', "Great Yarmouth Station", [52.612759, 1.720791], [52.612561, 1.720817], null, false, '#ffcc66', 'STATION']
+    ['gy_station', "Great Yarmouth Station", [52.612759, 1.720791], [52.612561, 1.720817], null, false, '#ffcc66', 'STATION'],
+    /* v141: Fisherman's Hospital (open west side of the U) and Nelson's Monument; both from OSM */
+    ['fishermens_hospital', "Fisherman's Hospital", [52.610068, 1.726708], [52.610068, 1.727226], null, false, '#ffcc66', 'FISHERMENS HSP'],
+    ['nelsons_monument', "Nelson's Monument", [52.588639, 1.733598], [52.58844, 1.733598], null, false, '#ffcc66', 'NELSON MON']
   ];
   let tries = 0;
   const place = () => {
@@ -57,7 +60,7 @@ export function initV137({ T, S, warp, fx }) {
   const GROUPS = [
     ['Seafront', ['plaza', 'pleasure_beach', 'tower_complex', 'britannia_pier', 'wellington_pier', 'joyland', 'arc_cinema', 'lodge', 'harbour_mouth', 'venetian_waterways', 'dance_ancients', 'police_investigation_centre', 'versions_hatch', 'the_stack']],
     ['Town centre & quays', ['haven_bridge', 'herring_bridge', 'breydon_bridge', 'market_place', 'the_rows', 'south_quay', 'southtown', 'town_hall', 'star_hotel', 'north_quay', 'havenbridge_house']],
-    ['Heritage & civic', ['gy_minster', 'kings_henrys_tower', 'covered_market', 'tolhouse', 'elizabethan_house', 'time_tide', 'st_georges_theatre', 'gy_station']],
+    ['Heritage & civic', ['gy_minster', 'kings_henrys_tower', 'covered_market', 'tolhouse', 'elizabethan_house', 'time_tide', 'st_georges_theatre', 'gy_station', 'fishermens_hospital', 'nelsons_monument']],
     ['Parks', ['st_georges_park', 'bure_park']],
     ['Newtown', ['sturdee_ave', 'sturdee_curve', 'cunningham_ave', 'beatty_rd', 'the_avenues', 'iron_duke', 'newtown_archive', 'youth_centre', 'racecourse', 'barnard_field', 'barnard_bridge', 'jellicoe_deck']]
   ];

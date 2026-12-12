@@ -127,3 +127,9 @@ body.yt-on .queue{right:calc(200px + 1.5rem)}
 /* v55: closed video panel stays alive (audio continues) but is invisible and untouchable */
 .ytbox.closed{opacity:0!important;pointer-events:none!important;z-index:-1!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;transform:none!important}
 body.yt-closed .player [data-a=ytstop]{display:none!important}
+
+/* v143: YouTube stop-and-close (separate from minimise) */
+.ytbox .ytstopx{position:absolute;top:4px;left:4px;z-index:4;height:36px;padding:0 12px;border-radius:8px;border:2px solid #fff;background:#111;color:#fff;font:700 14px/1 Arial,sans-serif;letter-spacing:.06em;cursor:pointer;touch-action:manipulation}
+.ytbox .ytlabel{left:112px!important}
+.ytbox.min .ytstopx{display:grid;place-items:center;top:4px;left:4px;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(0,0,0,.85);font-size:18px}
+.ytbox.min .ytstopx span{display:none}

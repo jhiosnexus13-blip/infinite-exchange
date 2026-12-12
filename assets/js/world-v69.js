@@ -84,9 +84,16 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const PZ = window.__PLAZA || [0, 0]; const holes = [[PZ[0], -PZ[1], 62], ...((G && G.keep) || [])];
   const skinTiles = new Map(); const tileOf = (e, n) => { const k = Math.floor(e / 400) + ':' + Math.floor(n / 400); let t = skinTiles.get(k); if (!t) skinTiles.set(k, t = { v: [], i: [], c: [] }); return t; };
   const skinMat = facade({ vc: true });
+  const MG_LANES = [[[-506.0, 409.0], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0], [-506.9, 542.0]], [[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1], [-500.6, 450.0], [-499, 433.6]], [[-506.6, 525.0], [-499, 516], [-495, 507], [-494, 488], [-489, 461], [-489.5, 448]]]; /* v151: Market Gates lane centre lines (same as world-v138) */
   const skin = (pts, h, col) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length, t = tileOf(cx, cy);
     const Q = pts.map(p => warp(cx + (p[0] - cx) * 1.025, cy + (p[1] - cy) * 1.025)), N = Q.length; C.setHex(col); const k0 = t.v.length / 3;
-    for (let i = 0; i < N; i++) { const a = Q[i], b = Q[(i + 1) % N], k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, h, b.z, a.x, h, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+    const wallQ = (a, b) => { const k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, h, b.z, a.x, h, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const mgOpen = window.IE_V151 !== false && cx > -580 && cx < -450 && cy > 395 && cy < 550; /* v151: Market Gates undercroft mouths stay open (no wall across the lanes) */
+    for (let i = 0; i < N; i++) { const a = Q[i], b = Q[(i + 1) % N];
+      if (!mgOpen) { wallQ(a, b); continue; }
+      const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0)); let run0 = 0;
+      const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.0) return true; } return false; }); };
+      for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }); } }
     let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
     if (t.v.length > 180000) flushTile(t); info.skins++; };
   const flushTile = t => { if (!t.v.length) return; const g = geo(t.v, t.i, t.c); grp.add(new T.Mesh(g, skinMat)); t.v = []; t.i = []; t.c = []; };
@@ -182,7 +189,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     const hr = new T.Mesh(new T.RingGeometry(4.6, 6.2, 48), new T.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.95, side: T.DoubleSide, toneMapped: false })); hr.rotation.x = -Math.PI / 2; hr.position.set(156, 0.12, -288); grp.add(hr);
     const hb = new T.Mesh(new T.CylinderGeometry(1.2, 4.6, 40, 24, 1, true), new T.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.18, depthWrite: false, side: T.DoubleSide, toneMapped: false })); hb.position.set(156, 20, -288); grp.add(hb);
     const hc = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 70, 12, 1, true), new T.MeshBasicMaterial({ color: 0x9dffd8, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false })); hc.position.set(156, 35, -288); grp.add(hc); } // v70: bigger plate/ring + tall light column so scouts spot the hatch
-  { const [e, n] = loc(52.604471, 1.736196); const TL = window.IE_V105_TOWER_LIFT != null ? +window.IE_V105_TOWER_LIFT : 22; /* v105/v107: shaft stays tall (default +22 m) above Marina Centre + inland flatblock */ const SH = 36 + TL; AB(0xe7dcc6, 20, SH, 26, e - 4, n, SH / 2); AB(0x4b4f55, 21, 0.8, 27, e - 4, n, 36.4 + TL); for (let y = 4; y < 35 + TL; y += 3.2) AB(0x1a2a55, 0.35, 1.8, 22, e + 6.1, n, y); // seaward blue glass strip
+  if (window.IE_V146 === false) { const [e, n] = loc(52.604471, 1.736196); const TL = window.IE_V105_TOWER_LIFT != null ? +window.IE_V105_TOWER_LIFT : 22; /* v105/v107: shaft stays tall (default +22 m) above Marina Centre + inland flatblock */ const SH = 36 + TL; AB(0xe7dcc6, 20, SH, 26, e - 4, n, SH / 2); AB(0x4b4f55, 21, 0.8, 27, e - 4, n, 36.4 + TL); for (let y = 4; y < 35 + TL; y += 3.2) AB(0x1a2a55, 0.35, 1.8, 22, e + 6.1, n, y); // seaward blue glass strip
     // v107: navy corner pillars + arched cross-bracing on cream shaft (video audit)
     for (const [de, dn] of [[10, 13], [10, -13], [-10, 13], [-10, -13]]) AB(0x152038, 1.1, SH, 1.1, e - 4 + de, n + dn, SH / 2);
     for (let y = 6; y < SH - 8; y += 7) { for (const s of [-1, 1]) { AB(0x1a2f5a, 0.35, 0.45, 24, e - 4 + 10.2, n, y); AB(0x1a2f5a, 18, 0.45, 0.35, e - 4, n + s * 13.1, y); } // horizontal rings
@@ -211,6 +218,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       gm(new T.CylinderGeometry(10.3, 10.3, 0.7, 8), 0x14306a, 38.6); gm(new T.CylinderGeometry(13, 13, 1, 8), 0xf4f2ec, 47); gm(new T.CylinderGeometry(1.6, 12, 4.4, 8), 0xd8dce2, 49.7); gm(new T.CylinderGeometry(0.12, 0.7, 24, 8), 0xf0f2f5, 63.9); gm(new T.SphereGeometry(0.7, 8, 6), 0xff2020, 76);
       { let k = 0; const up = () => { const f = fx.feature; if (f && f.grp && f.key === 'tower_complex') { f.grp.position.y += 34; if (f.y0 != null) f.y0 += 34; return; } if (++k < 30) setTimeout(up, 700); }; setTimeout(up, 600); } /* VIPER feature screen lifted clear of the drum */ } for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; AB(0x1d4fa8, 0.6, 5.5, 0.6, te + Math.cos(a) * 8.7, n + Math.sin(a) * 8.7, 41.5, -a); CY(0xff2a2a, 0.4, 0.4, 0.4, te + Math.cos(a) * 7.6, n + Math.sin(a) * 7.6, 38.6, 6); } // v75: bigger, light-blue glazed octagon band so it reads from the prom
     CY(0xf4f2ec, 11, 11, 0.8, te, n, 44.6, 8); CY(0xd8dce2, 1.4, 10.4, 3.6, te, n, 46.8, 8); CY(0xe6e9ee, 0.08, 0.6, 22, te, n, 59.6, 8); AB(0x8d9196, 1.4, 0.6, 1.4, te + 5, n, 46.2); } // v70: solid Tower slab to the full landmark height so the cyan wire never reads as the building
+  if (window.IE_V146 !== false) { let k = 0; const up = () => { const f = fx.feature; if (f && f.grp && f.key === 'tower_complex') { f.grp.position.y += 22; if (f.y0 != null) f.y0 += 22; return; } if (++k < 30) setTimeout(up, 700); }; setTimeout(up, 600); } /* v146: old tower (lines above) replaced by world-v146.js; keep the feature screen lifted above the new spire */
     }
   { // v73 Harbour Mouth (gy-real-refs/harbour-mouth-REAL-WORLD-ADJUST.md P1-P7): two concrete pier arms west of the real pier-head light lat/lons, deck top Y=2.6 m (well above the river/teal),
     // 10 m wide, round South Pier head, rock armour on the seaward (south) side, coping, black bollards every 15 m, tubular rails, orange lifebuoys, red South Pier light tower, North Pier light.
@@ -276,9 +284,9 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     if (/Britannia/.test(name)) { const he = e1 - 50, hn = (n0 + n1) / 2; AB(0xf2f0ea, 34, 9, 30, he, hn, Y + 4.5); AB(0x2d5aa0, 36, 1.2, 32, he, hn, Y + 9.6); AB(0xd23b3b, 20, 2.2, 0.3, he - 17.2, hn, Y + 7.8);
       board('BRITANNIA PIER', 18, 2, he - 17.4, hn, Y + 7.8, -Math.PI / 2, '#d23b3b', '#ffffff'); AB(0xe8e6df, 10, 5, 8, e0 + 18, hn, Y + 2.5); AB(0x7a1f2b, 10.4, 1.0, 8.4, e0 + 18, hn, Y + 5.3);
       for (let k = 0; k < 6; k++) CY(k % 2 ? 0xf2f0ea : 0xc0262b, 2.6 - k * 0.3, 2.9 - k * 0.3, 2.2, he - 34, hn + 9, Y + 1.1 + k * 2.2, 12); CY(0xc0262b, 0, 1.2, 2.5, he - 34, hn + 9, Y + 14.4, 12); }
-    else { const nc = (n0 + n1) / 2; AB(0xf2ecd8, 18, 7, 26, e0 + 14, nc, Y + 3.5); AB(0x2f6b5a, 19, 1, 27, e0 + 14, nc, Y + 7.3); for (const dn of [-13, 13]) { CY(0xf2ecd8, 2.2, 2.2, 10, e0 + 5, nc + dn, Y + 5, 12); const dm = new T.Mesh(new T.SphereGeometry(2.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x3d8a6a })); const w = warp(e0 + 5, nc + dn); dm.position.set(w.x, Y + 10, w.z); grp.add(dm); }
+    else if (window.IE_V151 === false) { const nc = (n0 + n1) / 2; AB(0xf2ecd8, 18, 7, 26, e0 + 14, nc, Y + 3.5); AB(0x2f6b5a, 19, 1, 27, e0 + 14, nc, Y + 7.3); for (const dn of [-13, 13]) { CY(0xf2ecd8, 2.2, 2.2, 10, e0 + 5, nc + dn, Y + 5, 12); const dm = new T.Mesh(new T.SphereGeometry(2.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0x3d8a6a })); const w = warp(e0 + 5, nc + dn); dm.position.set(w.x, Y + 10, w.z); grp.add(dm); }
       board('WELLINGTON PIER', 12, 1.6, e0 + 4.8, nc, Y + 6.2, -Math.PI / 2, '#f2ecd8', '#1f5a46', 0.6); AB(0x9a9c98, 30, 1.2, 14, e1 - 20, nc, Y + 0.3); }
-    if (/Wellington/.test(name)) { const ge = e0 - 6, gn = (n0 + n1) / 2 - 42; const gl = new T.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false }); const w = warp(ge, gn); // Winter Gardens glasshouse (stand-in, position approximate behind the pier root)
+    if (/Wellington/.test(name) && window.IE_V143 === false) { const ge = e0 - 6, gn = (n0 + n1) / 2 - 42; const gl = new T.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false }); const w = warp(ge, gn); // Winter Gardens glasshouse (stand-in, position approximate behind the pier root)
       const gh = new T.Mesh(new T.BoxGeometry(18, 10, 40), gl); gh.position.set(w.x, 5, w.z); grp.add(gh); const rf = new T.Mesh(new T.CylinderGeometry(9, 9, 40, 12, 1, true, 0, Math.PI), gl); rf.rotation.set(Math.PI / 2, 0, Math.PI / 2); rf.position.set(w.x, 10, w.z); grp.add(rf); }
     decks.push({ pts, Y, e0, e1 }); info.piers++; }
   if (decks.length) (window.__groundParts = window.__groundParts || []).push((x, z) => { const e = x, n = -z; for (const d of decks) { if (e < d.e0 - 10 || e > d.e1) continue; if (inPoly(d.pts, e, n)) return d.Y; } return null; });
@@ -290,15 +298,17 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     for (let i = 0; i < 5; i++) AB(0x2a2f38, 0.3, 6, 2.2, e - 11.2, n - 26 + i * 11, 7); }
 
   { const [e, n] = loc(52.604471, 1.736196); // v107: inland flatblock (~22% of ~58 m tower) west of shaft — NOT a tall arena podium under the tower
+    if (window.IE_V146 === false) { /* v146: inland flatblock replaced by the south apartment block in world-v146.js */
     const FH = 13; // ~22% of (36+22) shaft
     AB(0xcfd3d8, 22, FH, 28, e - 18, n, FH / 2); // grey/white inland residential/hotel
     AB(0xaeb4ba, 22.6, 0.5, 28.6, e - 18, n, FH + 0.25); // flat roof slab
     for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) AB(0x2a3038, 0.2, 1.5, 2.2, e - 18 + 11.1, n - 10 + i * 5, 2.2 + j * 2.8); // dark windows on east face toward shaft
     for (const [de, dn] of [[-6, -8], [-2, 4], [5, -3], [-8, 9], [3, 10], [-4, -12]]) AB(0x8a9098, 2.2 + (de & 1), 1.4, 2.4, e - 18 + de, n + dn, FH + 1.0); // HVAC greebles
     if (window.IE_V84_TOWER_OLD === true) for (const dn of [-6, 0, 5]) AB(0x9aa0a6, 0.2, 6, 0.2, e - 4, n + dn, 40);
+    }
     // existing ground fascias on tower prom face (Street View); do not invent new subway-style boards
-    board('THE BUDDHA CLUB', 10, 1.3, e + 13.3, n - 13, 4.4, Math.PI / 2, '#8d9096', '#ffffff', 0.6); board('THE TOWER BAR\nPublic House', 10, 1.5, e + 13.3, n, 4.4, Math.PI / 2, '#5b2a86', '#ffffff', 0.55);
-    board('SUBWAY', 7, 1.3, e + 13.3, n + 13, 4.4, Math.PI / 2, '#0b7a3e', '#ffd200', 0.7); }
+    if (window.IE_V148 === false) { board('THE BUDDHA CLUB', 10, 1.3, e + 13.3, n - 13, 4.4, Math.PI / 2, '#8d9096', '#ffffff', 0.6); board('THE TOWER BAR\nPublic House', 10, 1.5, e + 13.3, n, 4.4, Math.PI / 2, '#5b2a86', '#ffffff', 0.55);
+    board('SUBWAY', 7, 1.3, e + 13.3, n + 13, 4.4, Math.PI / 2, '#0b7a3e', '#ffd200', 0.7); } /* v148: old ground fascia boards hidden while the v148 Marine Parade frontage is on */ }
   { const [e, n] = loc(52.604614, 1.737329); // v107: Marina Centre (OSM way 1083970021) seaward across Marine Parade — dark navy, 1–2 storeys (~10% tower ht), solar roof, surface parking
     const MH = 6; // ~10% of 58 m shaft
     AB(0x15253a, 34, MH, 48, e, n, MH / 2); // navy body, long axis // coast (N–S)

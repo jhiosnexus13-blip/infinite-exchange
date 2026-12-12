@@ -26,7 +26,8 @@ export function initV64(o) {
     if (OLD) solid(E0, N0, E1, N1); info.station = [E0, N0, E1, N1]; }
 
   // 2. cemetery: headstone rows around (-509, 930)
-  { let n = 0; for (let r = 0; r < 8; r++) for (let c = 0; c < 14; c++) { const e = -560 + c * 7 + (R() - 0.5), nn = 900 + r * 8 + (R() - 0.5); if (Math.hypot(e + 509, nn - 930) < 9) continue;
+  /* v147: this rectangular grid spilled over the housing streets south of the Old Cemetery; world-v147.js now fills the real OSM polygon. IE_V147_GRAVES=false restores it. */
+  if (window.IE_V147_GRAVES === false) { let n = 0; for (let r = 0; r < 8; r++) for (let c = 0; c < 14; c++) { const e = -560 + c * 7 + (R() - 0.5), nn = 900 + r * 8 + (R() - 0.5); if (Math.hypot(e + 509, nn - 930) < 9) continue;
       AB(R() < 0.5 ? 0x9a9a94 : 0x7d7f7a, 1.0, 0.9 + R() * 0.5, 0.2, e, nn, 0.6); n++; }
     for (const [e, nn] of [[-570, 895], [-462, 898], [-575, 965], [-458, 968], [-520, 975]]) { CY(0x1f3a26, 0, 3.2, 8, e, nn, 5); CY(0x3b2a1e, 0.35, 0.4, 1.6, e, nn, 0.8); }
     for (const [e, nn] of [[-509, 918], [-509, 942]]) { CY(0x2b2b2b, 0.08, 0.1, 3.2, e, nn, 1.6); AB(0xffcf7a, 0.4, 0.5, 0.4, e, nn, 3.4); }
