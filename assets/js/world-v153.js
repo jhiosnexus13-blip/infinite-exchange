@@ -10,7 +10,7 @@
    4. Newtown rear gardens + fences (assets/data/newtown-gardens-v153.json, baked offline): lawn/patio plots behind OSM semis/houses and
       the v130 fill plots, 1.8 m timber close-board fences, brick on the Sturdee rear boundary. Merged vertex-colour meshes in 160 m cells,
       distance-culled. Collision: fences are thick solids with 2.6 m gate gaps, and gardens that would otherwise be sealed get extra gaps
-      (checked by a flood fill so every garden can be walked out of; 9 sealed ones were dropped). Plain meshes, no sprites. */
+      (checked by a flood fill so every garden can be walked out of; 7 sealed ones were dropped). Plain meshes, no sprites. */
 export function initV153({ T, S, warp, fx, LITE, LBL }) {
   const info = { built: [], errs: [] }; fx.v153Info = info; window.__fx153 = info;
   if (window.IE_V153 === false) { info.off = true; return { info, update() {} }; }
