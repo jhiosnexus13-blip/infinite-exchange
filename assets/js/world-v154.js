@@ -8,7 +8,7 @@
       old west wall (e -95, now inside) onto the new west wall.
    3. Wall joining the community centre: brick wall, 1.2 m, along the north side of the elderly bungalow plot, from the new west corner of the
       centre (e -111.5, n 2403) east to e -71, about 1.3 m south of the centre's south wall (pale line in the satellite).
-   4. Bungalow plot south of the centre (not in OSM): long single-storey row e -124.5..-81.5 (west end trimmed clear of the alley), n 2384.5..2394.5 from satellite proportions,
+   4. Bungalow plot south of the centre (not in OSM): long single-storey row e -124.5..-81.5 (west end trimmed clear of the alley (v155: -122.0)), n 2384.5..2394.5 from satellite proportions,
       pitched roof, low front walls and gardens to the south. No labels, no numbers.
    5. Beatty Close: the v153 Sturdee rear boundary (17 brick segments, n 2471 down to 2368) is the long brick wall; v153 now draws it as
       brown close-board timber, as in the Street View. */
@@ -49,13 +49,13 @@ export function initV154({ T, S, warp, fx }) {
 
   const BRICK = 0x9a3f2a, ROOFC = 0x6a5344, GRASS = 0x4d7c39, PATH = 0x9a9a94, CONC = 0xa8a49c;
 
-  run('centre-west-wing', () => {
+  if (window.IE_V155 === false) run('centre-west-wing', () => {
     box(-111.5, 2403, -95.02, 2411, 0, 3.2, BRICK, 0x8a3824);
     roofEW(-111.4, 2402.6, -95.0, 2411.4, 3.2, 2.4, ROOFC, BRICK);
     solidBox(-111.5, 2403, -95, 2411, 6);
   });
 
-  run('tags-moved', () => {
+  if (window.IE_V155 === false) run('tags-moved', () => {
     /* cover the old OOPS! / grated window on the old west wall e -95 (it now sits inside the wing, but hide anything poking through) */
     const S0 = window.__fx152 && window.__fx152.S ? window.__fx152.S : S; let hidden = 0;
     S0.traverse(o => { if (!o.isMesh) return; const p = o.position; const wp = warp(-95, 2405.6);
@@ -74,7 +74,7 @@ export function initV154({ T, S, warp, fx }) {
     const p = warp(-111.15, 2405.6); pl.position.set(p.x, 1.15, p.z); pl.rotation.y = -Math.PI / 2; pl.name = 'v154-oops'; grp.add(pl);
   });
 
-  run('wall', () => {
+  if (window.IE_V155 === false) run('wall', () => {
     /* brick wall in front of the bungalow plot, joining the centre's new south-west corner */
     const n0 = 2401.5, n1 = 2401.72;
     box(-111.5, n0, -71, n1, 0, 1.2, 0x8f4630, CONC);
@@ -85,7 +85,7 @@ export function initV154({ T, S, warp, fx }) {
   });
 
   run('bungalows', () => {
-    const e0 = -124.5, e1 = -81.5, s = 2384.5, nth = 2394.5, H = 2.6;
+    const e0 = -122.0, e1 = -81.5, s = 2384.5, nth = 2394.5, H = 2.6;
     box(e0, s, e1, nth, 0, H, 0xb0794f, 0xa06e48);
     roofEW(e0 - 0.3, s - 0.3, e1 + 0.3, nth + 0.3, H, 1.9, 0x7a4a3a, 0xb0794f);
     solidBox(e0, s, e1, nth, 5);
@@ -105,7 +105,7 @@ export function initV154({ T, S, warp, fx }) {
     box(e0 - 1.5, 2374.4, e1 + 1.5, 2374.6, 0, 1.0, 0x7a5a38);
   });
 
-  run('bollards', () => {
+  if (window.IE_V155 === false) run('bollards', () => {
     const B = [-117.14, 2405.3];
     /* alley direction at the node: from (-106.63,2424.64) to (-118.41,2402.95) */
     const ux = (-118.41 + 106.63) / 24.67, uy = (2402.95 - 2424.64) / 24.67;

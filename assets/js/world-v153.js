@@ -79,7 +79,7 @@ export function initV153({ T, S, warp, fx, LITE, LBL }) {
 
   /* ---- data ---- */
   const ready = f => { let n = 0; const go = () => { if ((fx.v131Info && fx.v131Info.terrace && fx.v130 !== undefined) || ++n > 30) setTimeout(f, 2500); else setTimeout(go, 700); }; go(); };
-  fetch('/assets/data/newtown-gardens-v153.json?v=154').then(r => r.json()).then(D => ready(() => {
+  fetch('/assets/data/newtown-gardens-v153.json?v=155').then(r => r.json()).then(D => ready(() => {
     GAP = D.gap || GAP; info.counts = { gardens: D.g.length, fences: D.f.length };
     /* drop gardens whose gate or interior would sit inside something this data did not know about (other modules' solids): never trap, never cut through */
     const C = window.__collide, drop = new Set(); info.dropped = [];

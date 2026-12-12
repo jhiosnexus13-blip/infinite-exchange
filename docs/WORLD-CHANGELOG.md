@@ -1,10 +1,18 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=154
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=155
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v155 (preview only, 12 Dec 2026) — Joe's v154 review
+- Kill switch `IE_V155=false`.
+- Beatty Close tall L-shaped brick wall: two misplaced v109 facade skins hidden (material kept).
+- Community centre back on its OSM footprint; grass west of it where the v154 wing was; OOPS! back on the original west wall.
+- v154 40 m wall replaced by a low (1.1 m) curved brick wall around the small paved bay south of the centre's east half.
+- v154 3 bollards removed; 2 low pale concrete bollards on the alley west of the parked white van (estimated).
+- Bungalows: v154 row kept; second row is the existing Beatty Close north-side bungalows.
 
 ## v154 (preview only, 12 Dec 2026) — Joe's v153 review: bollards, wall joining the community centre, bungalow plot, Beatty Close brick wall
 - Kill switch `IE_V154=false` (new `world-v154.js`; gated edits in `world-v153.js`).

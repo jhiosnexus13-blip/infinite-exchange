@@ -45,7 +45,7 @@ export function initV109Facades({ T, S, LBL, LITE, warp, fx }) {
     { e: -162, n: 2348, w: 0.08, h: 5.2, d: 12, y: 2.6, ry: 0, m: matB, label: 'beatty-flats-gable' },
     { e: -138, n: 2354.2, w: 48, h: 1.1, d: 0.06, y: 3.9, ry: 0, m: matC, label: 'beatty-walkway-band' },
   ];
-  for (const q of skins) {
+  for (const q of skins) { if (window.IE_V155 !== false && (q.label === 'beatty-flats-front' || q.label === 'beatty-flats-gable')) continue; /* v155: misplaced brick skins stood as a tall L-shaped wall in Beatty Close; removed */
     const m = new T.Mesh(new T.BoxGeometry(q.w, q.h, q.d), q.m); const p = warp(q.e, q.n);
     m.position.set(p.x, q.y, p.z); if (q.ry) m.rotation.y = q.ry; m.name = 'v109-' + q.label; grp.add(m); info.applied.push(q.label);
   }
