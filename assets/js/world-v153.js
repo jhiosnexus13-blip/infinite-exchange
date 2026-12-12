@@ -67,7 +67,7 @@ export function initV153({ T, S, warp, fx, LITE, LBL }) {
     const ux = (bx - ax) / L, uy = (by - ay) / L, c = cellOf((ax + bx) / 2, (ay + by) / 2).fence;
     const at = s => [ax + ux * s, ay + uy * s];
     const pieces = gap >= 0 ? [[0, gap - GAP / 2], [gap + GAP / 2, L]] : [[0, L]];
-    const hh = hash(ax, ay), brick = t === 1, th = brick ? 0.22 : 0.06, H = 1.8;
+    const hh = hash(ax, ay), brick = t === 1 && window.IE_V154 === false, th /* v154: guessed brick rear boundary -> brown close-board */ = brick ? 0.22 : 0.06, H = 1.8;
     for (const [s0, s1] of pieces) {
       if (s1 - s0 < 0.3) continue; const A = at(s0), B = at(s1);
       slab(c, A[0], A[1], B[0], B[1], th, H, brick ? BRK : TIM[Math.floor(hh * 4) % 4], brick ? BRK_TOP : TIM_TOP, brick ? 0 : TIM_LO);
@@ -79,7 +79,7 @@ export function initV153({ T, S, warp, fx, LITE, LBL }) {
 
   /* ---- data ---- */
   const ready = f => { let n = 0; const go = () => { if ((fx.v131Info && fx.v131Info.terrace && fx.v130 !== undefined) || ++n > 30) setTimeout(f, 2500); else setTimeout(go, 700); }; go(); };
-  fetch('/assets/data/newtown-gardens-v153.json?v=153').then(r => r.json()).then(D => ready(() => {
+  fetch('/assets/data/newtown-gardens-v153.json?v=154').then(r => r.json()).then(D => ready(() => {
     GAP = D.gap || GAP; info.counts = { gardens: D.g.length, fences: D.f.length };
     /* drop gardens whose gate or interior would sit inside something this data did not know about (other modules' solids): never trap, never cut through */
     const C = window.__collide, drop = new Set(); info.dropped = [];
@@ -92,7 +92,7 @@ export function initV153({ T, S, warp, fx, LITE, LBL }) {
     run('fences', () => { for (const f of D.f) if (f[6].some(g => !drop.has(g))) fence(f); });
     run('mesh', () => { for (const c of cells.values()) for (const k of ['lawn', 'fence']) { const m = c[k].build(); if (m) { m.name = 'v153-' + k; m.userData.e = c.e; m.userData.n = c.n; m.renderOrder = 0; grp.add(m); } } info.meshes = grp.children.length; });
     run('solids', () => { if (fx.addSolid) for (const p of solids) fx.addSolid(p, -9, 2.4); info.solids = solids.length; });
-    run('bollards', () => { const m = Merge(); const BC = 0x4a4d52, BW = 0xe8e8e4;
+    run('bollards', () => { if (window.IE_V154 !== false) { info.bollards = 0; return; } /* v154: guessed gate bollards removed */ const m = Merge(); const BC = 0x4a4d52, BW = 0xe8e8e4;
       for (const [e, n] of D.bol || []) {
         const r = 0.14, N = 8, pts = [...Array(N)].map((_, i) => [e + Math.cos(i / N * 6.2832) * r, n + Math.sin(i / N * 6.2832) * r]);
         for (let i = 0; i < N; i++) { const a = pts[i], b = pts[(i + 1) % N]; m.quad([a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 0.78], [a[0], a[1], 0.78], BC); m.quad([a[0], a[1], 0.78], [b[0], b[1], 0.78], [b[0], b[1], 0.86], [a[0], a[1], 0.86], BW); }

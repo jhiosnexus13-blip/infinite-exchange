@@ -1,10 +1,18 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=153
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=154
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v154 (preview only, 12 Dec 2026) — Joe's v153 review: bollards, wall joining the community centre, bungalow plot, Beatty Close brick wall
+- Kill switch `IE_V154=false` (new `world-v154.js`; gated edits in `world-v153.js`).
+- **Bollards:** the guessed v153 pair flanking 23's rear gate is removed. Placed 3 posts (0.9 m, dark steel with white band) on OSM bollard node 9066153701 (e -117.1, n 2405.3) on the alley beside the west end of the community centre. Count, spacing and colour are an estimate.
+- **Community centre west wing:** Google satellite shows the centre running west to about e -111.5 (OSM footprint stops at -95). Added e -111.5..-95, same brick and roof; OOPS! and the grated window move to the new west wall.
+- **Wall joining the centre:** 1.2 m brick wall along the north side of the elderly bungalow plot, from the centre's new south-west corner east to e -71.
+- **Bungalow plot:** single-storey row e -124.5..-81.5, n 2384.5..2394.5 from satellite proportions (not in OSM), with gardens; no labels or numbers.
+- **Beatty Close brick wall:** the v153 Sturdee rear boundary (17 brick segments down to n 2368) is now brown close-board timber.
 
 ## v153 (preview only, 12 Dec 2026) — Sturdee terrace extended to the pub alley, rear of the mid-terrace, Newtown gardens + fences
 - Kill switch `IE_V153=false` (new `world-v153.js`, baked data `assets/data/newtown-gardens-v153.json`; gated edits in `world-v131.js`).
