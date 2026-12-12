@@ -1,10 +1,17 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=150
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=151
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v151 (preview only, 12 Dec 2026) — ramp at speed, parapets, tower viewpoint room, Wellington Pier, Market Gates open
+- Kill switch `IE_V151=false` (new `world-v151.js` plus small gated edits in v69/v77/v80/v81/v138/v146/v149/world-fx).
+- Ramp: ground rule relaxed (foot within 1.5 m of the surface keeps you on it), per-frame snap up to the surface and a region clamp (deck inner edge, ramp strip, landing) so run speed cannot drop you through or off. Deck/ramp parapets get visible concrete coping + posts, plus a landing end wall (the south end of the landing had none).
+- Atlantis/Arena Tower: the opaque drum glass is replaced by transparent glazing; enterable viewpoint room (floor, ceiling, rail, benches, binoculars). Lift pads: street front (east of the teal front, about e -6.5 n 109.5), car park deck (east of the shaft) -> room; two down pads inside. Walk on a pad ~0.7 s. Heights unchanged (4-storey block untouched).
+- Wellington Pier: arcade (OSM 175660991) and Wellington Bowl (OSM 175661506) rebuilt on their real footprints (cream render, pale-green barrel roofs, twin towers on the Bowl, from the 2026 Wikimedia aerial). The old stand-ins (v69 pavilion, v77 deck/head 100 m east of the real pier, v80 head massing) are off; spawn moved to the real pier neck. UNCERTAIN: wall/roof heights, windows, kiosk colours, sign positions, the walk-through gateway.
+- Market Gates: skin walls across the lane mouths and the grey side walls inside the undercroft removed; pillars, lanes, slab and building above unchanged; collision there is still only the real pillars.
 
 ## v150 (preview only, 11 Dec 2026) — review fixes + 4-storey block
 - Kill switch `IE_V150=false` (fixes live inside `world-v149.js` behind the flag; new `world-v150.js` handles the banner label and lite link).

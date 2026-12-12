@@ -7,6 +7,7 @@
    Tower height unchanged: shaft base ~9 m deck, spire tip ~55 m from ground (v146/v147). Also: tower recoloured cream/blue/tan, Viper panel moved off the tower top to the Tower Complex front (panel untouched),
    and v146/v148 meshes are re-skinned to baked-shade Basic materials so they don't go dark in REAL mode. Everything is plain meshes (no sprites): shows in every graphics layer. Heights/layout of the rear + ramp are ESTIMATES from Joe's photos. */
 export function initV149({ T, S, warp, fx, LITE }) {
+  const V151 = window.IE_V151 !== false; /* v151: relaxed ramp/deck ground rule so run speed can't drop you through; see world-v151.js */
   const V150 = window.IE_V150 !== false; /* v150 fixes: landing meets deck, rear details proud of brick, hazard loop, fascia trimmed at the opening, block 4 storeys */
   const info = { built: [], errs: [] }; fx.v149Info = info; window.__fx149 = info;
   if (window.IE_V149 === false) { info.off = true; return { info, update() {} }; }
@@ -131,8 +132,8 @@ export function initV149({ T, S, warp, fx, LITE }) {
     { const q = (s, d, y) => [...EP(s, d), y]; solid.quad(q(0, V150 ? 0 : RD0, DECK), q(LAND, V150 ? 0 : RD0, DECK), q(LAND, RD1, DECK), q(0, RD1, DECK), 0x4a4d52); for (const d of [RD1, RD1 - 0.3]) solid.quad(q(0, d, DECK), q(LAND, d, DECK), q(LAND, d, DECK + 1.1), q(0, d, DECK + 1.1), GRY); solid.quad(q(0, RD1, DECK + 1.1), q(LAND, RD1, DECK + 1.1), q(LAND, RD1 - 0.3, DECK + 1.1), q(0, RD1 - 0.3, DECK + 1.1), 0xb9b7b0);
       solid.quad(q(0, RD1, DECK - 0.5), q(LAND, RD1, DECK - 0.5), q(LAND, RD1, DECK), q(0, RD1, DECK), 0x6e7277); solid.quad(q(0, RD1, DECK - 0.5), q(0, RD0, DECK - 0.5), q(0, RD0, DECK), q(0, RD1, DECK), 0x6e7277); }
     /* collision: outer parapet strip, banded so it only blocks people standing on the ramp (not the ground-level pocket under it) */
-    if (fx.addSolid) for (let k = 0; k < N; k += 2) { const a = surf[k], b = surf[Math.min(N, k + 2)], lo = Math.min(a.h, b.h) - 1.2; const p = [EP(a.s, RD1 - 0.3), EP(a.s, RD1 + 0.1), EP(b.s, RD1 + 0.1), EP(b.s, RD1 - 0.3)]; fx.addSolid(p, lo, 60); }
-    if (fx.addSolid) fx.addSolid([EP(LAND, RD1 - 0.3), EP(LAND, RD1 + 0.1), EP(0, RD1 + 0.1), EP(0, RD1 - 0.3)], DECK - 1.6, 60);
+    if (fx.addSolid && !V151) for (let k = 0; k < N; k += 2) { const a = surf[k], b = surf[Math.min(N, k + 2)], lo = Math.min(a.h, b.h) - (V151 ? 2.2 : 1.2); const p = [EP(a.s, RD1 - 0.3), EP(a.s, RD1 + 0.1), EP(b.s, RD1 + 0.1), EP(b.s, RD1 - 0.3)]; fx.addSolid(p, lo, 60); }
+    if (fx.addSolid && !V151) fx.addSolid([EP(LAND, RD1 - 0.3), EP(LAND, RD1 + 0.1), EP(0, RD1 + 0.1), EP(0, RD1 - 0.3)], DECK - 1.6, 60);
     info.ramp = { lengthM: Math.round(LR + LAND), widthM: RD1 - RD0, rise: DECK, gradient: +(DECK / LR).toFixed(2) }; });
 
   /* ---------- walkability ---------- */
@@ -140,13 +141,13 @@ export function initV149({ T, S, warp, fx, LITE }) {
     const gp = window.__groundParts = window.__groundParts || [];
     gp.unshift((x, z, y) => { const e = x, n = -z; if (e < -66 || e > -4 || n < 82 || n > 140) return null;
       const [s, d] = sd(e, n);
-      if (d >= (V150 && s <= LAND + 0.05 ? 0 : RD0) && d <= RD1 && s >= -0.2 && s <= LE) { const h = s <= LAND ? DECK : rampH(LE - s); if (h <= 0.6 || y >= h + 1.0) return h; return null; } /* ground-level people stay under the slab */
-      if (inPoly(POLY, e, n) && y > DECK - 1.0) return DECK;
+      if (d >= (V150 && s <= LAND + 0.05 ? 0 : RD0) && d <= RD1 && s >= -0.2 && s <= LE) { const h = s <= LAND ? DECK : rampH(LE - s); if (V151 ? (h <= 1.5 || y >= h + 0.2) : (h <= 0.6 || y >= h + 1.0)) return h; return null; } /* ground-level people stay under the slab */
+      if (inPoly(POLY, e, n) && y > DECK - (V151 ? 2.5 : 1.0)) return DECK;
       return null; });
     /* collision: a corridor polygon (deck outline pushed out ~1 m) hands the decision to fx.corrSolid, which keeps the building solid at ground level, makes the deck edge a wall (open at the landing) */
     const OFF = POLY.map((p, i) => { const a = POLY[(i + POLY.length - 1) % POLY.length], b = POLY[(i + 1) % POLY.length], n1 = outN(a, p), n2 = outN(p, b); let nx = n1[0] + n2[0], ny = n1[1] + n2[1]; const l = Math.hypot(nx, ny) || 1; return [p[0] + nx / l * 1.1, p[1] + ny / l * 1.1]; });
     (fx.corr || (fx.corr = [])).push(OFF);
-    const mine = (e, n, r) => { const fy = window.__footY ?? 0; if (fy < DECK - 1.6) return true;
+    const mine = (e, n, r) => { const fy = window.__footY ?? 0; if (V151 && fy > 0.5 && fx.v151Ramp && fx.v151Ramp(e, n)) return false; /* v151: the ramp strip is open to anyone on it; edges are held by the v151 region clamp */ if (fy < DECK - (V151 ? 3.2 : 1.6)) return true;
       const [s, d] = sd(e, n); if (s >= -1.2 && s <= LAND + 1 && d >= -1.6 && d <= RD1) return false; /* open landing */
       return !inPoly(POLY, e, n) || dEdge(POLY, e, n) < 0.45; };
     let prev = fx.corrSolid; Object.defineProperty(fx, 'corrSolid', { configurable: true, get() { return (e, n, r) => { if (inPoly(OFF, e, n)) return mine(e, n, r); return prev ? prev(e, n, r) : false; }; }, set(v) { prev = v; } });

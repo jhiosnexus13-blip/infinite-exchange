@@ -109,7 +109,7 @@ export function initV81(o) {
       // 7: Wellington foreground cream slab near the deck root (x 56..125, z 478..498)
       if (bb.max.x < 130 && bb.min.x > 40 && bb.min.z > 470 && bb.max.z < 506 && bb.max.y < 4 && bb.max.y > 1.4 && hsv.l > 0.75 && sz.y < 2.5 && Math.max(sz.x, sz.z) > 8) { m.visible = false; cream++; } });
     info.skySlabs = sky; info.wellCream = cream; return true; }, 1, 9000);
-  PJ.wellington_pier = [128, 488, [214, 488, 0.05], true]; info.fixes.push('wellington-nudge');
+  PJ.wellington_pier = window.IE_V151 !== false ? [60, 466, [119, 470, 0.05], true] : [128, 488, [214, 488, 0.05], true]; /* v151: neck of the real (OSM) pier, facing the Wellington Bowl */ info.fixes.push('wellington-nudge');
   // 8: harbour magenta wires + clutter
   retry(() => { const hs = fx.harbourSpawn; if (!hs) return false; let w = 0, c = 0;
     for (const cl of fx.clusters || []) { const p = cl.grp.position; if (Math.hypot(p.x - hs[0], p.z - hs[1]) > 160) continue; let shown = 0;

@@ -61,7 +61,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
   run('drum', () => {
     solid.prism(0, 0, TOP, D0 - 1.4, SHAFT * 1.25, 7.0, 8, R8, BEIGE); /* splayed cream neck under the drum */
     solid.prism(0, 0, D0 - 1.4, D0, 7.0, DR + 0.3, 8, R8, CREAM, null, CREAM); /* flared underside / cantilever */
-    solid.prism(0, 0, D0, D1, DR, DR, 8, R8, GLASS); /* window band */
+    if (window.IE_V151 === false) solid.prism(0, 0, D0, D1, DR, DR, 8, R8, GLASS); /* window band (v151: transparent glazing + enterable viewpoint room in world-v151.js) */
     solid.prism(0, 0, D0, D0 + 0.9, DR + 0.35, DR + 0.35, 8, R8, CREAM); /* cream sill band under the windows */
     solid.prism(0, 0, D1 - 0.35, D1, DR + 0.2, DR + 0.2, 8, R8, BLUE); /* head rail */
     for (let i = 0; i < 8; i++) { const t = R8 + i / 8 * Math.PI * 2, x = Math.cos(t) * (DR + 0.08), z = Math.sin(t) * (DR + 0.08); solid.bar([x, D0 + 0.9, z], [x, D1, z], 0.55, BLUE); /* corner mullions */
@@ -77,7 +77,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     solid.prism(0, 0, D1 + 0.5, D1 + 3.3, DR + 2.4, 0.6, 8, R8, ROOF, ROOF);
     solid.bar([0, D1 + 3.2, 0], [0, D1 + 13.5, 0], 0.22, 0xdfe3e6); solid.box(0, D1 + 13.7, 0, 0.4, 0.4, 0.4, 0xcc3333);
     /* night glow: warm band in the drum windows */
-    glow.prism(0, 0, D0 + 1.1, D1 - 0.5, DR + 0.04, DR + 0.04, 8, R8, 0xffd27a);
+    if (window.IE_V151 === false) glow.prism(0, 0, D0 + 1.1, D1 - 0.5, DR + 0.04, DR + 0.04, 8, R8, 0xffd27a);
   });
   /* ---------- 3. attached 6-storey block on the south side ---------- */
   if (!V149) run('block', () => {

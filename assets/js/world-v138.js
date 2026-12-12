@@ -29,7 +29,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
   /* world rotation about Y for a box whose local +z should point along the outward normal (nE, nN) */
   const ryN = (nx, ny) => Math.atan2(nx, -ny);
 
-  fetch('/assets/data/v138.json?v=150').then(r => r.json()).then(D => {
+  fetch('/assets/data/v138.json?v=151').then(r => r.json()).then(D => {
     const root = new T.Group(); root.name = 'v138'; S.add(root);
 
     /* ======== 1. Havenbridge House ======== */
@@ -173,7 +173,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     /* outer walls: west side of the north lane, east side of the general lane (the lanes' outer edges); the gap between lanes stays open */
     const wall = (pl, side) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty), w = warp(mx, my);
       if (my < 428 || my > 522) continue; const m = new T.Mesh(new T.BoxGeometry(0.5, CL - 0.1, L + 0.8), M(0x6d7075)); m.position.set(w.x + Math.cos(ry) * side * HW, (CL - 0.1) / 2, w.z - Math.sin(ry) * side * HW); m.rotation.y = ry; g.add(m); } };
-    wall(NORTH, -1); wall(GEN, 1);
+    if (window.IE_V151 === false) { wall(NORTH, -1); wall(GEN, 1); } /* v151: these grey side walls read as blocking the openings; the lanes + bus stops are open (pillars stay) */
     for (const [e, n] of pillars) cols.add(e, n, CL / 2, 0, 1.1, CL, 1.1, 0x8a8d92); lights.build(g); cols.build(g);
     /* buses: First-style single-deckers (no logos) around the real PSV loop, on a smoothed closed Catmull-Rom spline */
     const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return [0, 1].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)); };

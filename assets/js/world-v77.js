@@ -15,9 +15,10 @@ export function initV77(o) {
   const DY = 1.5, gp = window.__groundParts = window.__groundParts || [];
   // ---- 1/2: deck boxes in world x/z around the fixed PJ spots (world-fx jumpTo) ----
   const DECKS = { britannia_pier: { x0: 178, x1: 330, z0: -521, z1: -501, sea: [320, -511] }, wellington_pier: { x0: 56, x1: 214, z0: 478, z1: 498, sea: [190, 488] } };
+  if (window.IE_V151 !== false) delete DECKS.wellington_pier; /* v151: this deck/head sat 100 m east of and south of the real OSM pier; the OSM-polygon deck (world-v69) + new world-v151 Wellington buildings replace it */
   for (const d of Object.values(DECKS)) box(0x6b5a48, d.x1 - d.x0, 0.6, d.z1 - d.z0, (d.x0 + d.x1) / 2, DY - 0.3, (d.z0 + d.z1) / 2);
   gp.unshift((x, z) => { for (const d of Object.values(DECKS)) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) return DY; return null; });
-  { const W = DECKS.wellington_pier, zc = (W.z0 + W.z1) / 2; // REAL: curved arched green-cream entrance at the root, pavilion at the head
+  if (DECKS.wellington_pier) { const W = DECKS.wellington_pier, zc = (W.z0 + W.z1) / 2; // REAL: curved arched green-cream entrance at the root, pavilion at the head
     box(0xf2ecd8, 3, 7, 24, W.x0 + 1, DY + 3.5, zc - 0); box(0x2f6b5a, 3.4, 1, 24.4, W.x0 + 1, DY + 7.4, zc);
     const ar = new T.Mesh(new T.TorusGeometry(4.2, 0.6, 8, 16, Math.PI), M(0x2f6b5a)); ar.rotation.y = Math.PI / 2; ar.position.set(W.x0 + 2.6, DY + 7.5, zc); grp.add(ar);
     box(0x1a1d22, 0.3, 5, 5, W.x0 + 2.6, DY + 2.5, zc); // opening reads dark; walk-through gap is on the deck either side
