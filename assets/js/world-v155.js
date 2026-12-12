@@ -29,9 +29,9 @@ export function initV155({ T, S, warp, fx }) {
     if (fx.addSolid) fx.addSolid([[a0[0] - nx, a0[1] - ny], [b0[0] - nx, b0[1] - ny], [b1[0] + nx, b1[1] + ny], [a1[0] + nx, a1[1] + ny]], -9, h + 0.2);
   }
 
-  run('grass-west-of-centre', () => { flat(-111.5, 2403, -95.3, 2411, 0.03, 0x4f7d3a); flat(-111.5, 2411, -95.3, 2412.2, 0.03, 0x4f7d3a); });
+  if (window.IE_V156 === false) run('grass-west-of-centre', () => { flat(-111.5, 2403, -95.3, 2411, 0.03, 0x4f7d3a); flat(-111.5, 2411, -95.3, 2412.2, 0.03, 0x4f7d3a); });
 
-  run('low-curved-wall', () => {
+  if (window.IE_V156 === false) run('low-curved-wall', () => {
     /* bay: paved, south of the centre, e -99..-84, n 2396.5..2402.6; wall curves along its south edge and turns up at both ends */
     flat(-99, 2396.5, -84, 2402.8, 0.035, 0x8f8f8a);
     const pts = [[-99.2, 2402.4], [-99.2, 2399.0], [-98.4, 2397.6], [-96.5, 2396.8], [-91.5, 2396.6], [-86.5, 2396.8], [-84.6, 2397.6], [-83.8, 2399.0], [-83.8, 2402.4]];
@@ -39,7 +39,7 @@ export function initV155({ T, S, warp, fx }) {
     info.wallPts = pts;
   });
 
-  run('bollards', () => {
+  if (window.IE_V156 === false) run('bollards', () => {
     const B = [[-119.9, 2405.6], [-120.5, 2404.2]]; info.bollards = B;
     for (const [e, n] of B) {
       const r = 0.16, N = 10, pts = [...Array(N)].map((_, i) => [e + Math.cos(i / N * 6.2832) * r, n + Math.sin(i / N * 6.2832) * r]);

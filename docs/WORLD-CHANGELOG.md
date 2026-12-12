@@ -1,10 +1,16 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=155
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=156
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v156 (preview only, kill switch IE_V156)
+- Community centre bay: low curved brick wall (1.13 m brick + coping = 1.25 m, car-scaled) measured from Esri z19 + Joe's satellite; west leg e -112.3, run along n 2405 to the centre's original OSM west wall (OOPS! kept). Paved one-car bay, small green west of centre, lawn north of centre.
+- Two grey concrete bollards (0.9 m) in the west alley at the satellite white-dot spots.
+- Bungalows rebuilt: row 1 (two blocks, south of centre, back gardens) and row 2 (two blocks + angled west wing facing Bill's flats across Beatty Close). Old v154/v155 guesses and the world-streets Beatty bungalows switched off under IE_V156.
+- Tall Beatty flats brick L-wall (v109 skins) stays removed.
 
 ## v155 (preview only, 12 Dec 2026) — Joe's v154 review
 - Kill switch `IE_V155=false`.

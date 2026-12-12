@@ -84,7 +84,7 @@ export function initV154({ T, S, warp, fx }) {
     flat(-111.5, n1, -71, 2402.98, 0.04, PATH);
   });
 
-  run('bungalows', () => {
+  if (window.IE_V156 === false) run('bungalows', () => { /* v156: rebuilt on satellite footprints in world-v156.js */
     const e0 = -122.0, e1 = -81.5, s = 2384.5, nth = 2394.5, H = 2.6;
     box(e0, s, e1, nth, 0, H, 0xb0794f, 0xa06e48);
     roofEW(e0 - 0.3, s - 0.3, e1 + 0.3, nth + 0.3, H, 1.9, 0x7a4a3a, 0xb0794f);

@@ -275,7 +275,7 @@ export function initStreets(o, X) {
       // Three per side, gable roofs, front windows + door facing the green. Plain and unlabelled: no numbers, names or signs.
       for (const [ex, face] of [[-148, 1], [-82, -1]]) for (const bn of [2297, 2309, 2321]) { AB(0x8e5a40, 9, 2.8, 10.6, ex, bn, 1.4); addG(0x6e3a2a, tri(9.6, 2.2, 11.2), ex, bn, 2.8, 0);
         const fx0 = ex + face * 4.55; AB(WH, 0.1, 1.1, 1.4, fx0, bn - 2.8, 1.5); AB(WH, 0.1, 1.1, 1.4, fx0, bn + 2.8, 1.5); AB(0x3b4a5a, 0.1, 2, 0.95, fx0, bn, 1.0); }
-      for (const bx of [-127, -115, -103]) { const n0 = 2357; AB(0x9a5a3e, 11.6, 2.8, 8, bx, n0, 1.4); addG(0x7a3e2c, tri(8.6, 2.2, 12), bx, n0, 2.8, Math.PI / 2);
+      for (const bx of (window.IE_V156 === false ? [-127, -115, -103] : [])) { /* v156: replaced by the satellite row in world-v156.js */ const n0 = 2357; AB(0x9a5a3e, 11.6, 2.8, 8, bx, n0, 1.4); addG(0x7a3e2c, tri(8.6, 2.2, 12), bx, n0, 2.8, Math.PI / 2);
         AB(WH, 1.4, 1.1, 0.1, bx - 2.8, n0 - 4.05, 1.5); AB(WH, 1.4, 1.1, 0.1, bx + 2.8, n0 - 4.05, 1.5); AB(0x3b4a5a, 0.95, 2, 0.1, bx, n0 - 4.05, 1.0); } } // bungalows (north side, facing the close)
     // v60 Sturdee Avenue (Joseph's Street View from the north end looking S): cream-render two-storey terraces, grey slate roofs, red-brick stacks
     // on the ridge, maroon band at ground-floor window heads, white windows, flat door canopies (red/green/dark doors), low buff-brick front walls
