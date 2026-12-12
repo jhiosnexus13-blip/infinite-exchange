@@ -1,10 +1,19 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=152
+Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=153
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v153 (preview only, 12 Dec 2026) — Sturdee terrace extended to the pub alley, rear of the mid-terrace, Newtown gardens + fences
+- Kill switch `IE_V153=false` (new `world-v153.js`, baked data `assets/data/newtown-gardens-v153.json`; gated edits in `world-v131.js`).
+- **Missing Sturdee houses:** the v131 row now runs SW along the OSM Sturdee Avenue way (nodes -174,2396 and -191,2388) down to the Beatty Close mouth (the alley beside The Avenue pub): 8 more houses (17 in all), same 5.9 x 8.1 m footprint and 5.9 m spacing as the existing row, nothing stretched. UNCERTAIN: OSM has no building outlines or housenumbers on the Sturdee curve (re-fetched Dec 2026), so the real count/width cannot be read from OSM; the row's own proportions are used. All 17 footprints tested against every OSM/baked footprint and road: 0 overlaps. The two stray approximate Beatty Close blocks (already hidden in the world) are ignored.
+- **Rear of the mid-terrace:** the old 5 m rear plot is replaced by a full-depth garden (to the OSM service lane behind the row, minus a 2.4 m walkway), timber party fences, a 1.8 m brick rear wall with a 2.6 m gate gap and brick piers, and two steel bollards flanking the gate. A and J graffiti (v141), the extension and the no-people bedroom are untouched. UNCERTAIN / guesswork: wall height, bollard spots and garden depth come from the OSM lane geometry and the earlier rear notes, not from a survey or the (undelivered) video description.
+- **Lore label:** floating "JOE'S OLD BEDROOM" over that house, same label style as the other lore labels; no number, no street. No other house is labelled.
+- **Newtown gardens + fences:** 519 rear gardens (patio strip + lawn) behind the OSM semis/houses and the v130 fill plots, 1.8 m brown close-board fences between and behind them (1,298 runs, merged vertex-colour meshes in 160 m cells, distance culled 420 m / 260 m LITE; no per-fence objects). Garden depth stops at the first building, road, lane or path, with a 2.4 m walkway left behind the rear fence. OSM has no garden/fence ways in this area (only barrier=wall on the racecourse edge, left alone).
+- **Collision:** fences are 0.7 m thick solids (feet below 2.4 m), with 2.6 m gate gaps (570 gaps). A raster flood fill with the 0.8 m walking radius checked that every garden can be walked out of; sealed pockets got extra gaps and 9 that still could not were dropped. Fences cross no building footprint and no carriageway (checked offline).
+- Not done / uncertain: back gardens behind buildings that exist only as modelled landmarks are not generated; fence posts are only at ends and gates; ground is assumed flat (y 0).
 
 ## v152 (preview only, 12 Dec 2026) — tower viewpoint redo + Victorian gasholder
 - Kill switch `IE_V152=false` (new `world-v152.js`; the v151 drum room and lift pads are skipped while v152 is on).
