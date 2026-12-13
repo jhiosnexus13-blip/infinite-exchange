@@ -1,10 +1,20 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: v160-grounds branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
+Preview: v161-murals branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v161 (preview only, 13 Dec 2026, kill switch IE_V161)
+- Reprezent Project murals, redrawn from the published paintings and put on the walls they belong to. Press photos are not stored in the repo.
+- Temple Road gable (Welcome to Great Yarmouth), east face of the building beside Market Gates (OSM 175506390). Exact house end UNCERTAIN by a few metres.
+- Joyland promenade wall, east face of way 175853187 (I heart Great Yarmouth / Snails).
+- King's Arms, 229 Northgate Street (way 233704862), south wall: Welcome to Northgate, three panels.
+- Seabreeze Cafe, Pier Gardens, Gorleston, east side of the corner house.
+- South Quay underpass at Nottingham Way (bus stop 52.602753, 1.726544). OSM has no tunnel way, so the mouth is UNCERTAIN by metres. Banner plus the town-wall painting inside.
+- Pleasure Beach east wall (way 179321094, beach side, about 446 m; the jam was reported as 500 m). Six redrawn panels at the south end. The rest of the wall is the dark wall, not invented copies of the other artists. Marram tufts on the dune side.
+- Not placed: the Queen portrait at the railway station (painted over, April 2026), the fire-station mural (indoors, mess room), the Minster fabric hanging (indoors).
 
 ## v160 (preview only, 13 Dec 2026, kill switch IE_V160)
 - Joe: brand logos, names, private homes and people are allowed from this point. This pass does not add logos or people. Gravestones are not given invented names.
