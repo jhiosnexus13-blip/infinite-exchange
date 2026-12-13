@@ -15,6 +15,35 @@ export function initV168({ T, S, warp, fx, P }) {
   const css = document.createElement('style');
   css.textContent = '.mh-btn{position:fixed;z-index:30;left:calc(.6rem + env(safe-area-inset-left));bottom:calc(64px + 1rem);padding:10px 14px;font:700 13px ui-monospace,monospace;color:#ffe9a8;background:#0b0e12;border:1px solid #ffcc66;border-radius:8px;cursor:pointer}.mh-card{position:fixed;z-index:31;left:50%;top:18%;transform:translateX(-50%);width:min(420px,92vw);background:rgba(8,10,14,.94);color:#f4efe4;border:1px solid #ffcc66;border-radius:12px;padding:14px 16px;font:14px/1.45 Georgia,serif}.mh-card button{margin:6px 6px 0 0;padding:8px 12px;font:700 13px ui-monospace,monospace;background:#14181c;color:#ffe9a8;border:1px solid #ffcc66;border-radius:6px;cursor:pointer}.mh-hud{position:fixed;z-index:30;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 12px;background:rgba(8,10,14,.88);color:#ffe9a8;border:1px solid #ffcc66;border-radius:8px;font:600 13px ui-monospace,monospace}';
   document.head.appendChild(css);
+  const grp = new T.Group(); grp.name = 'v168-manhunt'; S.add(grp);
+  const MUSTER = { e: -640, n: 610 };
+  const person = color => {
+    const g = new T.Group();
+    const mat = new T.MeshStandardMaterial({ color, roughness: 0.78 });
+    const limb = (geo, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+    limb(new T.CylinderGeometry(0.16, 0.18, 0.62, 8), 0, 1.15, 0);
+    limb(new T.SphereGeometry(0.13, 8, 6), 0, 1.58, 0);
+    const leg = new T.CylinderGeometry(0.07, 0.06, 0.72, 6);
+    g.userData.legs = [limb(leg, -0.08, 0.36, 0), limb(leg, 0.08, 0.36, 0)];
+    return g;
+  };
+  const placePerson = (mesh, e, n) => { const [x, z] = [e, -n]; mesh.position.set(x, gAt(x, z), z); };
+  /* the game lives in the Market Place, not only on a button */
+  const stand = person(0x1a1a1a); placePerson(stand, MUSTER.e, MUSTER.n); grp.add(stand);
+  const boardC = document.createElement('canvas'); boardC.width = 512; boardC.height = 320;
+  const bg = boardC.getContext('2d'); bg.fillStyle = '#1a120c'; bg.fillRect(0, 0, 512, 320);
+  bg.strokeStyle = '#ffcc66'; bg.lineWidth = 10; bg.strokeRect(12, 12, 488, 296);
+  bg.fillStyle = '#ffe9a8'; bg.textAlign = 'center'; bg.font = 'bold 64px Georgia,serif'; bg.fillText('MANHUNT', 256, 78);
+  bg.font = '28px Georgia,serif'; bg.fillStyle = '#f4efe4';
+  ['The whole town is the zone.', 'Runners hide. Hunters get a ping', 'of where they were, not where', 'they are. Walk up and press F.'].forEach((l, i) => bg.fillText(l, 256, 140 + i * 38));
+  const btex = new T.CanvasTexture(boardC); btex.colorSpace = T.SRGBColorSpace;
+  const board = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({ map: btex, side: T.DoubleSide }));
+  { const [x, z] = [MUSTER.e, -MUSTER.n]; board.position.set(x, gAt(x, z) + 1.7, z + 1.2); }
+  grp.add(board);
+  const edge = new T.Mesh(new T.PlaneGeometry(16, 0.8), new T.MeshBasicMaterial({ color: 0xffcc66, transparent: true, opacity: 0.85, side: T.DoubleSide }));
+  edge.rotation.x = -Math.PI / 2; edge.visible = false; grp.add(edge);
+  const prompt = document.createElement('div'); prompt.className = 'mh-hud'; prompt.hidden = true; prompt.textContent = 'F  ·  start Manhunt';
+  prompt.style.top = 'auto'; prompt.style.bottom = 'calc(72px + env(safe-area-inset-bottom))'; document.body.appendChild(prompt);
   const open = document.createElement('button'); open.className = 'mh-btn'; open.type = 'button'; open.textContent = 'MANHUNT';
   document.body.appendChild(open);
   const card = document.createElement('div'); card.className = 'mh-card'; card.hidden = true;
@@ -53,9 +82,8 @@ export function initV168({ T, S, warp, fx, P }) {
     const p = player();
     const [e0, n0] = p ? enOf(p) : [0, 500];
     const mk = (role, e, n, col) => {
-      const mesh = new T.Mesh(new T.CapsuleGeometry(0.28, 1.1, 3, 6), new T.MeshBasicMaterial({ color: col }));
-      const [x, z] = [e, -n]; mesh.position.set(x, gAt(x, z) + 0.9, z); S.add(mesh);
-      return { role, e, n, mesh, out: false, seen: 0, ping: null };
+      const mesh = person(col); placePerson(mesh, e, n); grp.add(mesh);
+      return { role, e, n, mesh, out: false, ping: null, goal: null };
     };
     /* fill so a solo player still has a hunt: one hunter side, three runner side, counting the player */
     const wantH = 1, wantR = 3;
@@ -112,8 +140,46 @@ export function initV168({ T, S, warp, fx, P }) {
     return list;
   }
 
+  function roadPts() {
+    if (info._roads) return info._roads;
+    const D = fx.v121Data; if (!D || !D.roads) return null;
+    const pts = [];
+    for (const row of D.roads) { if (row[0] < 1) continue; const f = row[4]; for (let i = 0; i < f.length; i += 10) pts.push([f[i], f[i + 1]]); }
+    info._roads = pts; return pts;
+  }
+  function roadStep(e, n, te, tn, away) {
+    const pts = roadPts(); if (!pts || !pts.length) return [e + Math.max(-30, Math.min(30, te - e)), n + Math.max(-30, Math.min(30, tn - n))];
+    let best = null, score = -1e18;
+    for (let k = 0; k < 48; k++) {
+      const p = pts[(Math.random() * pts.length) | 0];
+      const d = Math.hypot(p[0] - e, p[1] - n); if (d < 18 || d > 70) continue;
+      const toward = -Math.hypot(p[0] - te, p[1] - tn);
+      const from = away ? Math.hypot(p[0] - away[0], p[1] - away[1]) : 0;
+      const s = toward * 0.15 + from + d * 0.02;
+      if (s > score) { score = s; best = p; }
+    }
+    return best || [te, tn];
+  }
+  addEventListener('keydown', ev => {
+    if (ev.code !== 'KeyF' || window.__ieInside || game) return;
+    const p = player(); if (!p) return;
+    const [e, n] = enOf(p);
+    if (Math.hypot(e - MUSTER.e, n - MUSTER.n) > 4) return;
+    ev.preventDefault(); open.click();
+  }, true);
+
   return { info, update(t, dt) {
     const p = player();
+    if (p && !info.listed && window.__rideStops) {
+      info.listed = true;
+      window.__rideStops.push({ k: 'manhunt', name: 'Manhunt · Market Place  (then press F)', go() {
+        const q = player(); if (!q) return; q.pos.set(MUSTER.e, gAt(MUSTER.e, -MUSTER.n) + 1.7, -MUSTER.n + 3); q.yaw = Math.PI; if (fx) fx.cullT = 0;
+      } });
+    }
+    if (p && !game) {
+      const [pe, pn] = enOf(p);
+      prompt.hidden = Math.hypot(pe - MUSTER.e, pn - MUSTER.n) > 4;
+    } else prompt.hidden = true;
     if (!game && p) {
       const openInvite = othersIn().find(v => (v.g || '').length >= 4);
       if (openInvite && invite !== openInvite.g.slice(0, 3)) {
@@ -139,20 +205,41 @@ export function initV168({ T, S, warp, fx, P }) {
 
     for (const b of game.bots) {
       if (b.out) { b.mesh.visible = game.me !== 'R'; continue; }
-      const flee = b.role === 'R';
-      let te = b.e + Math.sin(t * 0.3 + b.e) * 40, tn = b.n + Math.cos(t * 0.25 + b.n) * 40;
-      if (!flee && elapsed > HEAD) { const runners = game.bots.filter(x => x.role === 'R' && !x.out); const target = runners[0]; if (target && target.ping) { te = target.ping[0]; tn = target.ping[1]; } else if (game.me === 'R') { te = e; tn = n; } }
-      if (flee && elapsed > HEAD) { te = b.e + (b.e - e) * 0.15; tn = b.n + (b.n - n) * 0.15; }
-      b.e += Math.max(-6, Math.min(6, te - b.e)) * dt * 0.8;
-      b.n += Math.max(-6, Math.min(6, tn - b.n)) * dt * 0.8;
-      b.e = Math.max(ZONE.e0, Math.min(ZONE.e1, b.e)); b.n = Math.max(ZONE.n0, Math.min(ZONE.n1, b.n));
-      const [x, z] = [b.e, -b.n]; b.mesh.position.set(x, gAt(x, z) + 0.9, z);
-      b.mesh.visible = !(game.me === 'R' && b.role === 'H') && !(game.me === 'H' && b.role === 'R');
+      const hide = (game.me === 'R' && b.role === 'H') || (game.me === 'H' && b.role === 'R');
+      b.mesh.visible = !hide;
+      if (!(b.role === 'H' && elapsed < HEAD)) {
+        if (!b.goal || Math.hypot(b.goal[0] - b.e, b.goal[1] - b.n) < 4) {
+          if (b.role === 'H' && elapsed > HEAD) {
+            const marked = game.bots.find(x => x.role === 'R' && x.ping);
+            const target = marked ? marked.ping : [b.e + 30, b.n];
+            b.goal = roadStep(b.e, b.n, target[0], target[1], null);
+          } else b.goal = roadStep(b.e, b.n, b.e + 40, b.n + 40, game.me === 'H' ? [e, n] : null);
+        }
+        const de = b.goal[0] - b.e, dn = b.goal[1] - b.n, L = Math.hypot(de, dn) || 1;
+        const spd = b.role === 'H' ? 2.3 : 1.6;
+        b.e += de / L * spd * dt; b.n += dn / L * spd * dt;
+        b.e = Math.max(ZONE.e0 + 8, Math.min(ZONE.e1 - 8, b.e));
+        b.n = Math.max(ZONE.n0 + 8, Math.min(ZONE.n1 - 8, b.n));
+        b.mesh.rotation.y = Math.atan2(de, -dn);
+        const swing = Math.sin(t * spd * 3) * 0.4;
+        if (b.mesh.userData.legs) { b.mesh.userData.legs[0].rotation.x = swing; b.mesh.userData.legs[1].rotation.x = -swing; }
+      }
+      placePerson(b.mesh, b.e, b.n);
       if (elapsed > HEAD && game.me === 'H' && b.role === 'R' && Math.hypot(e - b.e, n - b.n) < TAG) tagRunner(b);
       if (elapsed > HEAD && game.me === 'R' && b.role === 'H' && Math.hypot(e - b.e, n - b.n) < TAG) {
         game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = 'M' + game.id + (game.me === 'H' ? 'H' : 'O');
       }
     }
+    /* the zone edge only shows when you are standing on it */
+    let edgeD = 1e9, side = 0, at = 0;
+    const ds = [[e - ZONE.e0, 0, n], [ZONE.e1 - e, 1, n], [n - ZONE.n0, 2, e], [ZONE.n1 - n, 3, e]];
+    for (const [d, s] of ds) if (d < edgeD) { edgeD = d; side = s; at = ds[s][2]; }
+    if (edgeD < 28) {
+      edge.visible = true;
+      const ee = side === 0 ? ZONE.e0 : side === 1 ? ZONE.e1 : at;
+      const nn = side >= 2 ? (side === 2 ? ZONE.n0 : ZONE.n1) : at;
+      const [x, z] = [ee, -nn]; edge.position.set(x, gAt(x, z) + 0.08, z); edge.rotation.set(-Math.PI / 2, side < 2 ? Math.PI / 2 : 0, 0);
+    } else edge.visible = false;
     if (elapsed > HEAD && game.me === 'H') {
       const oth = (fx.presence && fx.presence.others) || new Map();
       for (const v of oth.values()) if ((v.g || '') === 'M' + game.id + 'R' && Math.hypot(e - v.x, n - (-v.z)) < TAG) { /* they tag themselves when we are close; we cannot write their tag */ }

@@ -6,6 +6,14 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v171 (preview only, 13 Dec 2026)
+Manhunt is in the town, not only a button.
+
+- A board stands in the Market Place. Walk up to it and press F, or use STOPS. The button is still there.
+- Hunters and runners are people on the streets. They walk the road centrelines. Hunters wait out the head start, then go to the last ping, not a live dot. Runners do not see the hunters.
+- The town is the zone. The edge is only drawn when you are standing on it.
+- Anyone else here is still asked. If nobody joins, the people on the streets are the other side.
+
 ## v170 (preview only, 13 Dec 2026)
 The borough services that were still missing, on the same street graph. No straight lines through the blocks.
 

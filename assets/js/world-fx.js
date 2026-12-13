@@ -106,7 +106,7 @@ export function buildEnvironment(o) {
   if (window.IE_V163 !== false) import('./world-v163.js?v=171').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=169').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
-  if (window.IE_V168 !== false) import('./world-v168.js?v=169').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
+  if (window.IE_V168 !== false) import('./world-v168.js?v=172').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
   if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
