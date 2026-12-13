@@ -103,10 +103,11 @@ export function buildEnvironment(o) {
   if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
   if (window.IE_V161 !== false) import('./world-v161.js?v=167').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
   if (window.IE_V162 !== false) import('./world-v162.js?v=168').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
-  if (window.IE_V163 !== false) import('./world-v163.js?v=170').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
+  if (window.IE_V163 !== false) import('./world-v163.js?v=171').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=169').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
   if (window.IE_V168 !== false) import('./world-v168.js?v=169').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
+  if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));

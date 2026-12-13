@@ -88,18 +88,32 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const ROUTES = [];
   const buses = [];
   const FALLBACK = [
-    { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7, stops: [[0, -1040, 'Pleasure Beach'], [0, -430, 'Wellington Pier'], [0, 140, 'Tower'], [6, 490, 'Joyland'], [8, 560, 'Britannia Pier'], [12, 1400, 'Venetian Waterways'], [18, 2280, 'North Drive'], [168, 2672, 'Iron Duke']] },
-    { id: '8', name: 'First 8', open: false, speed: 8, stops: [[-40, 2488, 'Chaucer Road'], [-175, 1840, 'Salisbury Road'], [-670, 900, 'Northgate'], [-562, 533, 'Market Gates'], [-760, 312, 'Town Hall'], [-700, 40, 'Southtown'], [-420, -3000, 'Gorleston High Street']] }
+    { id: '1', name: '1 to Lowestoft', open: false, speed: 8 },
+    { id: '1A', name: '1A via Hemsby', open: false, speed: 8 },
+    { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7 },
+    { id: '2', name: '2 to James Paget', open: false, speed: 8 },
+    { id: '3', name: '3 to Burgh Castle', open: false, speed: 8 },
+    { id: '7', name: '7 to Norwich', open: false, speed: 9 },
+    { id: '8', name: '8 to James Paget', open: false, speed: 8 }
   ];
+  function blind(g, id) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d'); x.fillStyle = '#111418'; x.fillRect(0, 0, 256, 64);
+    x.fillStyle = '#ffe08a'; x.font = 'bold 42px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(id, 128, 32);
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+    const m = new T.Mesh(new T.PlaneGeometry(1.15, 0.3), new T.MeshBasicMaterial({ map: tex }));
+    m.position.set(0, 2.12, 5.55); g.add(m);
+  }
   function layBuses(spec, paths) {
     if (buses.length) return;
     for (const s of spec) {
       const road = paths && paths[s.id];
-      const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road ? road.stops : s.stops };
-      const line = road ? road.path : r.stops.map(([e, n]) => [e, n]);
-      const chain = line.concat(line.slice(1, -1).reverse());
+      if (!road || !road.path || road.path.length < 2) continue;
+      const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road.stops };
+      const chain = road.path.concat(road.path.slice(1, -1).reverse());
       r.path = enPath(chain);
-      r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); sign(name, e + 4, n, 0.2, 3.4, 0.7, 2.6); box(grp, 0xd71920, 0.15, 2.4, 0.15, x, gAt(x, z) + 1.2, z); return { x, z, name }; });
+      r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); return { x, z, e, n, name }; });
       ROUTES.push(r);
       for (let k = 0; k < 2; k++) {
         const g = new T.Group();
@@ -108,14 +122,27 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
         if (r.open) box(g, 0xf4efe4, 2.45, 0.7, 2.2, 0, 2.5, -4.2);
         else box(g, 0xf6f1e6, 2.48, 0.22, 11.2, 0, 2.5, 0);
         box(g, 0xffe08a, 2.2, 0.28, 1.3, 0, 2.15, 4.6);
+        blind(g, r.id);
         for (const z of [-3.2, 3.2]) for (const x of [-1.15, 1.15]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.28, 10), mat(0x1a1a1a)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
         grp.add(g);
-        buses.push({ g, route: r, s: r.path.L * (k / 2), wait: 0, since: 10, bell: false });
+        const phase = (k + (s.id === '1A' ? 0.25 : 0)) / 2;
+        buses.push({ g, route: r, s: r.path.L * phase, wait: 0, since: 10, bell: false });
       }
     }
-    info.buses = buses.length; info.busRoads = !!(paths && paths['1C']);
+    const flags = new Map();
+    for (const r of ROUTES) for (const s of r.worldStops) {
+      const k = Math.round(s.e / 30) + ':' + Math.round(s.n / 30);
+      const f = flags.get(k) || flags.set(k, { e: s.e, n: s.n, name: s.name.split('\n')[0], ids: [] }).get(k);
+      if (!f.ids.includes(r.id)) f.ids.push(r.id);
+    }
+    for (const f of flags.values()) {
+      const [x, z] = W(f.e, f.n);
+      sign(f.name + '\n' + f.ids.join('  '), f.e + 5, f.n, 0.3, 4.2, 1.5, 2.8);
+      box(grp, 0xd71920, 0.15, 2.6, 0.15, x, gAt(x, z) + 1.3, z);
+    }
+    info.buses = buses.length; info.busRoads = ROUTES.map(r => r.id).join(',');
   }
-  fetch(new URL('../data/v169-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => layBuses(FALLBACK, d)).catch(() => layBuses(FALLBACK, null));
+  fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => layBuses(FALLBACK, d)).catch(() => { info.busRoads = 'missing'; });
 
   /* ---------- rides ---------- */
   const cars = [];

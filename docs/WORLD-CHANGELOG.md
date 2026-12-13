@@ -6,6 +6,18 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v170 (preview only, 13 Dec 2026)
+The borough services that were still missing, on the same street graph. No straight lines through the blocks.
+
+- 1 and 1A: Caister Road, Fuller's Hill, Market Gates, Southtown, Gorleston High Street, Lowestoft Road. They share that spine inside the model. 1A's Hemsby and Martham loop, and the run on to Lowestoft, are past the edge. The board there says so.
+- 2: Market Gates, King Street, Barrack Road, Peggotty Road, Gorleston, Burgh Road. It carries on to Bradwell and the James Paget Hospital off the model.
+- 3: the same way as far as Burgh Road, then on to Burgh Castle, which is also off the model.
+- 7: Market Gates, Fuller's Hill, Caister Road, the Caister bypass. Then Filby, Acle and Norwich, off the model.
+- 8: Caister Road, Newtown, Northgate, Market Gates, Southtown, Gorleston High Street, the Magdalen estate. Then the James Paget Hospital.
+- 1C stays the open-top seafront bus.
+- Each flag names the stop and lists every service that calls. The blind on the bus is the route number.
+- The Rows and the other town-centre footways (OSM, 258 ways) are drawn and named: Kitty Witches Row, Market Row, the Victoria Arcade, and the rest. The big pedestrian areas that are already streets were not painted over.
+
 ## v169 (preview only, 13 Dec 2026)
 The buses were straight lines between stops, so route 8 went through the buildings. They now follow the road centrelines already in the map (the v121 street graph). 1C stays on the seafront roads. 8 goes through the streets from Chaucer Road to Gorleston, including the long way round rather than across the blocks. The stop flags moved onto the road. The Iron Duke flag is on North Drive.
 
