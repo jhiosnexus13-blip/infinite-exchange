@@ -85,7 +85,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   /* ---------- First buses ---------- */
   const ROUTES = [
     { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7, stops: [[0, -1040, 'Pleasure Beach'], [0, -430, 'Wellington Pier'], [0, 140, 'Tower'], [6, 490, 'Joyland'], [8, 560, 'Britannia Pier'], [12, 1400, 'Venetian Waterways'], [18, 2280, 'North Drive']] },
-    { id: '8', name: 'First 8', open: false, speed: 8, stops: [[-80, 2400, 'Newtown'], [-175, 1840, 'Salisbury Road'], [-670, 900, 'Northgate'], [-562, 533, 'Market Gates'], [-760, 312, 'Town Hall'], [-700, 40, 'Southtown'], [-420, -3000, 'Gorleston High Street']] }
+    { id: '8', name: 'First 8', open: false, speed: 8, stops: [[-40, 2488, 'Chaucer Road'], [-175, 1840, 'Salisbury Road'], [-670, 900, 'Northgate'], [-562, 533, 'Market Gates'], [-760, 312, 'Town Hall'], [-700, 40, 'Southtown'], [-420, -3000, 'Gorleston High Street']] }
   ];
   const buses = [];
   for (const r of ROUTES) {
@@ -128,27 +128,17 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const spins = [];
   const shed = (name, e, n, spin) => { const [x, z] = W(e, n), y = gAt(x, z); box(grp, 0x3a4550, 7, 4, 8, x, y + 2, z); sign(name, e, n + 5, 0, 6, 1, 4.6);
     if (spin) { const a = new T.Group(); a.position.set(x, y, z); box(a, 0xf2c14e, 0.4, 0.4, 6, 0, 3.2, 0); grp.add(a); spins.push(a); } };
-  [['Dodgems', 8, -1135], ['Cups & Saucers', 30, -1148, 1], ['Flying Dumbo', 34, -1028, 1], ['Family Star', -6, -1170, 1], ['Whirlwind', -34, -1145, 1], ['Disko', 18, -1188, 1], ['Lightning 360', -24, -1185], ['Yo-Yo', 38, -1092, 1], ['Pendulum', -38, -1096], ['Haunted Hotel', -10, -1008], ['Ghost Ship', 22, -1210], ['Fun Factory', 2, -1004], ['Floaty Boaty', 36, -998], ['Raft Ride', -30, -1006], ['Reverse Time', 14, -978], ['Twister', -16, -976], ['Polar Express', 0, -1235], ['Snails & Fairy Tales', 22, -978], ['Bonanza', -22, -1235], ['4D Cinema', 16, -1238], ['Monorail', -42, -1105]].forEach(s => shed(...s));
+  /* v165: the grey shed blocks are gone. They were not the real park and they sat on top of the seafront. */
   sign('JOYLAND', 96, 500, -Math.PI / 2, 8, 1.4, 6);
   { const [x, z] = W(98, 500); const wheel = new T.Group(); wheel.position.set(x, gAt(x, z) + 5, z); wheel.rotation.y = Math.PI / 2; const ring = new T.Mesh(new T.TorusGeometry(4, 0.15, 6, 20), mat(0xf4f6f8)); wheel.add(ring); grp.add(wheel); spins.push(ring); }
   const pirate = new T.Group(); { const [x, z] = W(66, 506); pirate.position.set(x, gAt(x, z) + 2.2, z); box(pirate, 0x6b3a1e, 2, 1.4, 6, 0, 0, 0); grp.add(pirate); }
   box(grp, 0x1a4a6a, 6, 4, 3, ...(() => { const [x, z] = W(72, 489); return [x, gAt(x, z) + 2, z]; })());
   sign("NEPTUNE'S\nKINGDOM", 72, 486, Math.PI, 5, 1.4, 4.2);
 
-  /* ---------- Town Hall pots and the Hall Quay stop is on route 8 ---------- */
-  for (let i = 0; i < 8; i++) { const e = -792 + i * 4.2, n = 302 + i * 1.6, [x, z] = W(e, n), y = gAt(x, z);
-    box(grp, 0xa15a32, 0.55, 0.45, 0.55, x, y + 0.28, z); box(grp, [0xd8323c, 0xf2c21a, 0xf08cb0, 0x2f6b4f][i % 4], 0.5, 0.35, 0.5, x, y + 0.62, z); }
-  info.pots = 8;
-
-  /* ---------- Gorleston: Cliff Hotel, stairs, Ocean Rooms, arcade ---------- */
-  { const [x, z] = W(-375, -3624), y = gAt(x, z); box(grp, 0xf4efe4, 16, 9, 12, x, y + 4.5, z); sign('CLIFF HOTEL', -375, -3614, 0, 8, 1.2, y + 8); }
-  { const [x, z] = W(-250, -3560), y = gAt(x, z); box(grp, 0xd9d3c5, 18, 7, 12, x, y + 3.5, z); sign('OCEAN ROOMS', -250, -3552, 0, 8, 1.2, 6); }
-  { const [x, z] = W(-228, -3560), y = gAt(x, z); box(grp, 0x1a1a1a, 10, 5, 8, x, y + 2.5, z); sign('AMUSEMENTS', -228, -3554, 0, 6, 1, 5); }
-  for (let i = 0; i < 22; i++) {
-    const f = i / 21, e = -250 + (-375 - -250) * f, n = -3560 + (-3624 - -3560) * f, [x, z] = W(e, n), y = gAt(x, z);
-    box(grp, 0xb7b1a6, 2.2, 0.18, 0.7, x, y + 0.12, z);
-  }
-  info.gorleston = true;
+  /* v165: Town Hall pots removed. The planted bed, railings and shelter from v139 are the real front.
+     Gorleston boxes removed. The curved Ocean Rooms was already in the world and the new block was covering it. */
+  info.pots = 'previous bed kept';
+  info.gorleston = 'previous building kept';
 
   /* ---------- dirt track, Barnard Bridge to the old High School, behind Morrisons ---------- */
   ribbon([[-60, 2210], [-78, 2080], [-100, 1960], [-125, 1860], [-148, 1832], [-140, 1802]], 3.4, 0x8a7048, 0.05);

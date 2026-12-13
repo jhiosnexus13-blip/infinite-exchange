@@ -6,6 +6,16 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v165 (preview only, 13 Dec 2026)
+Audit against the placements from before this session, and against the real ground.
+
+- Ocean Rooms: the plain box, the arcade box, the Cliff Hotel box and the stair slabs are gone. They were sitting on top of the curved building that was already there.
+- Community centre: route 8 was stopping at e -80, n 2400, which is the south wall of the centre. That bus was the block. The stop is now on Chaucer Road at e -40, n 2488, clear of the building. The centre's own brick and pitched roof are untouched.
+- Marram: only east of e 178, which is the dune side of North Drive and the waterways. It no longer grows on the road, the pavements, Jellicoe, or the Iron Duke. The Iron Duke brick, the tarmac and the dune texture are not replaced.
+- Pleasure Beach: the row of grey shed blocks is gone. The roller coaster, Big Apple, Gallopers and Sky Drop stay.
+- Town Hall: the extra pots are gone. The planted bed and shelter from the earlier front stay.
+- The guessed North Gate arch and the four figures in the street are gone. The King's Arms mural still shows the gate and the nurses.
+
 ## v164 (preview only, 13 Dec 2026, kill switch IE_V164)
 - Joyland rides are no longer fixed-speed loops.
 - Tyrolean Tubs: Horace Cole's powered Virginia Reel. The motor holds about 2 m/s on the metal climb. On the drops the tub freewheels under gravity, capped so it stays a children's ride. Curvature of the trough kicks a loose tub into a spin, and the spin reverses when the bend reverses. A tub behind another one will not run into it.

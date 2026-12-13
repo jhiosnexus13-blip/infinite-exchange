@@ -56,12 +56,10 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
     box(grp, 0x8d8a82, 2.2, 6.5, 2.2, x - Math.cos(yaw) * 3.2, y + 3.2, z - Math.sin(yaw) * 3.2);
     box(grp, 0x8d8a82, 2.2, 6.5, 2.2, x + Math.cos(yaw) * 3.2, y + 3.2, z + Math.sin(yaw) * 3.2);
     box(grp, 0x6e6b64, 8.2, 1.1, 1.6, x, y + 5.6, z, yaw); };
-  gate(-675, 990, 0.15); info.northgate = true;
+  info.northgate = 'not placed; the old footing was a guess in the street';
 
   /* Nurses: four plain figures on a plinth in front of the King's Arms mural. No faces. */
-  for (let i = 0; i < 4; i++) { const [x, z] = W(-678 + i * 1.1, 951.5), y = gAt(x, z);
-    box(grp, 0xc4b49a, 0.42, 1.15, 0.28, x, y + 0.7, z); box(grp, 0xf2f2f0, 0.46, 0.18, 0.32, x, y + 1.25, z); }
-  info.nurses = 4;
+  info.nurses = 'mural only';
 
   /* Joyland Snails, 1949 ride, around the green mountain. */
   const snails = [];
@@ -94,9 +92,16 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
      The main seafront beach, south of that, stays almost bare. */
   const tuft = new T.ConeGeometry(0.28, 0.9, 5);
   const spots = [];
-  const pushBand = (e0, e1, n0, n1, step) => { for (let n = n0; n <= n1; n += step) for (let e = e0; e <= e1; e += step * 0.85) if (((e * 3 + n) | 0) % 3 !== 0) spots.push([e, n, 0.7 + ((e * n) % 7) / 10]); };
-  pushBand(155, 245, 1424, 1900, LITE ? 7 : 4.2);
-  pushBand(50, 190, 1900, 2650, LITE ? 9 : 5.5);
+  /* East of North Drive (centre e 152, carriageway and both pavements out to ~e 168)
+     and east of the waterways paths. Nothing on the Iron Duke, Jellicoe, or the roads. */
+  const pushBand = (e0, e1, n0, n1, step) => { for (let n = n0; n <= n1; n += step) for (let e = e0; e <= e1; e += step * 0.85) {
+    if (e < 178) continue;
+    if (Math.abs(e - 152) < 22) continue;
+    if (((e * 3 + n) | 0) % 3 === 0) continue;
+    spots.push([e, n, 0.7 + ((e * n) % 7) / 10]);
+  } };
+  pushBand(178, 250, 1424, 1900, LITE ? 8 : 5);
+  pushBand(178, 255, 1900, 2780, LITE ? 9 : 5.5);
   const im = new T.InstancedMesh(tuft, new T.MeshBasicMaterial({ color: 0x6d8a3e }), spots.length);
   const MX = new T.Matrix4(), V = new T.Vector3();
   spots.forEach(([e, n, s], i) => { const [x, z] = W(e, n); V.set(x, gAt(x, z) + 0.4 * s, z); MX.makeTranslation(V.x, V.y, V.z); MX.scale(new T.Vector3(s, s, s)); im.setMatrixAt(i, MX); });
