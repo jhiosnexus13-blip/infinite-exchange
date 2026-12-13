@@ -1,10 +1,20 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: v158 viewpoint-room branch (not live). Previous preview was https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=157
+Preview: v159-greens branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v159 (preview only, 13 Dec 2026, kill switch IE_V159)
+- Greens pass, from OSM footprints only (api.openstreetmap.org, 13 Dec 2026). No standard-size template laid over a different field.
+- Beaconsfield Recreation Ground (way 175892879) and its four soccer pitches (175892875, 175892877, 175892878, 175892887): mown fill, touchline on the mapped edge, halfway line and a 9.15 m centre circle only where the pitch is a clean four-sided ring wide enough. Penalty boxes not drawn (not measured).
+- Wellesley cluster: Great Yarmouth Town FC pitch (423113523) the same way; OSM calls the surrounding grass Sandown Recreation Ground (179575394). Athletics runways and sand pits that OSM maps here are drawn (tartan / sand). East Stand building left to the existing mesh.
+- Barnard Bridge playing field: unnamed recreation_ground 231992912, about 70 m north of Barnard Avenue. Grass only. Identity UNCERTAIN (OSM has no name and no pitch ways, so no lines).
+- Charter Academy fields (175893140, 175894701) and the soccer pitches on them.
+- Yarmouth Stadium: grass inside the mapped greyhound inner rail (1232404809) plus that rail. Stands and the motor track are not in this pass.
+- Bure Academy: not painted. OSM has the school outline and no pitch polygon; filling the outline would cover the building.
+- Viewpoint room, Newtown, the airstrip surfaces and the piers are untouched.
 
 ## v158 (preview only, 13 Dec 2026, kill switch IE_V158)
 - Arena Tower viewpoint room: windows are opaque again (solid blue glazing, same blue as the tower). The v152 interior is unchanged: dark carpet with the gold pattern, round wooden tables on dark pedestals, wooden-armed chairs, white frames, dark-red skirting, cream band, both entry portals and both return pads.
