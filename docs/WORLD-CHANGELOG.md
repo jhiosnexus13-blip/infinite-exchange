@@ -1,10 +1,19 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: v159-greens branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
+Preview: v160-grounds branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v160 (preview only, 13 Dec 2026, kill switch IE_V160)
+- Joe: brand logos, names, private homes and people are allowed from this point. This pass does not add logos or people. Gravestones are not given invented names.
+- Racecourse (OSM relation 3118342, rings already in newtown-extra.json): the turf between the rails and the infield are now solid grass. The old green was a 22% transparent sheet under the ground texture, so it did not show. Rails and the Lord Nelson Stand are untouched.
+- Cemeteries: the v147 grid (a stone about every 4.3 x 2.7 m) is hidden. The same three OSM yards are grassed and relaid much thinner (about 14-20 m apart, more than half the slots left empty) with mixed stones: headstone, cross, ledger slab, box tomb, round-top. More yews. Paths, buildings and the yard edge stay clear.
+- Bure Park (way 200289880) and its pitch-and-putt (way 200290435).
+- Bure Academy field: unnamed recreation_ground 232263537 immediately beside the school (way 36884473). The school outline itself is not painted, so the building stays visible. Identity of the field UNCERTAIN (OSM has no name).
+- The small park on the Fisher Avenue side of that field: playground way 231889431.
+- Viewpoint room untouched.
 
 ## v159 (preview only, 13 Dec 2026, kill switch IE_V159)
 - Greens pass, from OSM footprints only (api.openstreetmap.org, 13 Dec 2026). No standard-size template laid over a different field.
