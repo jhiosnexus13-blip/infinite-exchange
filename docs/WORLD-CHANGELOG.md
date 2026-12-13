@@ -8,6 +8,7 @@ Protocols carried into every entry: free tiers only; phone-light (shared/instanc
 
 ## v158 (preview only, 13 Dec 2026, kill switch IE_V158)
 - Arena Tower viewpoint room: windows are opaque again (solid blue glazing, same blue as the tower). The v152 interior is unchanged: dark carpet with the gold pattern, round wooden tables on dark pedestals, wooden-armed chairs, white frames, dark-red skirting, cream band, both entry portals and both return pads.
+- Frame outside the panes (white surround, blue mullions, cream sill, head rail) is opaque from inside the room only. The street side of the tower is unchanged.
 - v151's simpler bench room stays off. Newtown, the airstrip, Wellington Pier and the gasholder are untouched. `IE_V158=false` puts the see-through panes (opacity 0.1) back.
 
 ## v157 (preview only, 12 Dec 2026, kill switch IE_V157)
