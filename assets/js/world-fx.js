@@ -101,7 +101,7 @@ export function buildEnvironment(o) {
   if (window.IE_V158 !== false) import('./world-v158.js?v=159').then(m => { fx.v158 = m.initV158({ T, S, warp }); }).catch(e => worldErr('v158', e)); // v158: viewpoint room windows opaque again; v152 carpet, tables and chairs stay
   if (window.IE_V159 !== false) import('./world-v159.js?v=160').then(m => { fx.v159 = m.initV159({ T, S, warp, LITE }); }).catch(e => worldErr('v159', e)); // v159: OSM greens and pitches (preview only)
   if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
-  if (window.IE_V161 !== false) import('./world-v161.js?v=162').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
+  if (window.IE_V161 !== false) import('./world-v161.js?v=167').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
   if (window.IE_V162 !== false) import('./world-v162.js?v=166').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
   if (window.IE_V163 !== false) import('./world-v163.js?v=166').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=166').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics

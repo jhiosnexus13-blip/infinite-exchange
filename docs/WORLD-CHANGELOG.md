@@ -6,6 +6,12 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v166 (preview only, 13 Dec 2026)
+Murals faced the wrong way, and the Joyland one was off the promenade wall.
+
+- They now face the street. East walls face east. The Joyland painting sits on the east edge of the park, from the corner at n 487 up to n 504, not at the south end.
+- Each painting is new. It follows the real wall: the same words, the same colours, the same subjects (Temple Road gable, Snails, Northgate panels, Gorleston postcard, town-wall underpass, Pleasure Beach run). The press photographs are not used as textures.
+
 ## v165 (preview only, 13 Dec 2026)
 Audit against the placements from before this session, and against the real ground.
 
