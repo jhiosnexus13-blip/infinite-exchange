@@ -6,6 +6,18 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v163 (preview only, 13 Dec 2026, kill switch IE_V163)
+- Seafront land train is solid now (cream carriages, red engine), and it turns at Pleasure Beach instead of running out to the harbour mouth. Stops: North Drive, Venetian Waterways, Britannia Pier, Joyland, Tower, Wellington Pier, Pleasure Beach. Board it the same way as before.
+- National railway: a Greater Anglia unit shuttles the Wherry line from the station throat west, then south toward Breydon, as far as the map goes. The line to Norwich continues off the map. F at the platform to board, F to get off.
+- First buses, two on each route, running back and forth. 1C open-top along the seafront. 8 from Newtown via Salisbury Road, Northgate, Market Gates, the Town Hall, Southtown and Gorleston High Street. They pause at the stops. F to board when one is there. B, or the BELL button, rings and puts you off at the next stop.
+- Giant Wheel checked: the disk faces the beach and Marine Parade. Left that way.
+- Town Hall: eight planted pots along the Hall Plain front. The route 8 stop is the Hall Quay stop.
+- Joyland: Tyrolean Tubs and the Spook Express can be ridden (F). Balloon wheel faces the beach. Pirate ship, Neptune's Kingdom front.
+- Pleasure Beach: wooden Roller Coaster, Big Apple, Gallopers and Sky Drop can be ridden. The other current rides are on the lot as working models (Dodgems, Cups, Dumbo, Family Star, Whirlwind, Disko, Lightning 360, Yo-Yo, Pendulum, Haunted Hotel, Ghost Ship, Fun Factory, Floaty Boaty, Raft, Reverse Time, Twister, Polar Express, Snails and Fairy Tales, Bonanza, 4D cinema, Monorail). The log flume is not there. It has gone.
+- Gorleston: Cliff Hotel on the cliff, steps down to Ocean Rooms and the amusement arcade on the lower ground.
+- Dirt track, unpaved, from the south side of Barnard Bridge across the field to Great Yarmouth High School (now Charter Academy), passing behind the Morrisons opposite the Golfers Arms.
+- Routes are stop to stop. They do not yet follow every side street. The whole town is not finished in this pass.
+
 ## v162 (preview only, 13 Dec 2026, kill switch IE_V162)
 - Station portrait is back on the concourse front, even though it was painted over in April 2026.
 - Fire station, Friars Lane (v139 footprint): walk up and press F for the mess room. The mural is on the inside wall, motto AESTIMEMUR AGENDO, old engine and new engine. F again to leave.

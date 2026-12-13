@@ -17,7 +17,8 @@ export function initTrain(o) {
   for (let i = 0; i < south.length; i++) { const k = south.findIndex((p, j) => j > i && p[0] === south[i][0] && p[1] === south[i][1]); if (k > 0) south.splice(i + 1, k - i); } // drop the Britannia Pier out-and-back spur
   const north = [[114, 2371], [112, 2123], [107, 1789]]; // North Drive (OSM) up to the seafront shelter
   const spur = []; if (G.harbour_spur) { const c = G.harbour_spur.coords; for (let i = 2; i < c.length; i += 2) spur.push([c[i], c[i + 1]]); }
-  let en = north.concat(south.reverse(), spur);
+  const v163 = window.IE_V163 !== false;
+  let en = north.concat(south.reverse(), v163 ? [] : spur); // v163: the land train turns at Pleasure Beach, it does not run out to the harbour mouth
   for (let it = 0; it < 3; it++) { const o2 = [en[0]]; for (let i = 0; i < en.length - 1; i++) { const a = en[i], b = en[i + 1]; o2.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o2.push(en[en.length - 1]); en = o2; } // v42: Chaikin-rounded corners (smooth ride)
   const path = en.map(([e, n]) => warp(e, n)), cum = [0];
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + path[i].distanceTo(path[i - 1]));
@@ -28,7 +29,15 @@ export function initTrain(o) {
     const f = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / l2)), px = a.x + vx * f, pz = a.z + vz * f, d = (px - x) ** 2 + (pz - z) ** 2; if (d < best) { best = d; bs = cum[i - 1] + Math.sqrt(l2) * f; } } return [bs, Math.sqrt(best)]; };
   const loc = (lat, lon) => ({ e: (lon - ORG.lon) * Math.cos(ORG.lat * Math.PI / 180) * 111320, n: (lat - ORG.lat) * 110540 });
   const tmp = {};
-  const stops = STOPS.map(([k, name, lat, lon]) => { const q = loc(lat, lon), w = warp(q.e, q.n), [s] = project(w.x, w.z); at(s, tmp);
+  const LIST = v163 ? [
+    ['north_drive', 'North Drive', 52.624514, 1.738397],
+    ['waterways', 'Venetian Waterways', 52.6162, 1.7372],
+    ['britannia_pier', 'Britannia Pier', 52.6081748, 1.7395651],
+    ['joyland', 'Joyland', 52.60793, 1.73672],
+    ['tower_complex', 'Tower', 52.604471, 1.736196],
+    ['wellington_pier', 'Wellington Pier', 52.5993089, 1.7366743],
+    ['pleasure_beach', 'Pleasure Beach', 52.5937437, 1.7355419]] : STOPS;
+  const stops = LIST.map(([k, name, lat, lon]) => { const q = loc(lat, lon), w = warp(q.e, q.n), [s] = project(w.x, w.z); at(s, tmp);
     // platform on the landward (west) side of the road
     if (k === 'north_drive') { const dx = w.x - tmp.x, dz = w.z - tmp.z, l = Math.hypot(dx, dz) || 1; // the real seafront shelter IS this stop: board on its road side
       return { k, name, s, x: w.x - dx / l * 4, z: w.z - dz / l * 4, rx: tmp.x, rz: tmp.z, nx: -dx / l, nz: -dz / l, real: true }; }
@@ -43,13 +52,13 @@ export function initTrain(o) {
     const lab = LBL('🚂 ' + st.name.toUpperCase(), '#00e5ff', LITE ? 1.6 : 1.8); lab.position.set(st.x, 5.6, st.z); S.add(lab); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sv, 3));
   const sMat = new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const shel = new T.LineSegments(sg, sMat); shel.raycast = () => {}; S.add(shel);
+  const shel = new T.LineSegments(sg, sMat); shel.name = 'seafront-train-stops'; shel.raycast = () => {}; S.add(shel);
   // ---- train (v42): engine + 3 open-sided carriages with canopy roofs, one dynamic LineSegments with vertex colours ----
   const SEGS = 52, NV = CARS.length * SEGS * 2, tp = new Float32Array(NV * 3), tc = new Float32Array(NV * 3);
   { let v = 0; for (const [, hex] of CARS) { const c = new T.Color(hex); for (let i = 0; i < SEGS * 2; i++, v++) { tc[v * 3] = c.r; tc[v * 3 + 1] = c.g; tc[v * 3 + 2] = c.b; } } }
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(tp, 3)); tg.setAttribute('color', new T.BufferAttribute(tc, 3));
   const tMat = new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const train = new T.LineSegments(tg, tMat); train.frustumCulled = false; train.raycast = () => {}; S.add(train);
+  const train = new T.LineSegments(tg, tMat); train.name = 'seafront-train-wire'; train.frustumCulled = false; train.raycast = () => {}; S.add(train);
   const hit = new T.Mesh(new T.BoxGeometry(CW + 2, CH + 2, 30), new T.MeshBasicMaterial({ visible: false })); S.add(hit);
   // v62: solid carriage floors (opaque decks under the wire frames, so riding never shows the road through your feet)
   const floorG = new T.Group(); floorG.name = 'train-floor'; S.add(floorG);

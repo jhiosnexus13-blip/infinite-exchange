@@ -103,6 +103,7 @@ export function buildEnvironment(o) {
   if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
   if (window.IE_V161 !== false) import('./world-v161.js?v=162').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
   if (window.IE_V162 !== false) import('./world-v162.js?v=163').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
+  if (window.IE_V163 !== false) import('./world-v163.js?v=164').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));
@@ -1122,6 +1123,7 @@ export function updateWorldFX(t, dt) {
   if (fx.v160) { try { fx.v160.update(t, dt); } catch (e) { worldErr('v160', e); fx.v160 = null; } }
   if (fx.v161) { try { fx.v161.update(t, dt); } catch (e) { worldErr('v161', e); fx.v161 = null; } }
   if (fx.v162) { try { fx.v162.update(t, dt); } catch (e) { worldErr('v162', e); fx.v162 = null; } }
+  if (fx.v163) { try { fx.v163.update(t, dt); } catch (e) { worldErr('v163', e); fx.v163 = null; } }
   if (fx.v153) { try { fx.v153.update(t, dt); } catch (e) { worldErr('v153', e); fx.v153 = null; } }
   if (fx.v143) { try { fx.v143.update(t, dt); } catch (e) { worldErr('v143', e); fx.v143 = null; } }
   if (fx.v135) { try { fx.v135.update(t, dt); } catch (e) { worldErr('v135', e); fx.v135 = null; } }
