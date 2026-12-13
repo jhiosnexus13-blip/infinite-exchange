@@ -90,21 +90,28 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
 
   /* Marram. Dense from the Newtown end down to halfway along the Waterways.
      The main seafront beach, south of that, stays almost bare. */
-  const tuft = new T.ConeGeometry(0.28, 0.9, 5);
+  const blade = () => { const g = new T.PlaneGeometry(0.16, 0.5); g.translate(0, 0.25, 0); return g; };
+  const a = blade(), b = blade(); b.rotateY(Math.PI / 2);
+  const tuft = new T.BufferGeometry();
+  const pa = a.attributes.position.array, pb = b.attributes.position.array, pos = new Float32Array(pa.length + pb.length);
+  pos.set(pa, 0); pos.set(pb, pa.length); tuft.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const ia = a.index.array, ib = b.index.array, idx = new Uint16Array(ia.length + ib.length);
+  idx.set(ia, 0); for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + pa.length / 3;
+  tuft.setIndex(new T.BufferAttribute(idx, 1));
   const spots = [];
   /* East of North Drive (centre e 152, carriageway and both pavements out to ~e 168)
      and east of the waterways paths. Nothing on the Iron Duke, Jellicoe, or the roads. */
   const pushBand = (e0, e1, n0, n1, step) => { for (let n = n0; n <= n1; n += step) for (let e = e0; e <= e1; e += step * 0.85) {
-    if (e < 178) continue;
+    if (e < 200) continue;
     if (Math.abs(e - 152) < 22) continue;
     if (((e * 3 + n) | 0) % 3 === 0) continue;
     spots.push([e, n, 0.7 + ((e * n) % 7) / 10]);
   } };
   pushBand(178, 250, 1424, 1900, LITE ? 8 : 5);
   pushBand(178, 255, 1900, 2780, LITE ? 9 : 5.5);
-  const im = new T.InstancedMesh(tuft, new T.MeshBasicMaterial({ color: 0x6d8a3e }), spots.length);
+  const im = new T.InstancedMesh(tuft, new T.MeshBasicMaterial({ color: 0x6d8a3e, side: T.DoubleSide }), spots.length);
   const MX = new T.Matrix4(), V = new T.Vector3();
-  spots.forEach(([e, n, s], i) => { const [x, z] = W(e, n); V.set(x, gAt(x, z) + 0.4 * s, z); MX.makeTranslation(V.x, V.y, V.z); MX.scale(new T.Vector3(s, s, s)); im.setMatrixAt(i, MX); });
+  const Q = new T.Quaternion(); spots.forEach(([e, n, s], i) => { const [x, z] = W(e, n); V.set(x, gAt(x, z), z); MX.compose(V, Q, new T.Vector3(s, 0.7 + s * 0.4, s)); im.setMatrixAt(i, MX); });
   grp.add(im); info.marram = spots.length;
 
   /* Interiors: mess room and Minster nave, same pattern as the cinema. */

@@ -74,7 +74,10 @@ export function initV164({ T, S, warp, P }) {
     [98, 490, 0.35, 1], [88, 500, 0.4, 1], [74, 498, 0.35, 1], [64, 488, 0.35, 1]
   ]);
 
-  const makeTub = (i, n, col) => { const g = new T.Group(); g.add(mesh(col, 1.5, 0.7, 1.5, 0, 0.45, 0)); grp.add(g); return { g, s: tubsT.L * i / n, speed: 1.2, omega: 0, spin: i, powered: true }; };
+  const makeTub = (i, n, col) => { const g = new T.Group();
+    const rim = new T.Mesh(new T.CylinderGeometry(0.85, 0.95, 0.55, 16), new T.MeshBasicMaterial({ color: col })); rim.position.y = 0.4; g.add(rim);
+    const seat = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 0.2, 8), new T.MeshBasicMaterial({ color: 0x6b3a1e })); seat.position.y = 0.55; g.add(seat);
+    grp.add(g); return { g, s: tubsT.L * i / n, speed: 1.2, omega: 0, spin: i, powered: true }; };
   const tubs = [0xc45a2a, 0x2f6b8a, 0x3a7d32, 0xf2c14e].map((c, i) => makeTub(i, 4, c));
   const spook = { g: new T.Group(), s: 0, speed: 1.1, omega: 0, spin: 0 };
   spook.g.add(mesh(0x4a3060, 1.3, 0.8, 2.2, 0, 0.5, 0)); grp.add(spook.g);

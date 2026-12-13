@@ -76,7 +76,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   ribbon(railPts, 3.2, 0x4a463f, 0.05); ribbon(railPts, 0.18, 0x9aa0a6, 0.16);
   const rail = enPath(railPts.concat(railPts.slice(1, -1).reverse()));
   const dmu = new T.Group();
-  box(dmu, 0xf4f6f8, 2.8, 3.5, 22, 0, 2.1, 0); box(dmu, 0xc8102e, 2.82, 3.5, 1.3, 0, 2.1, 0); box(dmu, 0x1c242c, 2.5, 0.9, 16, 0, 2.6, 0);
+  box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, -11); box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, 11); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, -1.2); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, 1.2); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, -11); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, 11);
   grp.add(dmu);
   const railBus = { s: 0, wait: 0, since: 20 };
   const [stx, stz] = W(-1100, 950); info.station = true;
@@ -84,7 +84,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
 
   /* ---------- First buses ---------- */
   const ROUTES = [
-    { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7, stops: [[0, -1040, 'Pleasure Beach'], [0, -430, 'Wellington Pier'], [0, 140, 'Tower'], [6, 490, 'Joyland'], [8, 560, 'Britannia Pier'], [12, 1400, 'Venetian Waterways'], [18, 2280, 'North Drive']] },
+    { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7, stops: [[0, -1040, 'Pleasure Beach'], [0, -430, 'Wellington Pier'], [0, 140, 'Tower'], [6, 490, 'Joyland'], [8, 560, 'Britannia Pier'], [12, 1400, 'Venetian Waterways'], [18, 2280, 'North Drive'], [168, 2672, 'Iron Duke']] },
     { id: '8', name: 'First 8', open: false, speed: 8, stops: [[-40, 2488, 'Chaucer Road'], [-175, 1840, 'Salisbury Road'], [-670, 900, 'Northgate'], [-562, 533, 'Market Gates'], [-760, 312, 'Town Hall'], [-700, 40, 'Southtown'], [-420, -3000, 'Gorleston High Street']] }
   ];
   const buses = [];
@@ -94,9 +94,12 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); sign(name, e + 3, n, 0.2, 3.2, 0.7, 2.6); box(grp, 0xd71920, 0.15, 2.4, 0.15, x, gAt(x, z) + 1.2, z); return { x, z, name }; });
     for (let k = 0; k < 2; k++) {
       const g = new T.Group();
-      box(g, r.open ? 0xf6f1e6 : 0xd71920, 2.5, 2.5, 11, 0, 1.7, 0);
-      if (!r.open) box(g, 0xf6f1e6, 2.52, 0.28, 11, 0, 3.05, 0);
-      box(g, 0x14181c, 2.2, 0.7, 7.5, 0, 2.35, -0.4);
+      box(g, r.open ? 0xf4efe4 : 0xd71920, 2.45, 2.15, 11.2, 0, 1.35, 0);
+      box(g, 0x101418, 2.15, 0.72, 8.4, 0, 1.85, -0.2);
+      if (r.open) box(g, 0xf4efe4, 2.45, 0.7, 2.2, 0, 2.5, -4.2);
+      else box(g, 0xf6f1e6, 2.48, 0.22, 11.2, 0, 2.5, 0);
+      box(g, 0xffe08a, 2.2, 0.28, 1.3, 0, 2.15, 4.6);
+      for (const z of [-3.2, 3.2]) for (const x of [-1.15, 1.15]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.28, 10), mat(0x1a1a1a)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
       grp.add(g);
       buses.push({ g, route: r, s: r.path.L * (k / 2), wait: 0, since: 10, bell: false });
     }
@@ -166,7 +169,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   btn.onclick = () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
   btn2.onclick = () => { if (seat) alight(); };
   addEventListener('keydown', e => { if (e.code !== 'KeyF' && e.code !== 'KeyB') return; if (window.__ieInside) return; if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); e.preventDefault(); } else if (e.code === 'KeyF' && !seat && near) { board(near); e.preventDefault(); } else if (e.code === 'KeyF' && seat && !seat.bus) { alight(); e.preventDefault(); } }, true);
-  function board(n) { const p = player(); if (!p || seat) return; seat = n.kind === 'bus' ? { bus: n.bus } : n.kind === 'rail' ? { rail: true } : { ride: n.ride }; info.seat = n.name; if (n.kind === 'rail') railBus.wait = 0; }
+  function along(path, x, z) { let best = 0, bd = 1e18; const step = Math.max(2, path.L / 90); for (let s = 0; s <= path.L; s += step) { const q = path.at(s), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = s; } } return best; }
+  function board(n) { const p = player(); if (!p || seat) return; if (n.kind === 'bus' && n.snap != null) { n.bus.s = n.snap; n.bus.wait = 2; } seat = n.kind === 'bus' ? { bus: n.bus } : n.kind === 'rail' ? { rail: true } : { ride: n.ride }; info.seat = n.name; if (n.kind === 'rail') railBus.wait = 0; }
 
   const spins2 = spins;
   return { info, update(t, dt) {
@@ -195,10 +199,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     }
     btn2.style.display = 'none'; near = null;
     for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: b.route.name }; break; } }
-    if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 5) {
+    if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 9) {
       const b = buses.filter(x => x.route === s.r).sort((a, c) => Math.hypot(a.g.position.x - p.pos.x, a.g.position.z - p.pos.z) - Math.hypot(c.g.position.x - p.pos.x, c.g.position.z - p.pos.z))[0];
-      if (b && Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 16) near = { kind: 'bus', bus: b, name: s.r.name + ' · ' + s.w.name }; break; } }
-    if (!near && Math.hypot(stx - p.pos.x, stz - p.pos.z) < 8) near = { kind: 'rail', name: 'Greater Anglia' };
+      if (b) near = { kind: 'bus', bus: b, name: s.r.name + ' · ' + s.w.name, snap: along(s.r.path, s.w.x, s.w.z) }; break; } }
+    if (!near && Math.hypot(stx - p.pos.x, stz - p.pos.z) < 14) near = { kind: 'rail', name: 'Greater Anglia' };
     if (!near) for (const c of cars) { const q = c.path.at(0); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 5 || Math.hypot(c.car.position.x - p.pos.x, c.car.position.z - p.pos.z) < 3) { near = { kind: 'ride', ride: c, name: c.name }; break; } }
     if (!near && Math.hypot(gallop.root.position.x - p.pos.x, gallop.root.position.z - p.pos.z) < 6) near = { kind: 'ride', ride: gallop, name: 'Gallopers' };
     if (!near && Math.hypot(drop.x - p.pos.x, drop.z - p.pos.z) < 4) near = { kind: 'ride', ride: drop, name: 'Sky Drop' };

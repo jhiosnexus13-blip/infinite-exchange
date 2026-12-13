@@ -6,6 +6,15 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v167 (preview only, 13 Dec 2026)
+The shot at the Iron Duke was preview 29. Each preview includes the one before it. This one is on top of that.
+
+- The dune grass and the sand fade out at the edges. They no longer meet the promenade as a straight cut.
+- Marram was a cone, and the size was also shoving it sideways onto the path. It is grass blades now, and it stays east of e 200, on the dune.
+- Ocean Room is a smooth curve on the real footprint (OSM way 182377167, Pier Gardens), with a rounded top. The plain box stays gone.
+- STOPS now lists the Iron Duke bus, Market Gates bus, the national rail station and Joyland. Stand at the flag and press F. The bus comes to that stop. You do not have to catch it driving past. B rings the bell.
+- The 1C stop is on the promenade by the Iron Duke. The train is two white carriages with red doors. The tubs are round.
+
 ## v166 (preview only, 13 Dec 2026)
 Murals faced the wrong way, and the Joyland one was off the promenade wall.
 

@@ -786,12 +786,18 @@ export function initV116(o) {
       const rail = new T.Mesh(new T.BoxGeometry(0.04, 0.035, ND_N1 - 2660), mats.iron);
       const q = warp(railE, (2660 + ND_N1) / 2); rail.position.set(q.x, y, q.z); g.add(rail);
     }
-    /* dune grassland east of the seaward pavement — textured grass, then sand toward the sea */
+    /* dune grassland east of the seaward pavement. The edges fade out so the
+       grass and the sand do not meet the promenade in a straight cut. */
     const duneW = 90, duneE = ND_E + ND_W / 2 + 3.0 + 2.55 + duneW / 2;
-    const grass = new T.Mesh(new T.PlaneGeometry(duneW, len + 4), mats.grass);
+    const fade = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g2 = c.getContext('2d'), im = g2.createImageData(128, 128);
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const a = Math.max(0, Math.min(1, Math.min(x, 127 - x, y, 127 - y) / 22)); const i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a * 255; }
+      g2.putImageData(im, 0, 0); const tx = new T.CanvasTexture(c); if (T.LinearSRGBColorSpace) tx.colorSpace = T.LinearSRGBColorSpace; return tx; };
+    const soft = (src, w, h) => { const map = src.clone(); map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(w / 8, h / 8); map.needsUpdate = true;
+      const m = new T.MeshStandardMaterial({ map, alphaMap: fade(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); return m; };
+    const grass = new T.Mesh(new T.PlaneGeometry(duneW, len + 4), soft(proc.grass, duneW, len + 4));
     const qg = warp(duneE, midN); grass.rotation.x = -Math.PI / 2; grass.position.set(qg.x, 0.06, qg.z); grass.receiveShadow = true; g.add(grass);
-    const sand = new T.Mesh(new T.PlaneGeometry(50, len + 8), mats.sand);
-    const qs = warp(duneE + duneW / 2 + 24, midN); sand.rotation.x = -Math.PI / 2; sand.position.set(qs.x, 0.05, qs.z); g.add(sand);
+    const sand = new T.Mesh(new T.PlaneGeometry(70, len + 12), soft(proc.sand, 70, len + 12));
+    const qs = warp(duneE + duneW / 2 + 8, midN); sand.rotation.x = -Math.PI / 2; sand.position.set(qs.x, 0.05, qs.z); g.add(sand);
     /* walkable road + pavement */
     const gpFn = window.__groundParts || (window.__groundParts = []);
     gpFn.unshift((x, z) => {

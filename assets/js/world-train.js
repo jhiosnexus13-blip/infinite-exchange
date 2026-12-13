@@ -109,9 +109,10 @@ export function initTrain(o) {
   for (const el of [ui, menu]) el.addEventListener('pointerdown', e => e.stopPropagation());
   function renderMenu() { const ride = st.riding || canBoard(), [here] = nearestStop(P.pos.x, P.pos.z);
     menu.innerHTML = `<b>${st.riding ? 'SEAFRONT TRAIN · CHANGE DESTINATION' : ride ? 'SEAFRONT TRAIN · RIDE TO' : 'SEAFRONT TRAIN · JUMP TO STOP'}</b>` +
-      stops.map(s => `<button type="button" role="menuitem" data-stop="${s.k}" class="${!st.riding && ride && s === here ? 'here' : ''}">${ride ? '▶' : '⌖'} ${s.name}${st.target === s && st.riding ? ' ·  next' : ''}</button>`).join(''); }
+      stops.map(s => `<button type="button" role="menuitem" data-stop="${s.k}" class="${!st.riding && ride && s === here ? 'here' : ''}">${ride ? '▶' : '⌖'} ${s.name}${st.target === s && st.riding ? ' ·  next' : ''}</button>`).join('') +
+      ((window.__rideStops || []).length ? `<b>BUSES AND THE RAILWAY</b>` + window.__rideStops.map(s => `<button type="button" role="menuitem" data-ride="${s.k}">⌖ ${s.name}</button>`).join('') : ''); }
   bStops.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; bStops.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) renderMenu(); });
-  menu.addEventListener('click', e => { const b = e.target.closest('[data-stop]'); if (!b) return; e.stopPropagation(); const s = stops.find(x => x.k === b.dataset.stop); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false');
+  menu.addEventListener('click', e => { const rideTo = e.target.closest('[data-ride]'); if (rideTo) { e.stopPropagation(); const s = (window.__rideStops || []).find(x => x.k === rideTo.dataset.ride); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false'); if (s && s.go) s.go(); return; } const b = e.target.closest('[data-stop]'); if (!b) return; e.stopPropagation(); const s = stops.find(x => x.k === b.dataset.stop); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false');
     if (st.riding) { setTarget(s); } else if (canBoard()) board(s); else walkTo(s); });
   bMain.addEventListener('click', e => { e.stopPropagation(); st.riding ? hopOff() : board(null); });
   function setTarget(s) { st.target = s; st.dir = s.s >= st.s ? 1 : -1; st.mode = 'run'; }
