@@ -31,7 +31,7 @@ export function initV167({ T, S, warp, fx, P }) {
   const player = () => P || (window.__world && window.__world.player);
   const go = (e, n, fe, fn) => () => { const p = player(); if (!p) return; const [x, z] = W(e, n), [lx, lz] = W(fe, fn); p.pos.set(x, gAt(x, z) + 1.7, z); p.yaw = Math.atan2(-(lx - x), -(lz - z)); p.pitch = 0; if (fx) fx.cullT = 0; };
   window.__rideStops = [
-    { k: 'iron_duke_bus', name: 'Bus · Iron Duke  (then press F)', go: go(164, 2664, 168, 2672) },
+    { k: 'iron_duke_bus', name: 'Bus · Iron Duke  (then press F)', go: go(166, 2662, 170, 2670) },
     { k: 'market_gates_bus', name: 'Bus · Market Gates  (then press F)', go: go(-556, 528, -562, 533) },
     { k: 'railway', name: 'National rail · station  (then press F)', go: go(-1114, 944, -1100, 960) },
     { k: 'joyland_rides', name: 'Joyland rides', go: go(70, 470, 80, 489) },

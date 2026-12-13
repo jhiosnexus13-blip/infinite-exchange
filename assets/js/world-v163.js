@@ -83,29 +83,39 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const [stx, stz] = W(-1100, 950); info.station = true;
   sign('GREATER ANGLIA\nWherry Line', -1105, 968, 0.4, 6, 1.6, 4);
 
-  /* ---------- First buses ---------- */
-  const ROUTES = [
+  /* ---------- First buses. The road line is loaded from the baked street path.
+     Until it arrives, nothing runs, so a bus never cuts across the blocks. ---------- */
+  const ROUTES = [];
+  const buses = [];
+  const FALLBACK = [
     { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7, stops: [[0, -1040, 'Pleasure Beach'], [0, -430, 'Wellington Pier'], [0, 140, 'Tower'], [6, 490, 'Joyland'], [8, 560, 'Britannia Pier'], [12, 1400, 'Venetian Waterways'], [18, 2280, 'North Drive'], [168, 2672, 'Iron Duke']] },
     { id: '8', name: 'First 8', open: false, speed: 8, stops: [[-40, 2488, 'Chaucer Road'], [-175, 1840, 'Salisbury Road'], [-670, 900, 'Northgate'], [-562, 533, 'Market Gates'], [-760, 312, 'Town Hall'], [-700, 40, 'Southtown'], [-420, -3000, 'Gorleston High Street']] }
   ];
-  const buses = [];
-  for (const r of ROUTES) {
-    const chain = r.stops.concat(r.stops.slice(1, -1).reverse());
-    r.path = enPath(chain.map(([e, n]) => [e, n]));
-    r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); sign(name, e + 3, n, 0.2, 3.2, 0.7, 2.6); box(grp, 0xd71920, 0.15, 2.4, 0.15, x, gAt(x, z) + 1.2, z); return { x, z, name }; });
-    for (let k = 0; k < 2; k++) {
-      const g = new T.Group();
-      box(g, r.open ? 0xf4efe4 : 0xd71920, 2.45, 2.15, 11.2, 0, 1.35, 0);
-      box(g, 0x101418, 2.15, 0.72, 8.4, 0, 1.85, -0.2);
-      if (r.open) box(g, 0xf4efe4, 2.45, 0.7, 2.2, 0, 2.5, -4.2);
-      else box(g, 0xf6f1e6, 2.48, 0.22, 11.2, 0, 2.5, 0);
-      box(g, 0xffe08a, 2.2, 0.28, 1.3, 0, 2.15, 4.6);
-      for (const z of [-3.2, 3.2]) for (const x of [-1.15, 1.15]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.28, 10), mat(0x1a1a1a)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
-      grp.add(g);
-      buses.push({ g, route: r, s: r.path.L * (k / 2), wait: 0, since: 10, bell: false });
+  function layBuses(spec, paths) {
+    if (buses.length) return;
+    for (const s of spec) {
+      const road = paths && paths[s.id];
+      const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road ? road.stops : s.stops };
+      const line = road ? road.path : r.stops.map(([e, n]) => [e, n]);
+      const chain = line.concat(line.slice(1, -1).reverse());
+      r.path = enPath(chain);
+      r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); sign(name, e + 4, n, 0.2, 3.4, 0.7, 2.6); box(grp, 0xd71920, 0.15, 2.4, 0.15, x, gAt(x, z) + 1.2, z); return { x, z, name }; });
+      ROUTES.push(r);
+      for (let k = 0; k < 2; k++) {
+        const g = new T.Group();
+        box(g, r.open ? 0xf4efe4 : 0xd71920, 2.45, 2.15, 11.2, 0, 1.35, 0);
+        box(g, 0x101418, 2.15, 0.72, 8.4, 0, 1.85, -0.2);
+        if (r.open) box(g, 0xf4efe4, 2.45, 0.7, 2.2, 0, 2.5, -4.2);
+        else box(g, 0xf6f1e6, 2.48, 0.22, 11.2, 0, 2.5, 0);
+        box(g, 0xffe08a, 2.2, 0.28, 1.3, 0, 2.15, 4.6);
+        for (const z of [-3.2, 3.2]) for (const x of [-1.15, 1.15]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.28, 10), mat(0x1a1a1a)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
+        grp.add(g);
+        buses.push({ g, route: r, s: r.path.L * (k / 2), wait: 0, since: 10, bell: false });
+      }
     }
+    info.buses = buses.length; info.busRoads = !!(paths && paths['1C']);
   }
-  info.buses = buses.length;
+  fetch(new URL('../data/v169-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => layBuses(FALLBACK, d)).catch(() => layBuses(FALLBACK, null));
 
   /* ---------- rides ---------- */
   const cars = [];

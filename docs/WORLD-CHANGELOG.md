@@ -6,7 +6,14 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
-## v168 (preview only, 13 Dec 2026)
+## v169 (preview only, 13 Dec 2026)
+The buses were straight lines between stops, so route 8 went through the buildings. They now follow the road centrelines already in the map (the v121 street graph). 1C stays on the seafront roads. 8 goes through the streets from Chaucer Road to Gorleston, including the long way round rather than across the blocks. The stop flags moved onto the road. The Iron Duke flag is on North Drive.
+
+Nothing else was rebuilt. The viewpoint room, the murals, the Ocean Room curve, the Wherry line, the dunes and the earlier buildings are the same ones.
+
+Other bus services are not in the road file as routes. They are not guessed.
+
+
 The Wherry train was a straight line through the town. It now follows the real Wherry Lines from the station west across the north Breydon marshes (OSM), and stops near e=-2600 where the modelled ground runs out. It still goes on to Acle in real life.
 
 - Drag to look on the train, the buses and the rides. The ride no longer turns your head every frame.

@@ -15,7 +15,7 @@ Nothing goes to `main` until Joe says **live**. Previews stack. The latest branc
 - Arena Tower viewpoint room: opaque from inside, frames, carpet, tables. He said it was fine. Do not revert it.
 - Murals are new paintings of the real walls (same place, words, colours, subjects). The artists' photographs are not textures. Do not paste them.
 - Wherry line follows OSM `name=Wherry Lines` from the station west across the north Breydon marshes toward Acle. It must not be a straight chord through the town. Geometry: `assets/data/v168-wherry.json`. The line continues to Acle past the modelled ground; the train stops near e=-2600.
-- Buses are still stop-to-stop, not every kerb. First 1C and 8. F at a flag calls the bus. B is the bell. STOPS lists them. Next pass: trace the real roads.
+- Buses follow the real street centrelines in `assets/data/gy-roads-v121.json`, baked to `assets/data/v169-bus-paths.json`. 1C uses Marine Parade / North Drive / South Beach Parade. 8 runs Chaucer, Salisbury, Northgate, Market Gates, the Town Hall, Southtown and over to Gorleston on the roads, not through the blocks. Stops sit on the road, not inside a building. Other First services are not in the data. Do not put them in as straight lines.
 - Drag to look while riding. Do not write `p.yaw` every frame on a vehicle.
 - Manhunt (`world-v168.js`) uses Scram's rules: head start, delayed pings, tag up close, Classic or Infection. Other visitors are invited through the presence tag. Alone, you get bots. No fee.
 - Ocean Room is a curve on OSM way 182377167. Dune grass fades at the edges. Marram is blades east of e 200.
