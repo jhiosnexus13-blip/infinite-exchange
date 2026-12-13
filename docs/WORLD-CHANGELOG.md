@@ -6,6 +6,15 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v164 (preview only, 13 Dec 2026, kill switch IE_V164)
+- Joyland rides are no longer fixed-speed loops.
+- Tyrolean Tubs: Horace Cole's powered Virginia Reel. The motor holds about 2 m/s on the metal climb. On the drops the tub freewheels under gravity, capped so it stays a children's ride. Curvature of the trough kicks a loose tub into a spin, and the spin reverses when the bend reverses. A tub behind another one will not run into it.
+- Spook Express: chain lift, then it coasts. Speed comes from height.
+- Snails: slow electric scenic on a path through the park. They bank into the bends. They do not spin. The old circle of snails is hidden.
+- Pirate ship: a driven pendulum (about a 4 second swing), not a sine wave.
+- Jet cars: powered circle inside the mountain. The lean is v²/rg.
+- F beside a tub, a snail or the Spook Express car to ride it. F to get off.
+
 ## v163 (preview only, 13 Dec 2026, kill switch IE_V163)
 - Seafront land train is solid now (cream carriages, red engine), and it turns at Pleasure Beach instead of running out to the harbour mouth. Stops: North Drive, Venetian Waterways, Britannia Pier, Joyland, Tower, Wellington Pier, Pleasure Beach. Board it the same way as before.
 - National railway: a Greater Anglia unit shuttles the Wherry line from the station throat west, then south toward Breydon, as far as the map goes. The line to Norwich continues off the map. F at the platform to board, F to get off.

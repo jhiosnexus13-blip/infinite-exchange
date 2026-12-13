@@ -114,8 +114,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   }
   addRide('Roller Coaster', loopPath(-18, -1090, 32, 18, 2, 11), 7, 0x6b5344, -18, -1072);
   addRide('Big Apple', loopPath(16, -1010, 12, 8, 1.2, 3), 4, 0x3a7d32, 16, -1010);
-  addRide('Tyrolean Tubs', loopPath(78, 472, 14, 10, 0.6, 0.4), 3, 0x2f6b8a, 78, 472);
-  addRide('Spook Express', loopPath(80, 489, 6, 5, 8, 1.2), 3.5, 0x4a3060, 80, 489);
+  if (window.IE_V164 === false) { // v164 replaces these with the Virginia Reel and the coaster coast
+    addRide('Tyrolean Tubs', loopPath(78, 472, 14, 10, 0.6, 0.4), 3, 0x2f6b8a, 78, 472);
+    addRide('Spook Express', loopPath(80, 489, 6, 5, 8, 1.2), 3.5, 0x4a3060, 80, 489);
+  }
   const drop = { name: 'Sky Drop', s: 0, speed: 1 };
   { const [x, z] = W(28, -1100), y = gAt(x, z); box(grp, 0x2a2e34, 1.2, 22, 1.2, x, y + 11, z); drop.car = box(grp, 0xf2c14e, 2.2, 1.2, 2.2, x, y + 2, z); drop.x = x; drop.z = z; drop.base = y; info.rides.push('Sky Drop'); }
   const gallop = { name: 'Gallopers', a: 0 };
@@ -180,7 +182,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   return { info, update(t, dt) {
     if (!info.dressed) info.dressed = dressTrain();
     if (!info.wheel && fx.wheelGrp) { fx.wheelGrp.rotation.y = Math.PI / 2; info.wheel = 'disk faces the beach and Marine Parade'; }
-    pirate.rotation.z = Math.sin(t * 0.8) * 0.35;
+    if (window.IE_V164 === false) pirate.rotation.z = Math.sin(t * 0.8) * 0.35; else pirate.visible = false;
     spins2.forEach((a, i) => { a.rotation.y += dt * (0.4 + (i % 3) * 0.15); });
     gallop.a += dt * 0.6; gallop.arm.rotation.y = gallop.a;
     const q0 = drop.base + 2 + (1 - Math.abs(Math.sin(t * 0.35))) * 18; drop.car.position.y = q0;

@@ -152,7 +152,7 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
   addEventListener('keydown', e => { if (e.code !== 'KeyF' && e.code !== 'Enter') return; if (inside) { e.preventDefault(); exit(); } else if (info._near) { e.preventDefault(); enter(info._near); } }, true);
   let sn = 0;
   return { info, update(t) {
-    snails.forEach((g, i) => { const a = t * 0.25 + i * 1.25, e = 80 + Math.cos(a) * 7, n = 489 + Math.sin(a) * 5, [x, z] = W(e, n);
+    snails.forEach((g, i) => { if (window.IE_V164 !== false) { g.visible = false; return; } const a = t * 0.25 + i * 1.25, e = 80 + Math.cos(a) * 7, n = 489 + Math.sin(a) * 5, [x, z] = W(e, n);
       g.position.set(x, gAt(x, z) + 1.1, z); g.rotation.y = -a; });
     if (sn++ < 6) { const p = im.instanceMatrix; /* heights already set */ }
     const p = player(); if (!p) return;
