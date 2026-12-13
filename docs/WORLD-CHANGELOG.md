@@ -1,10 +1,14 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=157
+Preview: v158 viewpoint-room branch (not live). Previous preview was https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=157
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v158 (preview only, 13 Dec 2026, kill switch IE_V158)
+- Arena Tower viewpoint room: windows are opaque again (solid blue glazing, same blue as the tower). The v152 interior is unchanged: dark carpet with the gold pattern, round wooden tables on dark pedestals, wooden-armed chairs, white frames, dark-red skirting, cream band, both entry portals and both return pads.
+- v151's simpler bench room stays off. Newtown, the airstrip, Wellington Pier and the gasholder are untouched. `IE_V158=false` puts the see-through panes (opacity 0.1) back.
 
 ## v157 (preview only, 12 Dec 2026, kill switch IE_V157)
 - North Denes airfield (Caister Road) from OSM: grass runways 09/27 (way 36365401, 30 m from Esri z18) and 18/36 (way 36365285, 25 m), grass + concrete taxiways, apron 200291793 (concrete), three helipads with yellow rings and H; white threshold marks at both 09/27 ends (seen on the satellite). Surfaces follow the terrain; no collision added; existing OSM hangars untouched.

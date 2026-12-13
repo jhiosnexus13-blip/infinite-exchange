@@ -6,6 +6,7 @@ Preview (`v131-preview`, PR #21, https://deploy-preview-21--sunny-froyo-1f7d52.n
 
 | Ver | Commit | What changed | Kill switch | Known caveats |
 |---|---|---|---|---|
+| v158 | this pass | Viewpoint room windows opaque again. v152 interior kept: gold carpet, round tables, wooden-armed chairs, white frames, portals | IE_V158 | `IE_V158=false` restores the v152 see-through panes |
 | v151 | e1bc84c | Ramp holds at run speed + parapets with coping; Atlantis Tower glazing + viewpoint room; Wellington Pier arcade (OSM 175660991) and Bowl (OSM 175661506) on real footprints; Market Gates lane mouths opened | IE_V151 | Lift pads replaced by v152 portals |
 | v152 | cf64edf | Tower viewpoint redo: 2 entry portals (seafront e -3.2 n 109.2, car park deck), 2 return pads, see-through windows, interior; Victorian gasholder No.172 (Historic England 1096789, OSM 201986059) | IE_V152 | Gasholder column count 14 from listing (Joe's photo read ~16) |
 | v153 | 9ac2879 / 2f4627a | Sturdee terrace extended to the Beatty Close mouth (17 houses); rear of the mid-terrace; 521 Newtown rear gardens + 1,301 fence runs with gate gaps | IE_V153 | Ground assumed flat; fence posts only at ends/gates |
