@@ -1,10 +1,22 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: v161-murals branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
+Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
 
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
+
+## v162 (preview only, 13 Dec 2026, kill switch IE_V162)
+- Station portrait is back on the concourse front, even though it was painted over in April 2026.
+- Fire station, Friars Lane (v139 footprint): walk up and press F for the mess room. The mural is on the inside wall, motto AESTIMEMUR AGENDO, old engine and new engine. F again to leave.
+- Minster: F at the west end. Nave, columns, pews, and the community fabric hanging on the north wall. F to leave.
+- Marram: thick on the dunes from the Newtown end down to halfway along the Venetian Waterways (about n 1424). South of that, the main beach is left almost bare. The Pleasure Beach wall tufts from v161 stay.
+- Mowing stripes drawn only on the soccer pitches. Racecourse turf and infield stay two different solid greens. Cemetery spacing and garden fences are unchanged.
+- South Quay underpass: grass banks either side, not paved.
+- Portuguese pavement: about 30 m2 of black and white calçada on the Christchurch piazza, King Street, with the 1386 alliance date.
+- North Gate: a flint arch across Northgate Street just north of the King's Arms. The exact old footing is UNCERTAIN.
+- Four plain nurse figures (no faces) on a plinth in front of the King's Arms mural.
+- Joyland Snails: five shells circling the green mountain, the 1949 ride, separate from the promenade mural.
 
 ## v161 (preview only, 13 Dec 2026, kill switch IE_V161)
 - Reprezent Project murals, redrawn from the published paintings and put on the walls they belong to. Press photos are not stored in the repo.
