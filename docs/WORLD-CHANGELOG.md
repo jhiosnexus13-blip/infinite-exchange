@@ -6,6 +6,14 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v168 (preview only, 13 Dec 2026)
+The Wherry train was a straight line through the town. It now follows the real Wherry Lines from the station west across the north Breydon marshes (OSM), and stops near e=-2600 where the modelled ground runs out. It still goes on to Acle in real life.
+
+- Drag to look on the train, the buses and the rides. The ride no longer turns your head every frame.
+- Manhunt is in the world. Button at the bottom left. Classic or Infection, same rules as Scram: a minute to hide, a ping every 90 seconds of where runners were, a tag is getting close, 8 minutes. Other visitors are asked. If you are alone, bots play. No fee.
+- A handoff note for the next session is in `references/HANDOFF.md`.
+- Buses are still stop to stop, not every real kerb. That is the next routes pass.
+
 ## v167 (preview only, 13 Dec 2026)
 The shot at the Iron Duke was preview 29. Each preview includes the one before it. This one is on top of that.
 

@@ -19,13 +19,14 @@ export default async (req) => {
   const sid = String(b.sid || ''); if (!/^[a-z0-9]{8,24}$/.test(sid)) return json({ error: 'bad sid' }, 400);
   const x = Math.round(Math.max(-5000, Math.min(5000, Number(b.x) || 0))), z = Math.round(Math.max(-5000, Math.min(5000, Number(b.z) || 0)));
   const h = Math.round((Number(b.h) || 0) * 10) / 10;
+  const g = typeof b.g === 'string' ? b.g.slice(0, 8).replace(/[^A-Za-z0-9]/g, '') : '';
   const store = getStore('jhios-presence'), now = Date.now();
-  await store.setJSON('s/' + sid, { x, z, h, t: now });
+  await store.setJSON('s/' + sid, { x, z, h, t: now, g });
   const { blobs } = await store.list({ prefix: 's/' });
   const keys = blobs.map(k => k.key).filter(k => k !== 's/' + sid).slice(0, MAX_SCAN);
   const vals = await Promise.all(keys.map(k => store.get(k, { type: 'json' }).then(v => [k, v]).catch(() => [k, null])));
   const others = [], stale = [];
-  for (const [k, v] of vals) { if (!v || now - v.t > STALE_MS) stale.push(k); else if (others.length < MAX_OUT) others.push([v.x, v.z, v.h || 0, tag(k)]); }
+  for (const [k, v] of vals) { if (!v || now - v.t > STALE_MS) stale.push(k); else if (others.length < MAX_OUT) others.push([v.x, v.z, v.h || 0, tag(k), v.g || '']); }
   if (stale.length) await Promise.all(stale.slice(0, 25).map(k => store.delete(k).catch(() => {})));
   if (b.bye) await store.delete('s/' + sid).catch(() => {});
   return json({ count: others.length, others });

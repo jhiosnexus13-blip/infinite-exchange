@@ -129,7 +129,7 @@ export function initV164({ T, S, warp, P }) {
     const p = player(); if (!p || busy()) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
-      const q = seat.q; if (q) { p.pos.set(q.x, q.y + 1.15, q.z); p.yaw = seat.g.rotation.y; }
+      const q = seat.q; if (q) { p.pos.set(q.x, q.y + 1.15, q.z); }
       btn.textContent = 'GET OFF  (F)'; bar.style.display = 'block'; info._near = null; return;
     }
     let near = null;
