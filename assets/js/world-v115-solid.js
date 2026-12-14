@@ -31,9 +31,9 @@ export function initV115Solid(o) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
     if (kind === 'slate') {
-      g.fillStyle = '#2e3236'; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = window.IE_V179 !== false ? '#4a5056' : '#2e3236'; g.fillRect(0, 0, 256, 256);
       for (let y = 0; y < 256; y += 14) for (let x = (y / 14) % 2 ? 12 : 0; x < 256; x += 24) {
-        const v = 40 + ((x * 13 + y * 7) % 28);
+        const v = (window.IE_V179 !== false ? 84 : 40) + ((x * 13 + y * 7) % 28); /* v179: weathered Welsh slate is mid blue-grey, not black */
         g.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
         g.fillRect(x + 1, y + 1, 22, 12);
         g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x + 1, y + 1, 22, 12);
@@ -58,8 +58,9 @@ export function initV115Solid(o) {
     return tx;
   };
   const tex = { slate: sheet('slate'), pantile: sheet('pantile'), felt: sheet('felt') };
-  const matOf = (kind, hex) => new T.MeshBasicMaterial({
-    color: hex, map: tex[kind], side: T.DoubleSide,
+  /* v179: lit roofs (each slope catches the light differently) instead of flat unlit colour */
+  const matOf = (kind, hex) => new (window.IE_V179 === false ? T.MeshBasicMaterial : LITE ? T.MeshLambertMaterial : T.MeshStandardMaterial)({
+    color: hex, map: tex[kind], side: T.DoubleSide, ...(window.IE_V179 !== false && !LITE ? { roughness: 0.82, metalness: 0 } : {}),
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
   });
   const MAT = {
