@@ -221,7 +221,9 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   info.gorleston = 'previous building kept';
 
   /* ---------- dirt track, Barnard Bridge to the old High School, behind Morrisons ---------- */
-  ribbon([[-60, 2210], [-78, 2080], [-100, 1960], [-125, 1860], [-148, 1832], [-140, 1802]], 3.4, 0x8a7048, 0.05);
+  /* v181: on OSM footway 156142990 (old M&GN railway, no surface tag — dirt is UNCERTAIN) from the field under Barnard Bridge to the High School end */
+  if (window.IE_V181 !== false) ribbon([[-101.8, 2154.4], [-100.7, 2138.8], [-105.4, 2093.7], [-116.2, 1954.8], [-123.7, 1834.2], [-124.7, 1810.3], [-125.0, 1803.2]], 3.4, 0x8a7048, 0.05);
+  else ribbon([[-60, 2210], [-78, 2080], [-100, 1960], [-125, 1860], [-148, 1832], [-140, 1802]], 3.4, 0x8a7048, 0.05);
   sign('THE GOLFERS', -180, 1836, 0.3, 4, 0.8, 3);
   sign('MORRISONS', -153, 1828, 0, 4, 0.8, 3.2);
   sign('GREAT YARMOUTH\nHIGH SCHOOL', -133, 1790, 0, 7, 1.5, 4);

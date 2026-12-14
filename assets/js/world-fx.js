@@ -84,7 +84,7 @@ export function buildEnvironment(o) {
   import('./world-v127.js?v=157').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
   import('./world-v128.js?v=157').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
   import('./world-v130.js?v=179').then(m => { fx.v130 = m.initV130({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v130', e));
-  if (window.IE_V131 !== false) import('./world-v131.js?v=157').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
+  if (window.IE_V131 !== false) import('./world-v131.js?v=181').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
   if (window.IE_V138 !== false) import('./world-v138.js?v=157').then(m => { fx.v138 = m.initV138({ T, S, warp, fx, LITE, LOW, CAM }); }).catch(e => worldErr('v138', e));
   if (window.IE_V139 !== false) import('./world-v139.js?v=157').then(m => { fx.v139 = m.initV139({ T, S, warp, fx, LITE, LOW, CAM }); }).catch(e => worldErr('v139', e));
   if (window.IE_V146 !== false) import('./world-v146.js?v=157').then(m => { fx.v146 = m.initV146({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v146', e));
@@ -103,19 +103,20 @@ export function buildEnvironment(o) {
   if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
   if (window.IE_V161 !== false) import('./world-v161.js?v=167').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
   if (window.IE_V162 !== false) import('./world-v162.js?v=168').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
-  if (window.IE_V163 !== false) import('./world-v163.js?v=179').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
+  if (window.IE_V163 !== false) import('./world-v163.js?v=181').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=169').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
   if (window.IE_V168 !== false) import('./world-v168.js?v=179').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
   if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
   if (window.IE_V173 !== false) import('./world-v173.js?v=174').then(m => { fx.v173 = m.initV173({ T, S }); }).catch(e => worldErr('v173', e)); // v173: CC0 asphalt/concrete base
   if (window.IE_V174 !== false) import('./world-v174.js?v=175').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
-  if (window.IE_V175 !== false) import('./world-v175.js?v=179').then(m => { fx.v175 = m.initV175({ T, S, warp, fx, P }); }).catch(e => worldErr('v175', e)); // v175: real buses, train, façades, walkers, Iron Duke track
+  if (window.IE_V175 !== false) import('./world-v175.js?v=181').then(m => { fx.v175 = m.initV175({ T, S, warp, fx, P }); }).catch(e => worldErr('v175', e)); // v175: real buses, train, façades, walkers, Iron Duke track
   if (window.IE_V176 !== false) import('./world-v176.js?v=176').then(m => { fx.v176 = m.initV176({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v176', e)); // v176: First livery, stadium, locked KFC/McD
   if (window.IE_V177 !== false) import('./world-v177.js?v=179').then(m => { fx.v177 = m.initV177({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v177', e)); // v177: Jellicoe Road at the racecourse, to the drone photo
   if (window.IE_V178 !== false) import('./world-v178.js?v=180').then(m => { fx.v178 = m.initV178({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v178', e)); // v178: LiDAR heights, OS Newtown outlines
   if (window.IE_V177R !== false) import('./world-v177r.js?v=179').then(m => { fx.v177r = m.initV177R({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v177r', e)); // v177r (1Bot): airfield infield grass (its Jellicoe part only runs with IE_V177=false)
   if (window.IE_V179 !== false) import('./world-v179.js?v=179').then(m => { fx.v179 = m.initV179({ T, S, fx }); }).catch(e => worldErr('v179', e)); // v179: seat Newtown outlines/fill on the DTM ground
+  if (window.IE_V181 !== false) import('./world-v181.js?v=181').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));
@@ -124,7 +125,7 @@ export function buildEnvironment(o) {
   if (window.IE_V137 !== false) import('./world-v137.js?v=179').then(m => { fx.v137 = m.initV137({ T, S, warp, fx }); }).catch(e => worldErr('v137', e));
   if (window.IE_V135 !== false) import('./world-v135.js?v=157').then(m => { fx.v135 = m.initV135({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v135', e));
   if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=157').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
-  if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=157').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
+  if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=181').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
   if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=179').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
   if (window.IE_V116 !== false) import('./world-v116.js?v=168').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
 }
@@ -1151,6 +1152,7 @@ export function updateWorldFX(t, dt) {
   if (fx.env) { try { fx.env.update(t, dt); } catch (e) { worldErr('env', e); fx.env = null; } }
   if (fx.v157) { try { fx.v157.update(t, dt); } catch (e) { worldErr('v157', e); fx.v157 = null; } }
   if (fx.v175 && window.IE_V179 !== false) { try { fx.v175.update(t, dt); } catch (e) { worldErr('v175u', e); fx.v175 = null; } } /* v179: v175's walkers (and v178's step-aside)/Iron Duke tick was never called */
+  if (fx.v181) { try { fx.v181.update(t, dt); } catch (e) { worldErr('v181u', e); } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }
   if (fx.v177r) { try { fx.v177r.update(t, dt); } catch (e) { worldErr('v177r', e); fx.v177r = null; } }
   if (fx.earth) { try { fx.earth.update(t, dt); } catch (e) { worldErr('v114-earth', e); fx.earth = null; } }

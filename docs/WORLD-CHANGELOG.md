@@ -16,6 +16,14 @@ Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill 
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 
 
+## v181 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V181)
+- Vehicles on phone and desktop: v175 only swaps a bus or the train to its GLB when the model loads with real meshes at a sane size (2–80 m), and keeps the procedural vehicle to fall back to. It reads the graphics level from the URL/saved setting before v116 sets it, so buses and train always get the same choice (on LITE the train used to get the GLB while buses stayed procedural). world-v181.js sets frustumCulled=false on every bus and the DMU, recomputes bounds after scale, and restores the procedural vehicle if a GLB turns out empty. Checked headless at 1280 px gfx=real (14 GLB buses + GLB train) and 390 px phone at gfx=real (same) and gfx=lite (14 procedural buses + procedural train). The real-device cause is UNCERTAIN.
+- Barnard Bridge moved onto its real OSM way 36856986 (Barnard Avenue, bridge=yes, e-117.9..-92.7), over the old railway footway 156142990 at e≈-101. The e-63 siting was a guess about 40 m east. Deck 5.5 m over the path from the EA DTM 1 m (road 9.3–9.5 m AOD at both ends, cutting floor 4.0 m; UNCERTAIN because the DTM interpolates under the deck), 25.4 m level span, thinner slab and girders (soffit about 4.2 m). The stepped ramp slabs and per-step beige parapet blocks are replaced with one smooth embankment ramp each side. Deck yaw sign fixed (it was mirrored about 6°). The deck ground is ignored when you are below it, so you can walk the path underneath; draping callers that pass y=2 (track ribbons) stay on the ground.
+- Underpass path, grass and palisade follow OSM 156142990; murals moved onto the two abutment faces (about 24.7 m apart, not two skins 6 m apart); the two extra concrete skins removed; palisade posts halved.
+- Dirt track to the High School end now follows OSM 156142990 (old M&GN line, no surface tag, so dirt is UNCERTAIN) instead of a guessed line through houses.
+- Airfield map stop (Airfield, heli + plane) beside the v157 helicopter on OSM helipad 200291206. The v157 heli and plane were still built at v180; there was just no stop to reach them.
+- Checked, no change: the Barnard Field rider keeps his colours and sits on the ground (headless desktop); Barnard Field ground is flat (-0.08 everywhere sampled); Haven and Breydon decks are level from the side.
+
 ## v180 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V180)
 Regression fix on v179 (Joe: v179 broke The Avenues pub and 26 Sturdee). Audit: gy-real-refs/regression-v179/REGRESSIONS.md, each claim checked in code first.
 

@@ -463,23 +463,33 @@ function buildSturdeeTerrace(T, S, LITE, warp, fx, info, grp, box, M, solid) {
 
 /* ---------------- Barnard underpass mural + path + west terraces ---------------- */
 function buildBarnard(T, S, LITE, warp, fx, info, grp, box, M, solid, phone) {
-  const BE = -63, BN = 2131.24, DT = 6.6;
+  /* v181: path follows OSM footway 156142990 (old railway) under the real bridge (OSM 36856986); heading ≈5° east of north */
+  const B81 = window.IE_V181 !== false ? { BE: -105.3, BN: 2134.0, DT: 5.5, HALF: 12.7, TH: Math.atan2(2132.7 - 2135.3, -92.7 + 117.9) } : null; /* same numbers as v115 */
+  const BE = B81 ? -101.2 : -63, BN = B81 ? 2134.0 : 2131.24, DT = B81 ? B81.DT : 6.6, PY = B81 ? -0.0887 : 0;
+  const along = (d, s = 0) => [BE - d * Math.sin(PY) + s * Math.cos(PY), BN + d * Math.cos(PY) + s * Math.sin(PY)];
   /* dirt track under the deck, N–S along the old railway */
-  box(0x6b5340, 6.2, 0.07, 42, BE, BN, 0.07);
-  box(0x5a4636, 5.2, 0.04, 28, BE, BN, 0.1);
+  box(0x6b5340, 6.2, 0.07, 42, BE, BN, 0.07, PY);
+  box(0x5a4636, 5.2, 0.04, 28, BE, BN, 0.1, PY);
   /* long grass either side of the track */
   for (const s of [-4.2, 4.2]) {
-    box(0x3d5a2e, 2.8, 0.35, 36, BE + s, BN, 0.22);
-    if (!phone) for (let n = BN - 16; n < BN + 16; n += 1.8)
-      box(0x4a6a32, 0.08, 0.7 + ((n * 13) % 5) * 0.06, 0.08, BE + s + ((n * 5) % 7) * 0.08, n, 0.45);
+    box(0x3d5a2e, 2.8, 0.35, 36, ...along(0, s), 0.22, PY);
+    if (!phone) for (let d = -16; d < 16; d += 1.8)
+      box(0x4a6a32, 0.08, 0.7 + ((Math.abs(d * 13) | 0) % 5) * 0.06, 0.08, ...along(d, s + ((Math.abs(d * 5) | 0) % 7) * 0.08), 0.45);
   }
-  /* palisade fence along the west of the track / field edge */
-  for (let n = BN - 20; n <= BN + 22; n += 0.55) box(0x3a3d42, 0.05, 1.7, 0.05, BE - 5.6, n, 0.85);
-  box(0x3a3d42, 0.05, 0.05, 42, BE - 5.6, BN, 1.65);
-  box(0x3a3d42, 0.05, 0.05, 42, BE - 5.6, BN, 1.15);
+  /* palisade fence along the west of the track / field edge (v181: 1.1 m spacing, fewer posts) */
+  for (let d = -20; d <= 22; d += B81 ? 1.1 : 0.55) box(0x3a3d42, 0.05, 1.7, 0.05, ...along(d, -5.6), 0.85);
+  box(0x3a3d42, 0.05, 0.05, 42, ...along(1, -5.6), 1.65, PY);
+  box(0x3a3d42, 0.05, 0.05, 42, ...along(1, -5.6), 1.15, PY);
 
   /* youth-club mural on both inner abutment walls (under the deck, facing the path) */
   const mural = makeMural(T);
+  if (B81) { /* v181: murals on the two brick abutment faces, ~24.7 m apart (real span), not two skins 6 m apart */
+    const a = B81.HALF - 0.35, c = Math.cos(B81.TH), sn = Math.sin(B81.TH);
+    for (const [k, ry] of [[-1, Math.PI / 2 + B81.TH], [1, -Math.PI / 2 + B81.TH]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(10.5, 4.0), mural);
+      const p = warp(B81.BE + k * a * c, B81.BN + k * a * sn); m.position.set(p.x, 2.1, p.z); m.rotation.y = ry; grp.add(m);
+    }
+  } else {
   for (const [e, ry] of [[BE - 3.15, Math.PI / 2], [BE + 3.15, -Math.PI / 2]]) {
     const m = new T.Mesh(new T.PlaneGeometry(10.5, 4.2), mural);
     const p = warp(e, BN); m.position.set(p.x, 2.2, p.z); m.rotation.y = ry; grp.add(m);
@@ -487,6 +497,7 @@ function buildBarnard(T, S, LITE, warp, fx, info, grp, box, M, solid, phone) {
   /* concrete lining already exists from v115; a slight inner concrete skin */
   box(0x9a9a94, 0.18, 5.2, 14, BE - 3.35, BN, 2.6);
   box(0x9a9a94, 0.18, 5.2, 14, BE + 3.35, BN, 2.6);
+  }
 
   /* terraces west of the sports ground, backs (east) onto the field. Unlabelled. */
   const frontE = -96, backE = -86, rowN0 = 2142, houseN = 7.2;

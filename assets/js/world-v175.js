@@ -78,7 +78,11 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
   function glb(url, key) {
     if (templates[key]) return Promise.resolve(templates[key]);
     return loader().then(L => new Promise((res, rej) => {
-      L.load(url, g => { templates[key] = prep(g.scene); res(templates[key]); }, undefined, rej);
+      L.load(url, g => {
+        /* v181: only accept a model that actually has drawable meshes with a sane size; otherwise keep the procedural vehicle */
+        if (window.IE_V181 !== false) { let n = 0; g.scene.traverse(c => { if (c.isMesh && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count) n++; });
+          const sz = new T.Box3().setFromObject(g.scene).getSize(new T.Vector3()); if (!n || !(sz.length() > 2 && sz.length() < 80)) return rej(new Error(key + ' model has no visible meshes (' + n + ', ' + sz.length().toFixed(1) + ' m)')); }
+        templates[key] = prep(g.scene); res(templates[key]); }, undefined, rej);
     }));
   }
 
@@ -105,6 +109,7 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
         const isOpen = !!(bus.userData.open || bus.userData.routeId === '1C');
         const src = isOpen && open ? open : city;
         if (!src) { bus.userData.v175lock = false; continue; }
+        if (window.IE_V181 !== false) bus.userData.v175proc = bus.children.slice(); /* v181: kept so a broken model can fall back */
         while (bus.children.length) bus.remove(bus.children[0]);
         const clone = src.clone(true);
         /* both models already face +Z, doors on -X (UK kerb). Do not spin them. Wheels already sit on y=0. */
@@ -261,7 +266,8 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
   let tries = 0;
   const retry = () => {
     tries++;
-    const lite = window.IE_V179 !== false && (window.__gfx || window.IE_GFX) === 'lite'; /* v179: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
+    let lvl = window.__gfx || window.IE_GFX; if (window.IE_V181 !== false && !lvl) { try { lvl = (location.search.match(/[?&]gfx=(neon|lite|solid|real)/) || [])[1] || localStorage.getItem('IE_GFX'); } catch (e) {} } /* v181: read the level before v116 sets it, so buses and train get the same choice */
+    const lite = window.IE_V179 !== false && lvl === 'lite'; /* v179: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
     info.liteBus = false;
     if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
