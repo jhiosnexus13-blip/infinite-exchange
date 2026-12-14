@@ -1,6 +1,17 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
-Live is v130 on main (merged PR #20). Work for this pass lives on branch `v178-heights` (preview only, never merged without Joseph saying "live").
+Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
+
+## v182 (preview only, 14 Dec 2026, kill switch IE_V182)
+The flyable North Denes plane and helicopter keep their places and their flight. On a successful load their procedural meshes hide and a checked GLB is shown instead. The people in the existing river boats stay. The white box hulls of the first three are replaced.
+
+- Light plane: vinish.dev, CC BY 4.0, 11,588 triangles, 295 KB, about 8.3 m long and 11.1 m span. File `assets/models/v182-light-plane.glb`.
+- Light helicopter: vinish.dev, CC BY 4.0, 11,752 triangles, 271 KB, about 10–12 m. This is the size of the flyable helicopter, not an AW139 or an S-92. File `assets/models/v182-light-heli.glb`. The 16–19 m utility helicopter was not placed. Helipad 200291206 is a 6.8 m ring, and there is no surveyed offshore pad in the model.
+- Fishing boat 11.9 m, speedboat 6.8 m, rescue boat 6.5 m, on the river cells v80 already uses. The rescue boat is an inshore RIB, not a Shannon (13.6 m) or a Trent (14.3 m).
+- Harbour tug 29.7 m, only if `fx.waterHit` finds a stretch at least 40 m long and 16 m wide on those same river scans. Which cell it picks is UNCERTAIN. It does not move.
+- Not placed, because there is no honest file or place: a Norfolk wherry, a steam drifter, and the wind-farm crew boat (the Outer Harbour is not in the model).
+- Facing of every GLB (turned 180° so a +Z nose matches the v157 −Z nose) is UNCERTAIN. The boat waterline is UNCERTAIN.
+
 
 ## v178 (preview only, 14 Dec 2026, kill switch IE_V178)
 Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill houses were identical blocks.
