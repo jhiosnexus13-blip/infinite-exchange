@@ -8,11 +8,11 @@
       ambientCG CC0 asphalt / concrete / brick (assets/textures/cc0, credited in LICENSE.txt).
    2. North Denes airfield infield: mown grass (ambientCG Grass) over the satellite-visible grassland instead of the blurry aerial ground.
    Visual only: no collision added, nothing earlier removed. */
-export function initV177({ T, S, warp, fx, LITE }) {
-  const info = { built: [], errs: [] }; fx.v177Info = info; window.__fx177 = info;
+export function initV177R({ T, S, warp, fx, LITE }) {
+  const info = { built: [], errs: [] }; fx.v177rInfo = info; window.__fx177r = info;
   /* debug-only: render from an arbitrary camera (drone shots in headless checks); no effect on play */
   info.shot = (e, n, h, yaw, pitch) => { const R = fx.renderer; if (!R) return null; let root = S; while (root.parent) root = root.parent; const c = new T.PerspectiveCamera(60, R.domElement.width / R.domElement.height, 0.3, 4000); const p = warp(e, n); c.position.set(p.x, h, p.z); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.updateMatrixWorld(); R.render(root, c); return R.domElement.toDataURL('image/jpeg', 0.88); };
-  if (window.IE_V177 === false) { info.off = true; return { info, update() {} }; }
+  if (window.IE_V177R === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v177 ' + k, e); info.errs.push(k + ': ' + e); } };
   const grp = new T.Group(); grp.name = 'v177'; S.add(grp);
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };

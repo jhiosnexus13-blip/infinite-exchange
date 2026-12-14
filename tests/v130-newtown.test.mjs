@@ -225,5 +225,5 @@ ok(read('assets/js/world-v154.js').includes('IE_V154') && fx.includes("import('.
 ok(read('assets/js/world-v155.js').includes('IE_V155') && fx.includes("import('./world-v155.js?v=177')") && read('assets/js/world-v154.js').includes('IE_V155') && read('assets/js/world-v109-facades.js').includes('IE_V155'), 'v155 fixes wired behind IE_V155');
 ok(read('assets/js/world-v156.js').includes('IE_V156') && read('assets/js/world-fx.js').includes("import('./world-v156.js?v=177')"), 'v156 wired with kill switch');
 ok(read('assets/js/world-v157.js').includes('IE_V157') && fx.includes("import('./world-v157.js?v=177')") && fx.includes('fx.v157.update') && existsSync(join(root, 'references/README.md')), 'v157 airfield wired behind IE_V157 + references pack');
-ok(read('assets/js/world-v177.js').includes('IE_V177') && fx.includes("import('./world-v177.js?v=177')") && fx.includes('fx.v177.update'), 'v177 Jellicoe Road + airfield grass wired behind IE_V177');
+ok(read('assets/js/world-v177r.js').includes('IE_V177R') && fx.includes("import('./world-v177r.js?v=178')") && fx.includes('fx.v177r.update'), 'v177 Jellicoe Road + airfield grass wired behind IE_V177');
 console.log('all tests passed');
