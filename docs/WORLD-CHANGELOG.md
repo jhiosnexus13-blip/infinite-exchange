@@ -7,6 +7,13 @@ Protocols carried into every entry: free tiers only; phone-light (shared/instanc
 
 
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m road.
+
+- Asphalt runs n 2646 to 2676, from e -530 to e -90. Cycle lanes both sides, a hatched centre, zigzags, and a zebra at e -248 with belisha beacons and red blister paving. Markings sit on the asphalt texture, not on a flat grey box.
+- The gap-fill houses that were standing in that carriageway are not built. The OSM yard north of the kerb is single-storey: pantile gables on the front row, barns behind, grey roofs further back. They are the mapped footprints, not new invented blocks.
+- South of the kerb, unlabelled brick terraces with slate ridges, garden walls and a parking bay, broken at Hawkins Avenue, Cradock Avenue and Beatty Road. No house numbers.
+- Jump: Jellicoe Road. Stands on the south lane looking west.
+
 Jellicoe Road looks like the road, and the houses are no longer black.
 
 - Jellicoe Road (OSM ways 1328334015, 458706433, 29992269, 1327498331; Esri z19; Joe's drone photo, looking west): 12.8 m asphalt carriageway with a hatched central median (chevrons, solid edges), one lane each way, dashed advisory cycle lanes with bike symbols, kerbs, 2.2 m concrete pavements, tall grey lamp columns on the south side, low red-brick garden walls with coping on the south side, green railing in front of the single-storey terrace on the north side (e -350..-280), zebra crossing with Belisha beacons and a buff block-paved apron. ambientCG CC0 asphalt/concrete/brick.

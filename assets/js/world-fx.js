@@ -112,6 +112,7 @@ export function buildEnvironment(o) {
   if (window.IE_V174 !== false) import('./world-v174.js?v=177').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
   if (window.IE_V175 !== false) import('./world-v175.js?v=177').then(m => { fx.v175 = m.initV175({ T, S, warp, fx, P }); }).catch(e => worldErr('v175', e)); // v175: real buses, train, façades, walkers, Iron Duke track
   if (window.IE_V176 !== false) import('./world-v176.js?v=177').then(m => { fx.v176 = m.initV176({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v176', e)); // v176: First livery, stadium, locked KFC/McD
+  if (window.IE_V177 !== false) import('./world-v177.js?v=178').then(m => { fx.v177 = m.initV177({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v177', e)); // v177 (Grok Build): Jellicoe Road at the racecourse, to the drone photo
   if (window.IE_V177R !== false) import('./world-v177r.js?v=178').then(m => { fx.v177r = m.initV177R({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v177', e)); // v177: Jellicoe Road rebuild (OSM + Esri + Joe's drone photo), airfield infield grass (preview only)
   if (window.IE_V150 !== false) import('./world-v150.js?v=177').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=177').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
