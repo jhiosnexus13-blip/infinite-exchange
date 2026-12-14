@@ -31,9 +31,9 @@ export function initV115Solid(o) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
     if (kind === 'slate') {
-      g.fillStyle = '#2e3236'; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = window.IE_V178 !== false ? '#4a5056' : '#2e3236'; g.fillRect(0, 0, 256, 256);
       for (let y = 0; y < 256; y += 14) for (let x = (y / 14) % 2 ? 12 : 0; x < 256; x += 24) {
-        const v = 40 + ((x * 13 + y * 7) % 28);
+        const v = (window.IE_V178 !== false ? 84 : 40) + ((x * 13 + y * 7) % 28); /* v178: weathered Welsh slate is mid blue-grey, not black */
         g.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
         g.fillRect(x + 1, y + 1, 22, 12);
         g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x + 1, y + 1, 22, 12);
@@ -58,8 +58,9 @@ export function initV115Solid(o) {
     return tx;
   };
   const tex = { slate: sheet('slate'), pantile: sheet('pantile'), felt: sheet('felt') };
-  const matOf = (kind, hex) => new T.MeshBasicMaterial({
-    color: hex, map: tex[kind], side: T.DoubleSide,
+  /* v178: lit roofs (each slope catches the sun differently) instead of flat unlit colour */
+  const matOf = (kind, hex) => new (window.IE_V178 === false ? T.MeshBasicMaterial : LITE ? T.MeshLambertMaterial : T.MeshStandardMaterial)({
+    color: hex, map: tex[kind], side: T.DoubleSide, ...(window.IE_V178 !== false && !LITE ? { roughness: 0.82, metalness: 0 } : {}),
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
   });
   const MAT = {
@@ -87,6 +88,7 @@ export function initV115Solid(o) {
     t.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
 
+  let SDIR = null, RDIR = null;
   const build = (G) => {
     if (!G || !G.buildings) return;
     const holes = holesOf(G);
@@ -112,6 +114,7 @@ export function initV115Solid(o) {
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       if (Math.hypot(cx, cy) > CORE) return;
+      if (window.IE_V177 !== false && window.IE_V178 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return; /* v178: v177 roofs the Jellicoe yard itself (no double roof) */
       if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return;
       if (G.keepPts && G.keepPts.some(([e, n]) => {
         let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -128,6 +131,7 @@ export function initV115Solid(o) {
         const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
         if (L > maxL) { maxL = L; ang = Math.atan2(q[1] - p[1], q[0] - p[0]); }
       }
+      let street = false; if (window.IE_V178 !== false && SDIR) { const r = RDIR(pts, SDIR(cx, cy)); ang = Math.atan2(r[1], r[0]); street = r[2]; } /* v178: ridge along the street */
       const ca = Math.cos(-ang), sa = Math.sin(-ang);
       let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
       for (const [e, n] of pts) {
@@ -144,7 +148,7 @@ export function initV115Solid(o) {
       const seaish = cx > 40;
       let kind, style;
       if (A > 1100 || (aspect < 1.25 && A > 400)) { kind = 'felt'; style = 'flat'; }
-      else if (aspect >= 1.45 && A < 900) { kind = seaish ? 'pantile' : 'slate'; style = 'gable'; }
+      else if ((aspect >= 1.45 || street) && A < 900) { kind = seaish ? 'pantile' : 'slate'; style = 'gable'; }
       else { kind = seaish ? 'pantile' : 'slate'; style = (A < 280 ? 'gable' : 'hip'); }
       const t = tileOf(cx, cy, kind);
       const eave = h + 0.04;
@@ -155,7 +159,7 @@ export function initV115Solid(o) {
         info.flat++;
       } else if (style === 'gable') {
         /* ridge along the long axis (u) */
-        const ridge = eave + rise;
+        const ridge = eave + (street ? Math.min(3.4, Math.max(1.35, wid * 0.35)) : rise); /* v178: pitch from the span across the ridge */
         const midV = (v0 + v1) / 2;
         pushQuad(t, toW(u0, v0, eave), toW(u1, v0, eave), toW(u1, midV, ridge), toW(u0, midV, ridge), uu, vv);
         pushQuad(t, toW(u0, v1, eave), toW(u1, v1, eave), toW(u1, midV, ridge), toW(u0, midV, ridge), uu, vv);
@@ -193,7 +197,7 @@ export function initV115Solid(o) {
         t.v = t.i = t.uv = null;
       }
     };
-    step();
+    if (window.IE_V178 === false) step(); else import('./street-dir.js?v=178').then(m => m.loadStreetDir().then(f => { SDIR = f; RDIR = m.ridgeDir; })).catch(() => {}).finally(step);
   };
 
   const start = () => {

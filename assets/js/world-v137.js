@@ -32,7 +32,7 @@ export function initV137({ T, S, warp, fx }) {
     ['st_georges_theatre', "St George's Theatre", [52.60528, 1.729844], [52.605193, 1.729552], null, false, '#ffcc66', 'ST GEORGE TH'],
     ['gy_station', "Great Yarmouth Station", [52.612759, 1.720791], [52.612561, 1.720817], null, false, '#ffcc66', 'STATION'],
     /* v141: Fisherman's Hospital (open west side of the U) and Nelson's Monument; both from OSM */
-    ['fishermens_hospital', "Fisherman's Hospital", [52.610068, 1.726708], [52.610068, 1.727226], null, false, '#ffcc66', 'FISHERMENS HSP'],
+    ['fishermens_hospital', "Fishermen's Hospital", [52.610068, 1.726708], [52.610068, 1.727226], null, false, '#ffcc66', 'FISHERMENS HSP'],
     ['nelsons_monument', "Nelson's Monument", [52.588639, 1.733598], [52.58844, 1.733598], null, false, '#ffcc66', 'NELSON MON']
   ];
   let tries = 0;

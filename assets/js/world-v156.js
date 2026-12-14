@@ -11,7 +11,7 @@
 export function initV156({ T, S, warp, fx }) {
   const info = { built: [], errs: [] }; fx.v156Info = info; window.__fx156 = info;
   /* debug-only top-down snapshot for headless checks (no effect on play) */
-  info.top = (e, n, h) => { const R = fx.renderer; if (!R) return null; let root = S; while (root.parent) root = root.parent; const c = new T.PerspectiveCamera(50, R.domElement.width / R.domElement.height, 0.5, 2000); c.position.set(e, h, -n); c.up.set(0, 0, -1); c.lookAt(e, 0, -n); c.updateMatrixWorld(); R.render(root, c); return R.domElement.toDataURL('image/jpeg', 0.9); };
+  if (/[?&]dbg=1/.test(location.search)) info.top = (e, n, h) => { /* v178: debug camera only with ?dbg=1 */ const R = fx.renderer; if (!R) return null; let root = S; while (root.parent) root = root.parent; const c = new T.PerspectiveCamera(50, R.domElement.width / R.domElement.height, 0.5, 2000); c.position.set(e, h, -n); c.up.set(0, 0, -1); c.lookAt(e, 0, -n); c.updateMatrixWorld(); R.render(root, c); return R.domElement.toDataURL('image/jpeg', 0.9); };
   if (window.IE_V156 === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v156 ' + k, e); info.errs.push(k + ': ' + e); } };
   const grp = new T.Group(); grp.name = 'v156'; S.add(grp);

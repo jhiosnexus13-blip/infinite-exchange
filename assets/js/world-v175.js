@@ -4,7 +4,7 @@
    Earth-tone façades and mapped greens get ambientCG colour + roughness.
    A few people walk a real bus route. One objective: play a track at the Iron Duke.
    Viewpoint, murals, Wherry geometry and Manhunt rules are not touched. */
-export function initV175({ T, S, warp, fx, P }) {
+export function initV175({ T, S, warp, fx, P, LITE }) {
   const info = { buses: 0, train: false, dressed: 0, walkers: 0 }; window.__fx175 = info;
   if (window.IE_V175 === false) { info.off = true; return { info, update() {} }; }
 
@@ -157,7 +157,30 @@ export function initV175({ T, S, warp, fx, P }) {
     return g;
   };
   const walkGrp = new T.Group(); walkGrp.name = 'v175-walkers'; S.add(walkGrp);
-  fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => {
+  const pathAt = (pts, pingpong) => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+    const L = cum[cum.length - 1] || 1;
+    const at = s => {
+      s = ((s % (pingpong ? 2 * L : L)) + (pingpong ? 2 * L : L)) % (pingpong ? 2 * L : L);
+      const back = pingpong && s > L; if (back) s = 2 * L - s;
+      let lo = 0, hi = cum.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+      const a = pts[lo], b = pts[Math.min(hi, pts.length - 1)], f = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+      return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+    };
+    return { L, at };
+  };
+  /* v178: walkers use real OSM footways (v170-footways.json: pavements and the Rows), not the bus centreline. IE_V178=false restores the old route. */
+  (window.IE_V178 === false ? Promise.reject(new Error('v178 off')) : fetch(new URL('../data/v170-footways.json', import.meta.url)).then(r => r.json()).then(d => {
+    const ways = (d.ways || []).map(w => w.pts.map(([e, n]) => { const p = warp(e, n); return { x: p.x, z: p.z }; })).map(pts => ({ pts, ...pathAt(pts, true) }))
+      .filter(w => w.L > 60).sort((a, b) => b.L - a.L);
+    if (ways.length < 3) throw new Error('few footways');
+    const cols = [0x1c2430, 0x6b3a2a, 0x243656, 0x3a3a3a, 0x5a4632, 0x2f3d2a];
+    const pick = [0, 1, 2, 3, 4, 5].map(i => ways[Math.floor(i * Math.min(ways.length, 30) / 6)]);
+    pick.forEach((w, i) => { const m = person(cols[i]); walkGrp.add(m); walkers.push({ m, s: w.L * 0.37 * i, L: w.L, at: w.at }); });
+    info.walkers = walkers.length; info.walkerRoute = 'osm-footways';
+  })).catch(() => fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => {
     const road = (d['8'] && d['8'].path) || (d['1'] && d['1'].path);
     if (!road || road.length < 4) return;
     const pts = road.map(([e, n]) => { const p = warp(e, n); return { x: p.x, z: p.z }; });
@@ -179,7 +202,7 @@ export function initV175({ T, S, warp, fx, P }) {
     }
     info.walkers = walkers.length;
     info.walkerRoute = d['8'] ? '8' : '1';
-  }).catch(e => { info.walkErr = String(e); });
+  })).catch(e => { info.walkErr = String(e); });
 
   /* ---------- Iron Duke: play a track here ---------- */
   const DUKE = (() => { const p = warp(122, 2692); return { e: 122, n: 2692, x: p.x, z: p.z }; })();
@@ -261,10 +284,10 @@ export function initV175({ T, S, warp, fx, P }) {
   let tries = 0;
   const retry = () => {
     tries++;
-    swapBuses();
-    swapTrain();
+    const lite = LITE && window.IE_V178 !== false; /* v178: lite gfx keeps the light procedural bus/train (the GLBs are ~5 MB each) */
+    if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
-    if (tries < 36 && (info.buses < 1 || !info.train)) setTimeout(retry, 700);
+    if (tries < 36 && !info.liteBus && (info.buses < 1 || !info.train)) setTimeout(retry, 700); else if (info.liteBus && tries < 18) setTimeout(retry, 700);
   };
   setTimeout(retry, 800);
 

@@ -87,6 +87,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const MG_LANES = [[[-506.0, 409.0], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0], [-506.9, 542.0]], [[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1], [-500.6, 450.0], [-499, 433.6]], [[-506.6, 525.0], [-499, 516], [-495, 507], [-494, 488], [-489, 461], [-489.5, 448]]]; /* v151: Market Gates lane centre lines (same as world-v138) */
   /* v176: ordinary houses that OSM gave no height get a ridge along the long wall.
      Eaves stay at the same height as before. Wide blocks stay flat. IE_V176_ROOFS=false restores the flat cap. */
+  let SDIR = null, RDIR = null; /* v178: street direction (street-dir.js) */
   function pitchOf(pts, h) {
     if (window.IE_V176_ROOFS === false) return null;
     let bl = 0, tx = 1, ty = 0;
@@ -94,6 +95,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
       if (L > bl) { bl = L; tx = dx / L; ty = dy / L; }
     }
+    if (window.IE_V178 !== false && SDIR) { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length; const r = RDIR(pts, SDIR(cx, cy)); tx = r[0]; ty = r[1]; } /* v178: ridge along the street */
     const nx = -ty, ny = tx, dotn = p => p[0] * nx + p[1] * ny, dott = p => p[0] * tx + p[1] * ty;
     let mn = 1e9, mx = -1e9;
     for (const p of pts) { const s = dotn(p); if (s < mn) mn = s; if (s > mx) mx = s; }
@@ -128,6 +130,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     } else {
       const dott = p => p[0] * pitch.tx + p[1] * pitch.ty, r0u = dott(pitch.r0), r1u = dott(pitch.r1), span = (r1u - r0u) || 1;
       const ridgeAt = u => { const f = Math.max(0, Math.min(1, (u - r0u) / span)); return [pitch.r0[0] + (pitch.r1[0] - pitch.r0[0]) * f, pitch.r0[1] + (pitch.r1[1] - pitch.r0[1]) * f]; };
+      if (window.IE_V178 !== false) C.setHex(!pitch ? 0x5a5d61 : cx > 40 ? 0x9a5434 : 0x4c5157); /* v178: slate / pantile roof colour, not the wall colour */
       const push = (e, n, y) => { const w = Wpt(e, n), k = t.v.length / 3; t.v.push(w.x, y, w.z); t.c.push(C.r, C.g, C.b); return k; };
       for (const sign of [-1, 1]) {
         const side = pts.filter(p => sign * ((p[0] * pitch.nx + p[1] * pitch.ny) - pitch.mid) >= -0.2).slice().sort((a, b) => dott(a) - dott(b));
@@ -150,14 +153,15 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return; if (window.IE_V84_LODGE_OSM !== true && cx > -160 && cx < -110 && cy > -472 && cy < -432) { info.lodgeOsmGated = (info.lodgeOsmGated || 0) + 1; return; } /* v84: plain OSM render skin of the Lodge footprint clipped through the REAL v74 Royal Assembly Rooms massing (Joseph shot); revert window.IE_V84_LODGE_OSM=true */ if (G.keepPts && G.keepPts.some(([e, n]) => inPoly(pts, e, n))) return;
     if (Math.hypot(cx, cy) > 4300) return; const z = zone(cx, cy);
     const h = (h0 || (A > 900 ? 9 : 6)) + 0.12; const pal = z === 'sea' ? PAL_SEA : z === 'town' ? (R() < 0.55 ? PAL_BRICK : PAL_RENDER) : (R() < 0.7 ? PAL_BRICK : PAL_RENDER);
-    const pitch = (z === 'res' && !h0 && A > 40 && A < 420) ? pitchOf(pts, h) : null;
+    const v115roofs = window.IE_V178 !== false && window.IE_V115_SOLID !== false && Math.hypot(cx, cy) <= (LITE ? 1400 : 3200) && A >= (LITE ? 80 : 30); /* v178: one roof system; v115's tiled roof covers the core */
+    const pitch = (z === 'res' && !h0 && A > 40 && A < 420 && !v115roofs) ? pitchOf(pts, h) : null;
     skin(pts, h, beattyCol(cx, cy) ?? pal[Math.floor(R() * pal.length)], pitch); };
   // once the solid skins cover the footprints, hide the old translucent green slab fills (neon roof edges stay as the digital layer)
   const hideSlabs = () => { if (window.__gfx === 'neon' || window.IE_GFX === 'neon') return; const city = S.getObjectByName('osm-buildings'); if (!city || !(fx.geo && fx.geo.done)) return setTimeout(hideSlabs, 1000); let n = 0;
     const hid = new T.MeshBasicMaterial({ visible: false }); city.traverse(o => { if (o.isMesh) { o.material = hid; n++; } else if (o.isLineSegments && o.material) { o.material.opacity = 0.35; } }); info.slabsHidden = n; };
   const step = () => { try { const end = Math.min(B.length, bi + (LITE ? 500 : 1200)); for (; bi < end; bi++) one(B[bi][0], B[bi][1]); if (bi < B.length) return setTimeout(step, 0); for (const t of skinTiles.values()) flushTile(t); info.skinsDone = true; hideSlabs(); } catch (e) { console.warn('v69 skins', e); } };
   let BD = null; const beattyCol = (e, n) => { if (!BD || e < -262 || e > -185 || n < 2500 || n > 2660) return null; const L = e > -222.5 ? BD.terraceEast : BD.terraceWest; const t = (L || []).find(t => n >= t.n0 && n < t.n1); return t ? new T.Color(t.col).getHex() : null; };
-  fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).then(d => { BD = d; }).catch(() => {}).finally(() => setTimeout(step, 50));
+  Promise.all([fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).then(d => { BD = d; }).catch(() => {}), window.IE_V178 === false ? null : import('./street-dir.js?v=178').then(m => m.loadStreetDir().then(f => { SDIR = f; RDIR = m.ridgeDir; })).catch(() => {})]).finally(() => setTimeout(step, 50));
   // Newtown fillers + Chaucer/Sturdee shells: swap their flat colours for the facade shader (keeps their colour, adds windows/doors/grime)
   const reskinNT = (tries = 0) => { const ng = S.getObjectByName('newtown-streets'); if (!ng) return tries < 30 && setTimeout(() => reskinNT(tries + 1), 1000); let sw = 0; ng.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const hx = o.material.color.getHex();
       if ([0x8a4e34, 0xa2432b, 0xece4cf, 0xc9d6bf].includes(hx)) { o.material = facade({ color: hx }); sw++; } }); info.newtownReskinned = sw; }; setTimeout(reskinNT, 1500);

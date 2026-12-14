@@ -107,7 +107,7 @@ export function initV176({ T, S, warp, fx, P, LITE }) {
     const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, roughness: 0.9, metalness: 0, side: T.DoubleSide }));
     grp.add(m); return m;
   }
-  fetch('/assets/data/v176-stadium.json?v=177').then(r => r.json()).then(D => {
+  fetch('/assets/data/v176-stadium.json?v=178').then(r => r.json()).then(D => {
     const inner = D.inner.ll.map(([lon, lat]) => en(lon, lat));
     const stand = D.stand.ll.map(([lon, lat]) => en(lon, lat));
     const outer = outward(inner);

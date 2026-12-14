@@ -6,6 +6,18 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v178 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V178)
+Built on v177-realism with Grok Build's v177-jellicoe (PR #40) merged in. 1Bot's own v177 module is renamed world-v177r.js (IE_V177R) so both v177s load; Grok's owns Jellicoe Road.
+
+- Jellicoe Road re-measured on Esri z19 (OSM centreline overlay): asphalt is ~13 m, n 2663–2676, not 30 m. The old 2646–2663 strip is the south houses' front gardens. South house fronts now sit at n≈2647 behind ~11.6 m gardens. Street-front terrace on the north side is cream render under orange pantiles (Joe), single storey. Markings for the real width: centre dashes, kerb zigzags, the zebra; no cycle lanes. v115 no longer adds a second roof over the Jellicoe yard.
+- Roofs (audit 2a): ridges run parallel to the nearest OSM street (street-dir.js, from gy-roads-v121), not along the longest wall. One roof system: inside the core, v115's tiled roofs cover houses and v69 keeps a flat cap under them; outside the core v69's pitched roof carries the ridge. v69 roofs are slate/pantile coloured, not wall coloured. v115 slate is mid blue-grey and lit (Standard, Lambert on lite), not black and unlit.
+- Walkers (2b): v175's six walkers use OSM footways (v170-footways.json), back and forth, not the bus centreline. v175's update was never called from world-fx, so walkers stood at the origin and the Iron Duke prompt never ran; it is wired now. Clothes cover arms (no tattoos shown).
+- CSP (2c): `blob:` added to img-src and connect-src so the GLB bus/train textures load. Lite gfx keeps the light procedural bus and train (each GLB is ~5 MB).
+- Ground (2d): world-v178.js seats v141 street signs, the 23 Sturdee graffiti and v130 fill on the DTM ground (per vertex for merged batches, per position or instance otherwise). In town the DTM is ~-0.08 m, so the change is small; v69 skins were left as they are (shifting them would split them from v115 roofs).
+- Jump list (2e): "Fishermen's Hospital".
+- Debug camera hooks (`__fx177r.shot`, `__fx156.top`) only exist with `?dbg=1`.
+- Not done (v179): Marine Parade and North Drive facades, greens re-check.
+
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m road.
 
@@ -14,7 +26,8 @@ Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m 
 - South of the kerb, unlabelled brick terraces with slate ridges, garden walls and a parking bay, broken at Hawkins Avenue, Cradock Avenue and Beatty Road. No house numbers.
 - Jump: Jellicoe Road. Stands on the south lane looking west.
 
-Jellicoe Road looks like the road, and the houses are no longer black.
+## v177r (1Bot's v177, renamed world-v177r.js in v178; kill switch IE_V177R)
+Jellicoe Road looks like the road, and the houses are no longer black. (From v178 its Jellicoe road part only runs if Grok Build's v177 is switched off.)
 
 - Jellicoe Road (OSM ways 1328334015, 458706433, 29992269, 1327498331; Esri z19; Joe's drone photo, looking west): 12.8 m asphalt carriageway with a hatched central median (chevrons, solid edges), one lane each way, dashed advisory cycle lanes with bike symbols, kerbs, 2.2 m concrete pavements, tall grey lamp columns on the south side, low red-brick garden walls with coping on the south side, green railing in front of the single-storey terrace on the north side (e -350..-280), zebra crossing with Belisha beacons and a buff block-paved apron. ambientCG CC0 asphalt/concrete/brick.
 - North Denes airfield infield: mown grass over the satellite-visible grassland (no more blurry aerial ground between the runways).

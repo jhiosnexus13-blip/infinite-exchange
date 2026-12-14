@@ -247,7 +247,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     const now = new Date();
     const hh = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/London' });
     hub.paint(FLEET_DEMO.concat([
-      { t: `Preview  ·  not live     /world?v=177`, s: 18, c: '#7fe9ff' },
+      { t: `Preview  ·  not live     /world?v=178`, s: 18, c: '#7fe9ff' },
       { t: `London  ${hh}     not connected`, s: 18, c: '#9a98b8' },
     ]));
   }

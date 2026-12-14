@@ -11,7 +11,7 @@
 export function initV177R({ T, S, warp, fx, LITE }) {
   const info = { built: [], errs: [] }; fx.v177rInfo = info; window.__fx177r = info;
   /* debug-only: render from an arbitrary camera (drone shots in headless checks); no effect on play */
-  info.shot = (e, n, h, yaw, pitch) => { const R = fx.renderer; if (!R) return null; let root = S; while (root.parent) root = root.parent; const c = new T.PerspectiveCamera(60, R.domElement.width / R.domElement.height, 0.3, 4000); const p = warp(e, n); c.position.set(p.x, h, p.z); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.updateMatrixWorld(); R.render(root, c); return R.domElement.toDataURL('image/jpeg', 0.88); };
+  if (/[?&]dbg=1/.test(location.search)) info.shot = (e, n, h, yaw, pitch) => { /* v178: debug camera only with ?dbg=1 */ const R = fx.renderer; if (!R) return null; let root = S; while (root.parent) root = root.parent; const c = new T.PerspectiveCamera(60, R.domElement.width / R.domElement.height, 0.3, 4000); const p = warp(e, n); c.position.set(p.x, h, p.z); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.updateMatrixWorld(); R.render(root, c); return R.domElement.toDataURL('image/jpeg', 0.88); };
   if (window.IE_V177R === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v177 ' + k, e); info.errs.push(k + ': ' + e); } };
   const grp = new T.Group(); grp.name = 'v177'; S.add(grp);
@@ -53,7 +53,8 @@ export function initV177R({ T, S, warp, fx, LITE }) {
   const HALF = 6.4, MED = 1.2, LANE = 3.4, CYC = 1.8; /* MED + LANE + CYC = 6.4 */
   const JUNC = [{ s: -474, side: -1 }, { s: -447, side: 1 }, { s: -388, side: -1 }]; /* side roads (e of mouth; -1 south, +1 north) from OSM give-way nodes / imagery */
   function buildAll() {
-  run('jellicoe', () => {
+  /* v178: Grok Build's v177 (world-v177.js, from Joe's drone photo) owns Jellicoe Road; this older 12.8 m version only runs if that is off */
+  if (window.IE_V177 === false) run('jellicoe', () => {
     const F = frame(JEL), L = F[F.length - 1].s; info.jelLen = +L.toFixed(1);
     const sOfE = e => { let best = 0, bd = 1e9; for (const f of F) { const d = Math.abs(f.p[0] - e); if (d < bd) { bd = d; best = f.s; } } return best; };
     strip(F, -HALF, HALF, 0, L, ASPH, 6, 0.06);
