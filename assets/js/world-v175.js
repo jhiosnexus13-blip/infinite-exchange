@@ -284,7 +284,8 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
   let tries = 0;
   const retry = () => {
     tries++;
-    const lite = LITE && window.IE_V178 !== false; /* v178: lite gfx keeps the light procedural bus/train (the GLBs are ~5 MB each) */
+    const lite = window.IE_V178 !== false && (window.__gfx || window.IE_GFX) === 'lite'; /* v178: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
+    info.liteBus = false;
     if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
     if (tries < 36 && !info.liteBus && (info.buses < 1 || !info.train)) setTimeout(retry, 700); else if (info.liteBus && tries < 18) setTimeout(retry, 700);
