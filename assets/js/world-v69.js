@@ -43,7 +43,8 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
         { vec3 nn = normalize(cross(dFdx(vW69), dFdy(vW69))); vec3 base = diffuseColor.rgb;
           if (abs(nn.y) > 0.55) {
             float k = h69(floor(vW69.xz / 28.0));
-            diffuseColor.rgb = mix(vec3(0.30, 0.33, 0.36), vec3(0.52, 0.26, 0.16), step(0.72, k));
+            diffuseColor.rgb = mix(vec3(0.30, 0.33, 0.36), vec3(0.52, 0.26, 0.16), step(0.72, k));${window.IE_V180 !== false ? `
+            if (abs(nn.y) > 0.97) diffuseColor.rgb = mix(base * 0.5, vec3(0.34, 0.35, 0.36), 0.65); /* v180: flat roofs are grey felt, never red tile */` : ''}
           }
           else { vec2 t = normalize(vec2(-nn.z, nn.x)); float s = dot(vW69.xz, t); float y = vW69.y;
             float fl = floor(y / 3.0), fy = fract(y / 3.0), cx = floor(s / 3.4), fs = fract(s / 3.4); float rnd = h69(vec2(cx, fl) + floor(vW69.xz / 40.0));
@@ -193,11 +194,11 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   // once the solid skins cover the footprints, hide the old translucent green slab fills (neon roof edges stay as the digital layer)
   const hideSlabs = () => { if (window.__gfx === 'neon' || window.IE_GFX === 'neon') return; const city = S.getObjectByName('osm-buildings'); if (!city || !(fx.geo && fx.geo.done)) return setTimeout(hideSlabs, 1000); let n = 0;
     const hid = new T.MeshBasicMaterial({ visible: false }); city.traverse(o => { if (o.isMesh) { o.material = hid; n++; } else if (o.isLineSegments && o.material) { o.material.opacity = 0.35; } }); info.slabsHidden = n; };
-  const step = () => { try { const end = Math.min(B.length, bi + (LITE ? 500 : 1200)); for (; bi < end; bi++) one(B[bi][0], B[bi][1]); if (bi < B.length) return setTimeout(step, 0); window.__v69Done = true; for (const t of skinTiles.values()) flushTile(t); info.skinsDone = true; hideSlabs(); } catch (e) { console.warn('v69 skins', e); } };
+  const step = () => { try { const end = Math.min(B.length, bi + (LITE ? 500 : 1200)); for (; bi < end; bi++) one(B[bi][0], B[bi][1]); if (bi < B.length) return setTimeout(step, 0); window.__v69Done = true; for (const t of skinTiles.values()) flushTile(t); info.skinsDone = true; hideSlabs(); } catch (e) { console.warn('v69 skins', e); window.__v69Done = true; /* v180: never leave v115 waiting 40 s */ } };
   let BD = null; const beattyCol = (e, n) => { if (!BD || e < -262 || e > -185 || n < 2500 || n > 2660) return null; const L = e > -222.5 ? BD.terraceEast : BD.terraceWest; const t = (L || []).find(t => n >= t.n0 && n < t.n1); return t ? new T.Color(t.col).getHex() : null; };
   fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).catch(() => null).then(d => { BD = d;
     if (window.IE_V178 === false) return null;
-    return fetch('/assets/data/v178-heights.json?v=179').then(r => r.ok ? r.json() : null).catch(() => null);
+    return fetch(LITE && window.IE_V180 !== false ? '/assets/data/v180-heights-lite.json?v=180' : '/assets/data/v178-heights.json?v=179') /* v180: phones load the lite geo, so heights keyed to its order */.then(r => r.ok ? r.json() : null).catch(() => null);
   }).then(H => { if (H && H.h) { window.__IE_H = H.h; info.lidar = H.h.filter(v => v > 0).length; } }).catch(() => {}).finally(() => setTimeout(step, 50));
   // Newtown fillers + Chaucer/Sturdee shells: swap their flat colours for the facade shader (keeps their colour, adds windows/doors/grime)
   const reskinNT = (tries = 0) => { const ng = S.getObjectByName('newtown-streets'); if (!ng) return tries < 30 && setTimeout(() => reskinNT(tries + 1), 1000); let sw = 0; ng.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const hx = o.material.color.getHex();

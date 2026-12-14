@@ -16,6 +16,16 @@ Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill 
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 
 
+## v180 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V180)
+Regression fix on v179 (Joe: v179 broke The Avenues pub and 26 Sturdee). Audit: gy-real-refs/regression-v179/REGRESSIONS.md, each claim checked in code first.
+
+- OS outlines (v178) skip hand-built sites. 17 dropped by a baked list (assets/data/v180-drop.json, shapely): #65/#66 pub and forecourt, #11 palm terrace (west Sturdee, where 26 is), #9 Sturdee curve, #55/#61 Beatty Road east (v63 semis and mock-Tudor pair), #59 Beatty Close, #69/#70 Beatty Close row 1 (Esri z19: the v156 rows sit on the roofs, the OS outlines on the gardens), #194 reserved house, #21/#332 Cunningham flats, and #8, #269, #270, #337, #385 for overlapping OSM footprints by more than 20%. At run time, world-v180.js also drops any outline covering more than 10% of its area with those zones (pub, Beatty Close, curve, Cunningham, palm terrace, v63, v156 rows, community centre, reserved house, Jellicoe yard) or with a restored Sturdee/Chaucer plot (window.__handBuilt).
+- The Street View Sturdee Avenue dressing and the v141 Chaucer Road houses are back, along with the Chaucer wall sign spot. v178's world-streets line-46 cut now skips only the plain filler blocks.
+- Phone heights: phones load yarmouth-geo-lite.json (3,331 buildings) but the heights were numbered for the full 10,567. assets/data/v180-heights-lite.json re-keys them to the lite order by footprint: exact coordinates (1,853), else centroid within 1.5 m and area within 30% (561 more). Unmatched buildings use the default height. Footprints under 200 m² above 15 m fall back to the default (no towers). The geo files have no ids, so the footprint is the key.
+- Flat roofs (|normal.y| > 0.97) are grey felt; only slopes get slate or pantile.
+- v69 sets __v69Done in its catch too, so v115 roofs never wait 40 s.
+- Kept: LiDAR heights, gap outlines, street-parallel ridges, lit slate/pantile, one roof per house, walkers giving way to buses, the Iron Duke prompt, CSP blob:, plates, Fishermen's Hospital, the Jellicoe rebuild, the double-tap fix.
+
 ## v179 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V179)
 Built on v178-heights (PR #42). Carries 1Bot's v177 (renamed world-v177r.js, IE_V177R: airfield grass, the v175 PBR shader fix, the Drive patches).
 

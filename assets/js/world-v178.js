@@ -85,8 +85,7 @@ export function initV178({ T, S, warp, fx, LITE }) {
     info.houses++;
   }
 
-  fetch('/assets/data/v178-newtown.json?v=179').then(r => r.json()).then(D => {
-    const list = D.buildings || [];
+  fetch('/assets/data/v178-newtown.json?v=179').then(r => r.json()).then(D => window.IE_V180 === false ? D.buildings || [] : import('./world-v180.js?v=180').then(m => m.filterOutlines(D.buildings || [], fx))).then(list => { /* v180: skip outlines on hand-built sites */
     const step = LITE ? 80 : 160;
     let i = 0;
     const run = () => {
