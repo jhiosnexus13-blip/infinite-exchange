@@ -173,7 +173,7 @@ export function initV175({ T, S, warp, fx, P }) {
     for (let i = 0; i < 5; i++) {
       const m = person(cols[i]);
       walkGrp.add(m);
-      walkers.push({ m, s: L * i / 5, L, at });
+      walkers.push({ m, s: L * i / 5, L, at, side: i % 2 ? 1 : -1 });
     }
     info.walkers = walkers.length;
     info.walkerRoute = d['8'] ? '8' : '1';
@@ -262,11 +262,29 @@ export function initV175({ T, S, warp, fx, P }) {
 
   return { info, update(t, dt) {
     const step = 1.3 * dt;
+    if (!info._buses || info._busScan < 8) {
+      info._busScan = (info._busScan || 0) + 1;
+      if (!info._buses || !info._buses.length) {
+        info._buses = [];
+        const root = S.getObjectByName('v163');
+        if (root) root.traverse(o => { if (o.name === 'v163-bus') info._buses.push(o); });
+      }
+    }
+    const busAt = info._busWp || (info._busWp = new T.Vector3());
     for (const w of walkers) {
       w.s += step;
       const q = w.at(w.s), q2 = w.at(w.s + 2);
-      const y = gAt(q.x, q.z);
-      w.m.position.set(q.x, y, q.z);
+      const dx = q.dx || (q2.x - q.x), dz = q.dz || (q2.z - q.z), len = Math.hypot(dx, dz) || 1;
+      const nx = -dz / len, nz = dx / len;
+      let off = 5.2;
+      for (const b of info._buses || []) {
+        b.getWorldPosition(busAt);
+        const ex = q.x + nx * w.side * off - busAt.x, ez = q.z + nz * w.side * off - busAt.z;
+        if (ex * ex + ez * ez < 36) off = 8.2;
+      }
+      const x = q.x + nx * w.side * off, z = q.z + nz * w.side * off;
+      const y = gAt(x, z);
+      w.m.position.set(x, y, z);
       w.m.rotation.y = Math.atan2(q2.x - q.x, q2.z - q.z);
       const sw = Math.sin(t * 4.2 + w.s) * 0.45;
       w.m.userData.legs[0].rotation.x = sw; w.m.userData.legs[1].rotation.x = -sw;

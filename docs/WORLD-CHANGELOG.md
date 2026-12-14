@@ -1,9 +1,19 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
-Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previous preview was https://deploy-preview-22--sunny-froyo-1f7d52.netlify.app/world?v=159
+Live is v130 on main (merged PR #20). Work for this pass lives on branch `v178-heights` (preview only, never merged without Joseph saying "live").
 
-Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+## v178 (preview only, 14 Dec 2026, kill switch IE_V178)
+Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill houses were identical blocks.
+
+- Building height, where OpenStreetMap had none, is the Environment Agency 2022 last-return surface scan minus the bare-earth scan, 2 m tiles TG50nw, TG50sw and TG51sw (Open Government Licence). 8,193 footprints got a measured height. A house roof is a little under that scan so the ridge is not stacked on top of it. Anything OpenStreetMap already gave a height is left alone.
+- The 300 guessed Newtown plots are not built. In their place are 432 building outlines from OS OpenMap Local (October 2026, square TG, Open Government Licence), only where the middle of the outline is not already an OpenStreetMap building. No names and no door numbers. 23 Sturdee and the Sturdee curve stay the hand-built terrace. The repeated blocks along those Newtown streets are not drawn on top. Jellicoe Road keeps the measured carriageway; the repeated terrace row there is replaced by those outlines.
+- Ordinary house ridges follow the nearest street, so a row runs along the road instead of front to back. Roofs are slate grey, with some pantile, not a darker copy of the wall.
+- The five walkers stay. They walk the pavement side of the mapped bus route, and step further out if a bus is on them.
+- Street-name plates alternate between Newtown and the rest of the town, so the cap is not spent on Newtown first. The back of a plate reads the right way round. Plates and the letters on 23 Sturdee follow the ground height.
+- The stop list says Fishermen's Hospital. The building is the mapped U, filled in as a low brick range with a red roof, not a thin red ring. The eaves height is still uncertain.
+- Not in this pass, because they would be guesses: the Hippodrome, Merrivale Model Village, Wellington Arch, the town-wall towers, the Outer Harbour, and the Market Place wooden canopy. The bus and train models are unchanged.
+
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 
 
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)

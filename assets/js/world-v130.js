@@ -47,6 +47,7 @@ function fillPlots(T, S, warp, fx, info, LITE) {
 
 function buildFill(T, S, warp, fx, info, LITE, D) {
   const list = D.buildings || [];
+  if (window.IE_V178 !== false) { info.fill = 0; info.fillNote = 'v178: OS OpenMap outlines replace the guessed plots'; return; }
   const grp = new T.Group(); grp.name = 'v130-fill'; S.add(grp);
   const buckets = new Map();
   const push = (hex, arr) => { (buckets.get(hex) || buckets.set(hex, []).get(hex)).push(...arr); };

@@ -205,6 +205,7 @@ export function initV177({ T, S, warp, fx, LITE }) {
     const depth = 8.4, bay = 5.3;
     q('asphalt', [W(e0, N0 - 0.02, 0.086), W(e1, N0 - 0.02, 0.086), W(e1, N0 - 2.2, 0.086), W(e0, N0 - 2.2, 0.086)], [[0, 0], [(e1 - e0) / 4, 0], [(e1 - e0) / 4, 0.5], [0, 0.5]]);
     q('pave', [W(e0, N0 - 2.2, 0.13), W(e1, N0 - 2.2, 0.13), W(e1, N0 - 4.25, 0.13), W(e0, N0 - 4.25, 0.13)], [[0, 0], [(e1 - e0) / 4, 0], [(e1 - e0) / 4, 0.5], [0, 0.5]]);
+    if (window.IE_V178 !== false) return; /* v178: the real OS outlines stand here, not a repeated terrace */
     q('grass', [W(e0, N0 - 4.25, 0.1), W(e1, N0 - 4.25, 0.1), W(e1, front + 0.1, 0.1), W(e0, front + 0.1, 0.1)], [[0, 0], [(e1 - e0) / 3, 0], [(e1 - e0) / 3, 1.4], [0, 1.4]]);
     const n = Math.max(1, Math.round((e1 - e0) / bay));
     const bw = (e1 - e0) / n;
