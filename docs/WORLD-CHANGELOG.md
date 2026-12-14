@@ -6,6 +6,14 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m road.
+
+- Asphalt runs n 2646 to 2676, from e -530 to e -90. Cycle lanes both sides, a hatched centre, zigzags, and a zebra at e -248 with belisha beacons and red blister paving. Markings sit on the asphalt texture, not on a flat grey box.
+- The gap-fill houses that were standing in that carriageway are not built. The OSM yard north of the kerb is single-storey: pantile gables on the front row, barns behind, grey roofs further back. They are the mapped footprints, not new invented blocks.
+- South of the kerb, unlabelled brick terraces with slate ridges, garden walls and a parking bay, broken at Hawkins Avenue, Cradock Avenue and Beatty Road. No house numbers.
+- Jump: Jellicoe Road. Stands on the south lane looking west.
+
 ## v172 (preview only, 14 Dec 2026)
 The bus you board is a hollow single-decker, not a solid red box.
 

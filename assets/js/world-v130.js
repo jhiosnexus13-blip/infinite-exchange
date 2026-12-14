@@ -53,6 +53,7 @@ function buildFill(T, S, warp, fx, info, LITE, D) {
   const CREAM = 0xece4cf, BRICK = 0x9a5a3e, ROOF = 0x5b6068, CHIM = 0x9a4a32;
   let n = 0;
   for (const b of list) {
+    if (window.IE_V177 !== false && b.road === 'Jellicoe Road') continue; /* v177: those plots sat in the 30 m carriageway */
     const raw = b.pts, pts = [];
     for (let i = 0; i < raw.length; i += 2) pts.push([raw[i], raw[i + 1]]);
     if (pts.length < 3) continue;
