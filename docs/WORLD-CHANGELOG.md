@@ -432,3 +432,18 @@ World-wide camera/collision (radius 0.8, near 0.15), detailed instanced parked c
 
 ## v122
 Visitors, jump toast, no-reload gfx chip, self-hosted brick_4, z-fight fix, GoldBot kiosk, hatch labels, first WebXR.
+
+## v173 audit (14 Dec 2026)
+Full map audit written to references/AUDIT-v173.md.
+- Manhunt status and remaining polish items documented.
+- Schematic vs accurate elements across roads, buildings, transport, terrain.
+- Curated free CC0/CC-BY asset sources (vinish.dev, ambientCG, Poly Haven, Quaternius, Kenney) for real-scale models and PBR textures.
+- Utilization plan before next Build Beta.
+
+
+## v174 (preview, 14 Dec 2026)
+- Real-scale City Bus GLB from vinish.dev (CC BY 4.0, ~12 m low-floor with full interior) replaces the procedural box shell. Pathing, yaw lookahead, seat, alight-to-pavement, and bell logic unchanged.
+- Full PBR on v121 roads: ambientCG Asphalt010 + Concrete034 colour + normal + roughness maps.
+- Grass001 colour/normal/roughness applied to named green/pitch/park meshes where found.
+- Viewpoint room, murals-as-paintings, Wherry geometry, bus routes on real roads, Manhunt rules all untouched.
+- Credit: City Bus by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Textures ambientCG CC0.

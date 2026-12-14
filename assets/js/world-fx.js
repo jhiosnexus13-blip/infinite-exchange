@@ -108,6 +108,8 @@ export function buildEnvironment(o) {
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
   if (window.IE_V168 !== false) import('./world-v168.js?v=172').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
   if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
+  if (window.IE_V173 !== false) import('./world-v173.js?v=174').then(m => { fx.v173 = m.initV173({ T, S }); }).catch(e => worldErr('v173', e)); // v173: CC0 asphalt/concrete base
+  if (window.IE_V174 !== false) import('./world-v174.js?v=174').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: real bus GLB + full PBR roads + grass
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));
