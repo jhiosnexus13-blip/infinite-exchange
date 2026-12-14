@@ -24,6 +24,14 @@ Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill 
 - Airfield map stop (Airfield, heli + plane) beside the v157 helicopter on OSM helipad 200291206. The v157 heli and plane were still built at v180; there was just no stop to reach them.
 - Checked, no change: the Barnard Field rider keeps his colours and sits on the ground (headless desktop); Barnard Field ground is flat (-0.08 everywhere sampled); Haven and Breydon decks are level from the side.
 
+- v181 follow-up (14 Dec, preview only, IE_V181):
+  - Vehicles: once v175 swaps in a GLB, the procedural bus or train is put back on show until the GLB has actually drawn (its meshes' onAfterRender on two rendered frames, with renderer.debug.onShaderError counted). Only then is the procedural one removed. If a shader error happens, or the GLB is in view but never draws within 5 s, the GLB is hidden, the procedural one stays, and the reason is written to window.__fx181.reasons. If it is off screen, both stay until it draws. Same on phone and desktop.
+  - Barnard Bridge east ramp: it follows OSM 36856986 but the yellow approach follows 36856983, so the ramp end sat 2.41 m sideways off the approach. The east ramp pieces (embankment, tarmac, pavements, parapets) are now sheared sideways by up to 2.41 m, so the end meets the approach. The deck end is unchanged.
+  - Static bus blocks: the v139 parked double-decker at Market Gates (e-494.5 n452, instanced) is hidden and replaced with the city-bus GLB, with a procedural fallback until the GLB draws. The v65 single-decker there is no longer in the scene, so nothing was added. The moving v138 buses under Market Gates are untouched.
+  - The red double-decker at the bottom of Beatty Road (v69, e-224.5 n2638, merged by colour) is removed by collapsing its vertices.
+  - Controls and hints: on touch devices, "(F)" and "[F]" hints read "(tap)" / "[tap]". Touch already has MOVE and LOOK sticks plus drag-to-look; desktop has keys plus drag.
+  - Panels: the STOPS menu gets a 44 px × and closes on Esc, and scrolls with a max height. A HUD button under the minimap hides or shows the HUD panels.
+
 ## v180 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V180)
 Regression fix on v179 (Joe: v179 broke The Avenues pub and 26 Sturdee). Audit: gy-real-refs/regression-v179/REGRESSIONS.md, each claim checked in code first.
 

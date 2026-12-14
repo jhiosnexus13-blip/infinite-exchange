@@ -116,7 +116,7 @@ export function buildEnvironment(o) {
   if (window.IE_V178 !== false) import('./world-v178.js?v=180').then(m => { fx.v178 = m.initV178({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v178', e)); // v178: LiDAR heights, OS Newtown outlines
   if (window.IE_V177R !== false) import('./world-v177r.js?v=179').then(m => { fx.v177r = m.initV177R({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v177r', e)); // v177r (1Bot): airfield infield grass (its Jellicoe part only runs with IE_V177=false)
   if (window.IE_V179 !== false) import('./world-v179.js?v=179').then(m => { fx.v179 = m.initV179({ T, S, fx }); }).catch(e => worldErr('v179', e)); // v179: seat Newtown outlines/fill on the DTM ground
-  if (window.IE_V181 !== false) import('./world-v181.js?v=181').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
+  if (window.IE_V181 !== false) import('./world-v181.js?v=181').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE, CAM }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));
