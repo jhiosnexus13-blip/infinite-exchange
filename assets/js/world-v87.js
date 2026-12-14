@@ -226,8 +226,8 @@ export function initV87({ T, S, LITE, warp, fx, P }) {
   btn.style.cssText = 'position:fixed;left:50%;bottom:28%;transform:translateX(-50%);z-index:140;display:none;padding:12px 20px;font:bold 16px Arial,sans-serif;background:#07020a;color:#3dff9a;border:2px solid #3dff9a;border-radius:8px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none';
   let act = null;
   const fire = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (act) act(); };
-  btn.onclick = fire; btn.ontouchend = fire;
-  addEventListener('keydown', e => { if (btn.style.display !== 'block') return; if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'KeyF') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; e.preventDefault(); act && act(); });
+  btn.onclick = fire; // Touch synthesises click; avoid a second touchend activation.
+  addEventListener('keydown', e => { if (btn.style.display !== 'block' || e.repeat) return; if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'KeyF') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|BUTTON/.test(a.tagName)) return; e.preventDefault(); act && act(); });
   const show = (txt, fn) => { act = fn; if (btn.textContent !== txt) btn.textContent = txt; btn.style.display = 'block'; };
   // room builder: axis-aligned box in world x/z, origin (ox, oz), size w (x) by d (z)
   const room = (key, ox, oz, w, d, h, wall, floor) => { const g = new T.Group(); g.name = 'v87-' + key; g.position.set(ox, FY, oz); grp.add(g); g.visible = false;

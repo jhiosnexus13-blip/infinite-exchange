@@ -6,6 +6,15 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+Jellicoe Road looks like the road, and the houses are no longer black.
+
+- Jellicoe Road (OSM ways 1328334015, 458706433, 29992269, 1327498331; Esri z19; Joe's drone photo, looking west): 12.8 m asphalt carriageway with a hatched central median (chevrons, solid edges), one lane each way, dashed advisory cycle lanes with bike symbols, kerbs, 2.2 m concrete pavements, tall grey lamp columns on the south side, low red-brick garden walls with coping on the south side, green railing in front of the single-storey terrace on the north side (e -350..-280), zebra crossing with Belisha beacons and a buff block-paved apron. ambientCG CC0 asphalt/concrete/brick.
+- North Denes airfield infield: mown grass over the satellite-visible grassland (no more blurry aerial ground between the runways).
+- Fix (map-wide): the v175 world-space PBR shader used `worldPosition`, which three.js only declares with shadows or env maps, so it failed to compile on many devices (seen in SwiftShader). It now computes its own world position. Meshes dressed by v175 also get vertex normals, which turned houses black.
+- Drive patches: jhios-v151-wellington-pier-compat.patch applied (SHA256 b22b07dd... verified). infinite-exchange-v144-residual-usability-policy.patch (bf8593bb... verified) applied apart from its IE_ALLOW_PEOPLE hunks, which would have hidden dancers, crowds and presence avatars and broken Manhunt multiplayer, against Joe's 14 Dec rule that people are allowed.
+- Uncertain: OSM tags Jellicoe Road `cycleway=no`, but Joe's photo shows cycle lanes, so the photo wins. The zebra position (e -262) is taken from the photo, not OSM (OSM only has the pelican at the Caister Road end). Garden wall gate gaps are evenly spaced, not surveyed.
+
 ## v172 (preview only, 14 Dec 2026)
 The bus you board is a hollow single-decker, not a solid red box.
 
