@@ -94,8 +94,8 @@ export function initV114Earth(o) {
   /* ---- terrain mesh ---- */
   function buildTerrain(aerialTex) {
     if (window.IE_V114_TERRAIN === false) return;
-    const segsW = lite ? 64 : (DET >= 2 ? 192 : 128);
-    const segsH = lite ? 160 : (DET >= 2 ? 448 : 288);
+    const segsW = lite ? (window.IE_V176_BLEND === false ? 64 : 96) : (window.IE_V176_BLEND === false ? (DET >= 2 ? 192 : 128) : (DET >= 2 ? 240 : 180));
+    const segsH = lite ? (window.IE_V176_BLEND === false ? 160 : 280) : (window.IE_V176_BLEND === false ? (DET >= 2 ? 448 : 288) : (DET >= 2 ? 700 : 520));
     const geo = new T.PlaneGeometry(1, 1, segsW, segsH);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position, uv = geo.attributes.uv;
@@ -148,10 +148,11 @@ export function initV114Earth(o) {
   /* v120: DTM flattened under mapped town features (tools/bake-dtm-v120.py) so OSM buildings/roads/parks sit on the
      ground instead of floating or sinking; real LIDAR relief kept outside town. IE_V120_FLAT=false restores the raw DTM. */
   const flat = window.IE_V120_FLAT !== false;
-  /* v121: adaptive edge blend (<= ~7% slope at dune / river-bank / beach edges) + the v121 street network in the flat mask (tools/bake-dtm-v121.py).
-     IE_V121_SLOPES=false loads the v120 images. */
-  const dv = window.IE_V121_SLOPES === false ? 'v120' : 'v121';
-  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=157` : `/assets/img/gy-dtm-${dv}.png?v=157`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
+  /* v121: adaptive edge blend. v176 lengthens that blend (about 3.5% slope, up to 160 m) so the town plateau
+     meets the dunes, beach and river bank without a step. IE_V176_BLEND=false loads the v121 images. */
+  const dv = window.IE_V121_SLOPES === false ? 'v120' : (window.IE_V176_BLEND === false ? 'v121' : 'v176');
+  const dvQ = dv === 'v176' ? '176' : '157';
+  const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=${dvQ}` : `/assets/img/gy-dtm-${dv}.png?v=${dvQ}`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
   const aerUrl = lite ? '/assets/img/gy-s2-2025-lite.jpg?v=114' : '/assets/img/gy-s2-2025.jpg?v=114';
 
   Promise.all([loadImg(dtmUrl), loadImg(aerUrl)]).then(([dimg, aimg]) => {

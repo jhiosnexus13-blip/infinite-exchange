@@ -458,3 +458,11 @@ Full map audit written to references/AUDIT-v173.md.
 - One objective: stand outside the Iron Duke and start a playlist track. Saved locally as ie-quest-iron-duke. A sign is on the pavement east of the pub.
 - Credits: assets/models/CREDITS.txt and the world footer. Preview only. Do not merge until Joseph says live.
 
+## v176 (preview, 14 Dec 2026)
+- Houses with no surveyed OSM height, in the residential zone and narrow enough to be a house, get a ridge along the long wall. Eaves stay where they were. Wide blocks, the seafront and the town centre stay flat. `IE_V176_ROOFS=false` restores the caps. Footprints are still the OSM survey; there is no invented photogrammetry.
+- Terrain blend lengthened to about a 3.5% slope, up to 160 m, between the flat town and the LIDAR dunes, beach and river bank (`gy-dtm-v176`). The ground mesh is finer so the slope is walked. `IE_V176_BLEND=false` loads v121.
+- Buses wear First purple, with a `first` wordmark drawn in the world (not a copied logo file). The Coastal Clipper stays cream with a red skirt and "Coastal Clipper". Routes unchanged.
+- Yarmouth Stadium: the mapped stand (OSM way 207467577) and a 7 m sand surface outside the mapped greyhound inner rail (way 1232404809). No second oval was invented. Jump: Yarmouth Stadium.
+- KFC / McDonald's is no longer held. OSM nodes plus the current addresses: McDonald's is 114, the west unit; KFC is 114a, the east corner. `IE_V138_KFC_OLD=true` is only the 2017 Street View order.
+- Preview only. Do not merge until Joseph says live.
+

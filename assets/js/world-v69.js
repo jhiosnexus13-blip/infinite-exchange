@@ -85,16 +85,60 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const skinTiles = new Map(); const tileOf = (e, n) => { const k = Math.floor(e / 400) + ':' + Math.floor(n / 400); let t = skinTiles.get(k); if (!t) skinTiles.set(k, t = { v: [], i: [], c: [] }); return t; };
   const skinMat = facade({ vc: true });
   const MG_LANES = [[[-506.0, 409.0], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0], [-506.9, 542.0]], [[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1], [-500.6, 450.0], [-499, 433.6]], [[-506.6, 525.0], [-499, 516], [-495, 507], [-494, 488], [-489, 461], [-489.5, 448]]]; /* v151: Market Gates lane centre lines (same as world-v138) */
-  const skin = (pts, h, col) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length, t = tileOf(cx, cy);
-    const Q = pts.map(p => warp(cx + (p[0] - cx) * 1.025, cy + (p[1] - cy) * 1.025)), N = Q.length; C.setHex(col); const k0 = t.v.length / 3;
-    const wallQ = (a, b) => { const k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, h, b.z, a.x, h, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
-    const mgOpen = window.IE_V151 !== false && cx > -580 && cx < -450 && cy > 395 && cy < 550; /* v151: Market Gates undercroft mouths stay open (no wall across the lanes) */
+  /* v176: ordinary houses that OSM gave no height get a ridge along the long wall.
+     Eaves stay at the same height as before. Wide blocks stay flat. IE_V176_ROOFS=false restores the flat cap. */
+  function pitchOf(pts, h) {
+    if (window.IE_V176_ROOFS === false) return null;
+    let bl = 0, tx = 1, ty = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      if (L > bl) { bl = L; tx = dx / L; ty = dy / L; }
+    }
+    const nx = -ty, ny = tx, dotn = p => p[0] * nx + p[1] * ny, dott = p => p[0] * tx + p[1] * ty;
+    let mn = 1e9, mx = -1e9;
+    for (const p of pts) { const s = dotn(p); if (s < mn) mn = s; if (s > mx) mx = s; }
+    const mid = (mn + mx) / 2, half = (mx - mn) / 2;
+    if (half < 2.2 || half > 14) return null;
+    const hits = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], s0 = dotn(a), s1 = dotn(b);
+      if ((s0 - mid) * (s1 - mid) > 0.05) continue;
+      const d = s1 - s0; if (Math.abs(d) < 1e-4) continue;
+      const f = (mid - s0) / d; if (f < 0.02 || f > 0.98) continue;
+      hits.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, i]);
+    }
+    if (hits.length < 2) return null;
+    hits.sort((p, q) => dott(p) - dott(q));
+    return { nx, ny, tx, ty, mid, h, rise: 2.3, r0: hits[0], r1: hits[hits.length - 1], hits };
+  }
+  const skin = (pts, h, col, pitch) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length, t = tileOf(cx, cy);
+    const Wpt = (e, n) => warp(cx + (e - cx) * 1.025, cy + (n - cy) * 1.025);
+    const Q = pts.map(p => Wpt(p[0], p[1])), N = Q.length; C.setHex(col);
+    const wallQ = (a, b, ya, yb) => { const k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, yb, b.z, a.x, ya, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const mgOpen = !pitch && window.IE_V151 !== false && cx > -580 && cx < -450 && cy > 395 && cy < 550; /* v151: Market Gates undercroft mouths stay open (no wall across the lanes) */
     for (let i = 0; i < N; i++) { const a = Q[i], b = Q[(i + 1) % N];
-      if (!mgOpen) { wallQ(a, b); continue; }
-      const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0)); let run0 = 0;
+      const cut = pitch && pitch.hits.find(ht => ht[2] === i);
+      if (cut) { const m = Wpt(cut[0], cut[1]); wallQ(a, m, h, h + pitch.rise); wallQ(m, b, h + pitch.rise, h); continue; }
+      if (!mgOpen) { wallQ(a, b, h, h); continue; }
+      const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0));
       const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.0) return true; } return false; }); };
-      for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }); } }
-    let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
+      for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }, h, h); } }
+    if (!pitch) {
+      let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
+    } else {
+      const dott = p => p[0] * pitch.tx + p[1] * pitch.ty, r0u = dott(pitch.r0), r1u = dott(pitch.r1), span = (r1u - r0u) || 1;
+      const ridgeAt = u => { const f = Math.max(0, Math.min(1, (u - r0u) / span)); return [pitch.r0[0] + (pitch.r1[0] - pitch.r0[0]) * f, pitch.r0[1] + (pitch.r1[1] - pitch.r0[1]) * f]; };
+      const push = (e, n, y) => { const w = Wpt(e, n), k = t.v.length / 3; t.v.push(w.x, y, w.z); t.c.push(C.r, C.g, C.b); return k; };
+      for (const sign of [-1, 1]) {
+        const side = pts.filter(p => sign * ((p[0] * pitch.nx + p[1] * pitch.ny) - pitch.mid) >= -0.2).slice().sort((a, b) => dott(a) - dott(b));
+        for (let i = 0; i < side.length - 1; i++) {
+          const a = side[i], b = side[i + 1], ra = ridgeAt(dott(a)), rb = ridgeAt(dott(b));
+          const ia = push(a[0], a[1], h + 0.02), ib = push(b[0], b[1], h + 0.02), irb = push(rb[0], rb[1], h + pitch.rise), ira = push(ra[0], ra[1], h + pitch.rise);
+          t.i.push(ia, ib, irb, ia, irb, ira);
+        }
+      }
+      info.roofs = (info.roofs || 0) + 1;
+    }
     if (t.v.length > 180000) flushTile(t); info.skins++; };
   const flushTile = t => { if (!t.v.length) return; const g = geo(t.v, t.i, t.c); grp.add(new T.Mesh(g, skinMat)); t.v = []; t.i = []; t.c = []; };
   const inPoly = (p, e, n) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -105,7 +149,8 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return; if (window.IE_V84_LODGE_OSM !== true && cx > -160 && cx < -110 && cy > -472 && cy < -432) { info.lodgeOsmGated = (info.lodgeOsmGated || 0) + 1; return; } /* v84: plain OSM render skin of the Lodge footprint clipped through the REAL v74 Royal Assembly Rooms massing (Joseph shot); revert window.IE_V84_LODGE_OSM=true */ if (G.keepPts && G.keepPts.some(([e, n]) => inPoly(pts, e, n))) return;
     if (Math.hypot(cx, cy) > 4300) return; const z = zone(cx, cy);
     const h = (h0 || (A > 900 ? 9 : 6)) + 0.12; const pal = z === 'sea' ? PAL_SEA : z === 'town' ? (R() < 0.55 ? PAL_BRICK : PAL_RENDER) : (R() < 0.7 ? PAL_BRICK : PAL_RENDER);
-    skin(pts, h, beattyCol(cx, cy) ?? pal[Math.floor(R() * pal.length)]); };
+    const pitch = (z === 'res' && !h0 && A > 40 && A < 420) ? pitchOf(pts, h) : null;
+    skin(pts, h, beattyCol(cx, cy) ?? pal[Math.floor(R() * pal.length)], pitch); };
   // once the solid skins cover the footprints, hide the old translucent green slab fills (neon roof edges stay as the digital layer)
   const hideSlabs = () => { if (window.__gfx === 'neon' || window.IE_GFX === 'neon') return; const city = S.getObjectByName('osm-buildings'); if (!city || !(fx.geo && fx.geo.done)) return setTimeout(hideSlabs, 1000); let n = 0;
     const hid = new T.MeshBasicMaterial({ visible: false }); city.traverse(o => { if (o.isMesh) { o.material = hid; n++; } else if (o.isLineSegments && o.material) { o.material.opacity = 0.35; } }); info.slabsHidden = n; };

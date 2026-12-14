@@ -3,7 +3,7 @@
    1. Giant Wheel: r 25 m (height 50), renamed "Giant Wheel (Sea Life Centre Gardens)", stale 31 m clear circle replaced, grey placeholder slab hidden. IE_V99_WHEEL=false
    2. Barnard Bridge: jump now lands ON the deck facing north + readable BARNARD BRIDGE board. IE_V99_BARNARD=false
    3. Lodge arrival declutter: Board-train button hidden ~14 s after the Lodge jump, music clusters moved off the fascia sightline, short jump label. IE_V99_LODGE=false
-   HELD: KFC/McD relocation (OSM node 1865800794 matches v86 position; brief's Street View claim conflicts — needs Joseph's call). */
+   HELD closed in v176: KFC is 114a (east, OSM node 1865800794) and McDonald's is 114 (west, node 1865800797). IE_V138_KFC_OLD=true is only the 2017 Street View order. */
 export function initV99({ T, S, LBL, LITE, warp, fx }) {
   const info = { wheel: 0, barnard: 0, lodge: 0 }; fx.v99Info = info; window.__fx99 = info;
   const run = (k, f) => { try { f(); } catch (e) { console.warn('v99 ' + k, e); info[k + 'Err'] = String(e); } };

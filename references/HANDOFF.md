@@ -7,7 +7,7 @@ Nothing goes to `main` until Joe says **live**. Previews stack. The latest branc
 
 ## Where the work is
 - Repo: `jhiosnexus13-blip/infinite-exchange`
-- Latest preview branch: `v175-realism` (this note's version). Open the newest deploy-preview, not an older number.
+- Latest preview branch: `v176-survey` (this note's version). Open the newest deploy-preview, not an older number.
 - Cache query on `world.js` is the number in `world.html`. Bump it when you change a module.
 - Rules Joe set on 13 Dec 2026, in `references/README.md`: names, private homes, people and brand logos are allowed. Do not invent names of the dead on gravestones. Likenesses only with consent.
 
