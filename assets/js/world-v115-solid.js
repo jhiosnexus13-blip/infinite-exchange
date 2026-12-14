@@ -87,11 +87,9 @@ export function initV115Solid(o) {
     t.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
 
+  const V179 = window.IE_V179 !== false; let LIDAR = 0;
   const build = (G) => {
     if (!G || !G.buildings) return;
-    /* v179: one roof system. v69 now roofs every footprint itself (LiDAR heights, ridges along the street, slate/pantile), so these
-       generic 6/9 m tile roofs only doubled up at the wrong height. IE_V179=false (or IE_V176_ROOFS=false) brings them back. */
-    if (window.IE_V179 !== false && window.IE_V176_ROOFS !== false) { info.skipped = 'v69 roofs'; return; }
     const holes = holesOf(G);
     const minA = LITE ? 80 : LOW ? 90 : 30;
     const CORE = LITE ? 1400 : 3200; /* lean: roofs in the playable core first */
@@ -100,7 +98,7 @@ export function initV115Solid(o) {
     const step = () => {
       try {
         const end = Math.min(B.length, i + (LITE ? 350 : 800));
-        for (; i < end; i++) one(B[i][0], B[i][1]);
+        for (; i < end; i++) { if (V179 && window.__v69P && window.__v69P.has(i)) continue; LIDAR = V179 && window.__IE_H ? window.__IE_H[i] : 0; one(B[i][0], B[i][1]); }
         if (i < B.length) return setTimeout(step, 0);
         flush();
         info.done = true;
@@ -115,6 +113,7 @@ export function initV115Solid(o) {
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       if (Math.hypot(cx, cy) > CORE) return;
+      if (V179 && window.IE_V177 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return; /* v179: v177 roofs the Jellicoe yard itself */
       if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return;
       if (G.keepPts && G.keepPts.some(([e, n]) => {
         let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -123,7 +122,7 @@ export function initV115Solid(o) {
         } return c;
       })) return;
       /* real OSM metres when tagged; untagged 6 m (house) or 9 m (larger footprint) */
-      const h = (h0 || (A > 900 ? 9 : 6)) + 0.12;
+      const h = (h0 || (LIDAR > 2.4 && LIDAR < 36 ? LIDAR : 0) || (A > 900 ? 9 : 6)) + 0.12; /* v179: same LiDAR wall height v69 uses */
       /* oriented bounds via longest edge */
       let maxL = 0, ang = 0;
       for (let k = 0; k < pts.length; k++) {
@@ -196,7 +195,8 @@ export function initV115Solid(o) {
         t.v = t.i = t.uv = null;
       }
     };
-    step();
+    /* v179: wait for v69 to finish so its pitched houses are known (max ~40 s) */
+    if (V179) { let w = 0; const go = () => (window.__v69Done || ++w > 80) ? step() : setTimeout(go, 500); go(); } else step();
   };
 
   const start = () => {
