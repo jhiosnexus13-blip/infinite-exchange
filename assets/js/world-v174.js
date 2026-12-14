@@ -77,6 +77,8 @@ export async function initV174({ T, S, warp, fx, P }) {
 
   // Swap procedural buses for the real-scale GLB
   const swapBuses = async () => {
+    /* v175 owns the real buses (city + open-top) and the correct forward axis. */
+    if (window.IE_V175 !== false) { info.bus = 'handed to v175'; return Promise.resolve(false); }
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
     return new Promise((resolve) => {

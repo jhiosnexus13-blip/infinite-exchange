@@ -233,13 +233,13 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
 
   const FLEET_DEMO = [
     { t: 'THE VAULT  ·  JHIOS MAINFRAME', s: 28, b: 1, c: '#3dff9a' },
-    { t: 'FLEET TOTALS   ·   DEMO VALUES', s: 22, b: 1, c: '#ffcc4a', gap: 14 },
-    { t: 'Agents online        6  /  10     (demo)', s: 24, c: '#e8e0ff' },
-    { t: 'Busy now             6            (demo)', s: 24, c: '#3dff9a' },
-    { t: 'Drafts waiting       4            (demo)', s: 24, c: '#e8e0ff' },
-    { t: 'Posts approved       6            (demo)', s: 24, c: '#e8e0ff' },
-    { t: 'Subscribers        128            (demo)', s: 24, c: '#e8e0ff' },
-    { t: 'Queue depth          3            (demo)', s: 24, c: '#e8e0ff', gap: 14 },
+    { t: 'FLEET TOTALS   ·   NOT CONNECTED', s: 22, b: 1, c: '#ffcc4a', gap: 14 },
+    { t: 'Agents online        —            not connected', s: 22, c: '#e8e0ff' },
+    { t: 'Busy now             —            not connected', s: 22, c: '#3dff9a' },
+    { t: 'Drafts waiting       —            not connected', s: 22, c: '#e8e0ff' },
+    { t: 'Posts approved       —            not connected', s: 22, c: '#e8e0ff' },
+    { t: 'Subscribers          —            not connected', s: 22, c: '#e8e0ff' },
+    { t: 'Queue depth          —            not connected', s: 22, c: '#e8e0ff', gap: 14 },
   ];
   const hub = termBoard(g, FLEET_DEMO, 5.6, 3.6, 0, 4.6, 3.15, Math.PI, { cw: 768, ch: 520, border: '#3dff9a', bg: '#080616' });
 
@@ -247,8 +247,8 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     const now = new Date();
     const hh = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/London' });
     hub.paint(FLEET_DEMO.concat([
-      { t: `Preview  ·  v2-round2 /world?v=157     live locked`, s: 18, c: '#7fe9ff' },
-      { t: `London  ${hh}     values are demo only`, s: 18, c: '#9a98b8' },
+      { t: `Preview  ·  not live     /world?v=175`, s: 18, c: '#7fe9ff' },
+      { t: `London  ${hh}     not connected`, s: 18, c: '#9a98b8' },
     ]));
   }
   paintHub(0);

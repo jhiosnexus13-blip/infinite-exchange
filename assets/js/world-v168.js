@@ -25,6 +25,8 @@ export function initV168({ T, S, warp, fx, P }) {
     limb(new T.SphereGeometry(0.13, 8, 6), 0, 1.58, 0);
     const leg = new T.CylinderGeometry(0.07, 0.06, 0.72, 6);
     g.userData.legs = [limb(leg, -0.08, 0.36, 0), limb(leg, 0.08, 0.36, 0)];
+    const arm = new T.CylinderGeometry(0.045, 0.04, 0.52, 6);
+    g.userData.arms = [limb(arm, -0.26, 1.12, 0), limb(arm, 0.26, 1.12, 0)];
     return g;
   };
   const placePerson = (mesh, e, n) => { const [x, z] = [e, -n]; mesh.position.set(x, gAt(x, z), z); };
@@ -223,6 +225,7 @@ export function initV168({ T, S, warp, fx, P }) {
         b.mesh.rotation.y = Math.atan2(de, -dn);
         const swing = Math.sin(t * spd * 3) * 0.4;
         if (b.mesh.userData.legs) { b.mesh.userData.legs[0].rotation.x = swing; b.mesh.userData.legs[1].rotation.x = -swing; }
+        if (b.mesh.userData.arms) { b.mesh.userData.arms[0].rotation.x = -swing; b.mesh.userData.arms[1].rotation.x = swing; }
       }
       placePerson(b.mesh, b.e, b.n);
       if (elapsed > HEAD && game.me === 'H' && b.role === 'R' && Math.hypot(e - b.e, n - b.n) < TAG) tagRunner(b);

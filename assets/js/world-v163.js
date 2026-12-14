@@ -76,7 +76,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const railPts = [[-1070.8, 951.2], [-1074.6, 970.1], [-1077.8, 1003.6], [-1080.5, 1023.3], [-1085.6, 1041.1], [-1092.9, 1060.6], [-1101.6, 1080.8], [-1118.2, 1115.5], [-1138.0, 1153.6], [-1148.3, 1172.7], [-1160.8, 1194.7], [-1179.7, 1225.1], [-1194.8, 1248.5], [-1207.9, 1267.9], [-1237.9, 1311.0], [-1259.8, 1341.5], [-1291.3, 1383.2], [-1304.1, 1399.4], [-1327.8, 1429.7], [-1349.7, 1457.6], [-1419.0, 1535.3], [-1444.5, 1559.9], [-1470.4, 1581.0], [-1503.4, 1606.1], [-1542.3, 1633.1], [-1588.0, 1661.2], [-1637.3, 1689.3], [-1718.8, 1727.1], [-1785.0, 1751.0], [-1845.4, 1767.9], [-1910.0, 1782.3], [-1962.2, 1789.6], [-1991.2, 1790.1], [-2041.5, 1791.7], [-2106.0, 1789.4], [-2166.4, 1783.6], [-2237.3, 1771.7], [-2310.6, 1759.3], [-2382.5, 1745.0], [-2482.9, 1723.7], [-2506.9, 1717.5], [-2550.9, 1710.9], [-2582.8, 1706.0]];
   ribbon(railPts, 3.2, 0x4a463f, 0.05); ribbon(railPts, 0.18, 0x9aa0a6, 0.16);
   const rail = enPath(railPts.concat(railPts.slice(1, -1).reverse()));
-  const dmu = new T.Group();
+  const dmu = new T.Group(); dmu.name = 'v163-dmu';
   box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, -11); box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, 11); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, -1.2); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, 1.2); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, -11); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, 11);
   grp.add(dmu);
   const railBus = { s: 0, wait: 0, since: 20 };
@@ -138,6 +138,9 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       w.rotation.z = Math.PI / 2; w.position.set(x, 0.46, z); g.add(w);
     }
     g.userData.seat = new T.Vector3(-0.78, 1.32, 1.25);
+    g.userData.open = !!open;
+    g.userData.routeId = id;
+    g.name = 'v163-bus';
     return g;
   }
   function layBuses(spec, paths) {
@@ -176,7 +179,15 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const cars = [];
   function addRide(name, path, speed, color, e, n) {
     drawTrack(path, color, name === 'Roller Coaster');
-    const car = new T.Mesh(BX, mat(0xf2c14e)); car.scale.set(1.4, 1.1, 2.4); grp.add(car);
+    const car = new T.Group(); car.name = 'v163-ride-car';
+    const body = new T.Mesh(BX, mat(0xf2c14e)); body.scale.set(1.35, 0.55, 2.2); body.position.y = 0.05; car.add(body);
+    const nose = new T.Mesh(BX, mat(0xc8102e)); nose.scale.set(1.2, 0.28, 0.35); nose.position.set(0, 0.22, 1.05); car.add(nose);
+    for (const z of [-0.25, 0.45]) {
+      const seat = new T.Mesh(BX, mat(0x243656)); seat.scale.set(0.9, 0.38, 0.42); seat.position.set(0, 0.42, z); car.add(seat);
+      const back = new T.Mesh(BX, mat(0x243656)); back.scale.set(0.9, 0.42, 0.08); back.position.set(0, 0.7, z - 0.18); car.add(back);
+    }
+    const bar = new T.Mesh(BX, mat(0x22262c)); bar.scale.set(1.05, 0.08, 0.08); bar.position.set(0, 0.78, 0.55); car.add(bar);
+    grp.add(car);
     const q = path.at(0); car.position.set(q.x, q.y + 0.7, q.z);
     const [x, z] = W(e, n); const spot = { x, z, name };
     cars.push({ name, path, car, speed, s: 0, spot }); info.rides.push(name);

@@ -447,3 +447,14 @@ Full map audit written to references/AUDIT-v173.md.
 - Grass001 colour/normal/roughness applied to named green/pitch/park meshes where found.
 - Viewpoint room, murals-as-paintings, Wherry geometry, bus routes on real roads, Manhunt rules all untouched.
 - Credit: City Bus by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Textures ambientCG CC0.
+
+## v175 (preview, 14 Dec 2026)
+- Coastal Clipper (1C) uses the vinish Open-Top Tour Bus. Other First routes use the vinish City Bus. Both already face +Z with doors on the left, so they are not spun. Seats: city passenger side about (-0.42, 1.36, 2.15); open-top upper deck about (-0.35, 3.2, 0.2). Path, lookahead yaw, bell and pavement alight stay in v163. v174 no longer swaps buses while v175 is on.
+- Wherry shuttle: two scaled vinish Commuter Train cars (~2.70 m wide, ~20 m each) on the existing OSM line. Pantograph hidden (these sets are diesel). The path is still v168-wherry / the v163 rail points. The train still stops near the west edge.
+- Joyland/Pleasure Beach cars are a body, two seats and a lap bar on the same loops. v164 still owns the rides it replaces.
+- Untextured earth-tone walls, plaster, dark roofs and mapped greens (v159/v160) pick up ambientCG Bricks051, Concrete034 and Grass001 colour and roughness, world-aligned. Façade shader, Iron Duke art, viewpoint, murals, office, Viper, neon and anything already mapped are left alone. No invented penalty boxes.
+- Manhunt people have arms. Rules unchanged. Five walkers follow bus route 8 (street graph), whether or not a hunt is on.
+- Office fleet board no longer prints demo counts. It says not connected. The room is unchanged.
+- One objective: stand outside the Iron Duke and start a playlist track. Saved locally as ie-quest-iron-duke. A sign is on the pavement east of the pub.
+- Credits: assets/models/CREDITS.txt and the world footer. Preview only. Do not merge until Joseph says live.
+
