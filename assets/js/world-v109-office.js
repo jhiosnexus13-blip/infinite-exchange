@@ -247,7 +247,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     const now = new Date();
     const hh = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/London' });
     hub.paint(FLEET_DEMO.concat([
-      { t: `Preview  ·  not live     /world?v=175`, s: 18, c: '#7fe9ff' },
+      { t: `Preview  ·  not live     /world?v=179`, s: 18, c: '#7fe9ff' },
       { t: `London  ${hh}     not connected`, s: 18, c: '#9a98b8' },
     ]));
   }
@@ -343,9 +343,9 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
   if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.id = 'v109office'; document.body.appendChild(btn); }
   btn.style.cssText = 'position:fixed;left:50%;bottom:34%;transform:translateX(-50%);z-index:142;display:none;padding:12px 20px;font:bold 15px ui-monospace,monospace;background:#07020a;color:#3dff9a;border:2px solid #3dff9a;border-radius:8px;cursor:pointer';
   let act = null; const fire = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (act) act(); };
-  btn.onclick = fire; btn.ontouchend = fire;
+  btn.onclick = fire; // Touch synthesises click; avoid a second touchend activation.
   /* v143: Enter / F work like the other enterables (was click / tap only) */
-  addEventListener('keydown', e => { if (window.IE_V143 === false || btn.style.display !== 'block' || !act) return; if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'KeyF') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; if (modal && !modal.hidden) return; e.preventDefault(); fire(); });
+  addEventListener('keydown', e => { if (window.IE_V143 === false || btn.style.display !== 'block' || !act || e.repeat) return; if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'KeyF') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|BUTTON/.test(a.tagName)) return; if (modal && !modal.hidden) return; e.preventDefault(); fire(); });
   const show = (txt, fn) => { act = fn; btn.textContent = txt; btn.style.display = 'block'; };
 
   /* spawn on the south apron, looking north into the arena (yaw=PI → +Z) */

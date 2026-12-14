@@ -4,7 +4,7 @@
    Earth-tone façades and mapped greens get ambientCG colour + roughness.
    A few people walk a real bus route. One objective: play a track at the Iron Duke.
    Viewpoint, murals, Wherry geometry and Manhunt rules are not touched. */
-export function initV175({ T, S, warp, fx, P }) {
+export function initV175({ T, S, warp, fx, P, LITE }) {
   const info = { buses: 0, train: false, dressed: 0, walkers: 0 }; window.__fx175 = info;
   if (window.IE_V175 === false) { info.off = true; return { info, update() {} }; }
 
@@ -59,6 +59,8 @@ export function initV175({ T, S, warp, fx, P }) {
       let tone = toneOf(col.getHex());
       if (inNamed(o, /v159-greens|v160-grounds/)) tone = tone === 'grass' ? 'grass' : null;
       if (!tone || !mats[tone]) return;
+      /* v177: lit PBR needs normals; many extruded/merged meshes were built for MeshBasic without them (rendered black) */
+      try { if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); } catch (e) {}
       o.material = mats[tone];
       o.userData.v175tex = tone;
       n++;
@@ -220,14 +222,20 @@ export function initV175({ T, S, warp, fx, P }) {
         shader.vertexShader = shader.vertexShader.replace('#include <worldpos_vertex>',
           `#include <worldpos_vertex>
            {
+             /* v177: own world position; three only declares worldPosition when shadows/envmaps are on (shader failed to compile otherwise) */
+             vec4 v175wp = vec4( transformed, 1.0 );
+             #ifdef USE_INSTANCING
+               v175wp = instanceMatrix * v175wp;
+             #endif
+             v175wp = modelMatrix * v175wp;
              vec3 wn = mat3(modelMatrix) * normal;
              float nl = length(wn);
-             vec2 uvw = worldPosition.xz;
+             vec2 uvw = v175wp.xz;
              if (nl > 0.15) {
                wn /= nl;
-               if (abs(wn.y) > 0.55) uvw = worldPosition.xz;
-               else if (abs(wn.x) > abs(wn.z)) uvw = vec2(worldPosition.z, worldPosition.y);
-               else uvw = vec2(worldPosition.x, worldPosition.y);
+               if (abs(wn.y) > 0.55) uvw = v175wp.xz;
+               else if (abs(wn.x) > abs(wn.z)) uvw = vec2(v175wp.z, v175wp.y);
+               else uvw = vec2(v175wp.x, v175wp.y);
              }
              uvw /= ${tile.toFixed(2)};
              #ifdef USE_MAP
@@ -253,10 +261,11 @@ export function initV175({ T, S, warp, fx, P }) {
   let tries = 0;
   const retry = () => {
     tries++;
-    swapBuses();
-    swapTrain();
+    const lite = window.IE_V179 !== false && (window.__gfx || window.IE_GFX) === 'lite'; /* v179: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
+    info.liteBus = false;
+    if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
-    if (tries < 36 && (info.buses < 1 || !info.train)) setTimeout(retry, 700);
+    if (tries < 36 && !info.liteBus && (info.buses < 1 || !info.train)) setTimeout(retry, 700); else if (info.liteBus && tries < 18) setTimeout(retry, 700);
   };
   setTimeout(retry, 800);
 

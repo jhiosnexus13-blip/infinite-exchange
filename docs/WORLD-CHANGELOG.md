@@ -16,6 +16,32 @@ Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill 
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 
 
+## v179 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V179)
+Built on v178-heights (PR #42). Carries 1Bot's v177 (renamed world-v177r.js, IE_V177R: airfield grass, the v175 PBR shader fix, the Drive patches).
+
+- Jellicoe Road re-measured on Esri z19 with the OSM centreline over it: the asphalt is about 13 m (n 2663–2676), not 30 m. The 2646–2663 strip is the south houses' front gardens, which v178's OS outlines now stand behind. The north street-front terrace is single storey, cream render under orange pantiles (Joe). Markings fit the real width: centre dashes, kerb zigzags and the zebra, no cycle lanes.
+- One roof system: v69 now roofs every footprint (LiDAR heights, ridges along the street, slate/pantile), so v115-solid's generic 6/9 m tiled roofs are off. They doubled up at the wrong height. IE_V176_ROOFS=false brings them back.
+- v175's update was never called from world-fx, so the walkers (and v178's step-aside for buses) and the Iron Duke prompt never ran. Now wired.
+- CSP: `blob:` added to img-src and connect-src. GLTFLoader reads embedded textures through blob: URLs, so the bus and train GLBs lost their textures on Netlify. The LITE graphics level keeps the light procedural bus and train (each GLB is about 5 MB); SOLID and REAL still swap.
+- Ground: world-v179.js seats v178's Newtown outlines and any v130 fill or signs on the DTM (fx.earth.heightAt). v178 already grounds the v141 plates, posts and the 23 Sturdee graffiti.
+- Debug camera hooks (`__fx177r.shot`, `__fx156.top`) exist only with `?dbg=1`.
+- Not done (v180): Marine Parade and North Drive facades, greens re-check.
+
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+
+
+## v178 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V178)
+Built on v177-realism with Grok Build's v177-jellicoe (PR #40) merged in. 1Bot's own v177 module is renamed world-v177r.js (IE_V177R) so both v177s load; Grok's owns Jellicoe Road.
+
+- Jellicoe Road re-measured on Esri z19 (OSM centreline overlay): asphalt is ~13 m, n 2663–2676, not 30 m. The old 2646–2663 strip is the south houses' front gardens. South house fronts now sit at n≈2647 behind ~11.6 m gardens. Street-front terrace on the north side is cream render under orange pantiles (Joe), single storey. Markings for the real width: centre dashes, kerb zigzags, the zebra; no cycle lanes. v115 no longer adds a second roof over the Jellicoe yard.
+- Roofs (audit 2a): ridges run parallel to the nearest OSM street (street-dir.js, from gy-roads-v121), not along the longest wall. One roof system: inside the core, v115's tiled roofs cover houses and v69 keeps a flat cap under them; outside the core v69's pitched roof carries the ridge. v69 roofs are slate/pantile coloured, not wall coloured. v115 slate is mid blue-grey and lit (Standard, Lambert on lite), not black and unlit.
+- Walkers (2b): v175's six walkers use OSM footways (v170-footways.json), back and forth, not the bus centreline. v175's update was never called from world-fx, so walkers stood at the origin and the Iron Duke prompt never ran; it is wired now. Clothes cover arms (no tattoos shown).
+- CSP (2c): `blob:` added to img-src and connect-src so the GLB bus/train textures load. Lite gfx keeps the light procedural bus and train (each GLB is ~5 MB).
+- Ground (2d): world-v178.js seats v141 street signs, the 23 Sturdee graffiti and v130 fill on the DTM ground (per vertex for merged batches, per position or instance otherwise). In town the DTM is ~-0.08 m, so the change is small; v69 skins were left as they are (shifting them would split them from v115 roofs).
+- Jump list (2e): "Fishermen's Hospital".
+- Debug camera hooks (`__fx177r.shot`, `__fx156.top`) only exist with `?dbg=1`.
+- Not done (v179): Marine Parade and North Drive facades, greens re-check.
+
 ## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
 Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m road.
 
@@ -23,6 +49,15 @@ Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m 
 - The gap-fill houses that were standing in that carriageway are not built. The OSM yard north of the kerb is single-storey: pantile gables on the front row, barns behind, grey roofs further back. They are the mapped footprints, not new invented blocks.
 - South of the kerb, unlabelled brick terraces with slate ridges, garden walls and a parking bay, broken at Hawkins Avenue, Cradock Avenue and Beatty Road. No house numbers.
 - Jump: Jellicoe Road. Stands on the south lane looking west.
+
+## v177r (1Bot's v177, renamed world-v177r.js in v178; kill switch IE_V177R)
+Jellicoe Road looks like the road, and the houses are no longer black. (From v178 its Jellicoe road part only runs if Grok Build's v177 is switched off.)
+
+- Jellicoe Road (OSM ways 1328334015, 458706433, 29992269, 1327498331; Esri z19; Joe's drone photo, looking west): 12.8 m asphalt carriageway with a hatched central median (chevrons, solid edges), one lane each way, dashed advisory cycle lanes with bike symbols, kerbs, 2.2 m concrete pavements, tall grey lamp columns on the south side, low red-brick garden walls with coping on the south side, green railing in front of the single-storey terrace on the north side (e -350..-280), zebra crossing with Belisha beacons and a buff block-paved apron. ambientCG CC0 asphalt/concrete/brick.
+- North Denes airfield infield: mown grass over the satellite-visible grassland (no more blurry aerial ground between the runways).
+- Fix (map-wide): the v175 world-space PBR shader used `worldPosition`, which three.js only declares with shadows or env maps, so it failed to compile on many devices (seen in SwiftShader). It now computes its own world position. Meshes dressed by v175 also get vertex normals, which turned houses black.
+- Drive patches: jhios-v151-wellington-pier-compat.patch applied (SHA256 b22b07dd... verified). infinite-exchange-v144-residual-usability-policy.patch (bf8593bb... verified) applied apart from its IE_ALLOW_PEOPLE hunks, which would have hidden dancers, crowds and presence avatars and broken Manhunt multiplayer, against Joe's 14 Dec rule that people are allowed.
+- Uncertain: OSM tags Jellicoe Road `cycleway=no`, but Joe's photo shows cycle lanes, so the photo wins. The zebra position (e -262) is taken from the photo, not OSM (OSM only has the pelican at the Caister Road end). Garden wall gate gaps are evenly spaced, not surveyed.
 
 ## v172 (preview only, 14 Dec 2026)
 The bus you board is a hollow single-decker, not a solid red box.

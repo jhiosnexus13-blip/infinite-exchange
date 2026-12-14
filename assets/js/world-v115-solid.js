@@ -89,6 +89,9 @@ export function initV115Solid(o) {
 
   const build = (G) => {
     if (!G || !G.buildings) return;
+    /* v179: one roof system. v69 now roofs every footprint itself (LiDAR heights, ridges along the street, slate/pantile), so these
+       generic 6/9 m tile roofs only doubled up at the wrong height. IE_V179=false (or IE_V176_ROOFS=false) brings them back. */
+    if (window.IE_V179 !== false && window.IE_V176_ROOFS !== false) { info.skipped = 'v69 roofs'; return; }
     const holes = holesOf(G);
     const minA = LITE ? 80 : LOW ? 90 : 30;
     const CORE = LITE ? 1400 : 3200; /* lean: roofs in the playable core first */

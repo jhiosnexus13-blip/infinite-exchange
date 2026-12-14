@@ -196,7 +196,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   let BD = null; const beattyCol = (e, n) => { if (!BD || e < -262 || e > -185 || n < 2500 || n > 2660) return null; const L = e > -222.5 ? BD.terraceEast : BD.terraceWest; const t = (L || []).find(t => n >= t.n0 && n < t.n1); return t ? new T.Color(t.col).getHex() : null; };
   fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).catch(() => null).then(d => { BD = d;
     if (window.IE_V178 === false) return null;
-    return fetch('/assets/data/v178-heights.json?v=178').then(r => r.ok ? r.json() : null).catch(() => null);
+    return fetch('/assets/data/v178-heights.json?v=179').then(r => r.ok ? r.json() : null).catch(() => null);
   }).then(H => { if (H && H.h) { window.__IE_H = H.h; info.lidar = H.h.filter(v => v > 0).length; } }).catch(() => {}).finally(() => setTimeout(step, 50));
   // Newtown fillers + Chaucer/Sturdee shells: swap their flat colours for the facade shader (keeps their colour, adds windows/doors/grime)
   const reskinNT = (tries = 0) => { const ng = S.getObjectByName('newtown-streets'); if (!ng) return tries < 30 && setTimeout(() => reskinNT(tries + 1), 1000); let sw = 0; ng.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const hx = o.material.color.getHex();

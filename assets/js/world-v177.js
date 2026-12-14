@@ -98,6 +98,17 @@ export function initV177({ T, S, warp, fx, LITE }) {
     const Y = n => (1 - (n - N0) / WID) * CH;
     const ym = m => Y(N0 + m);
     g.clearRect(0, 0, CW, CH);
+    if (WID < 20 && window.IE_V179 !== false) { /* v179 (1Bot): real ~13 m Jellicoe Road (Esri z19): centre dashes, kerb zigzags and the zebra, no cycle lanes */
+      const tx = () => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+      g.strokeStyle = '#f4f1e8'; g.lineWidth = Math.max(2, 0.1 / WID * CH);
+      g.setLineDash([X(E0 + 4) - X(E0), X(E0 + 9) - X(E0 + 4)]); g.beginPath(); g.moveTo(0, ym(WID / 2)); g.lineTo(CW, ym(WID / 2)); g.stroke(); g.setLineDash([]);
+      g.lineWidth = Math.max(2, 0.12 / WID * CH);
+      const zg = (eA, eB, m0, m1) => { g.beginPath(); let up = true; for (let e = eA; e <= eB; e += 2.0) { g.lineTo(X(e), ym(up ? m0 : m1)); up = !up; } g.stroke(); };
+      for (const [a, b] of [[zebra - 30, zebra - 5], [zebra + 5, zebra + 30]]) { zg(a, b, 0.3, 0.75); zg(a, b, WID - 0.75, WID - 0.3); zg(a, b, WID / 2 - 0.25, WID / 2 + 0.25); }
+      g.fillStyle = '#f7f4ec'; for (let i = 0; i < 8; i++) { const e = zebra - 3.6 + i * 0.95; g.fillRect(X(e), ym(WID - 0.3), X(e + 0.48) - X(e), ym(0.3) - ym(WID - 0.3)); }
+      g.setLineDash([6, 6]); for (const e of [zebra - 4.6, zebra + 4.6]) { g.beginPath(); g.moveTo(X(e), ym(WID - 0.3)); g.lineTo(X(e), ym(0.3)); g.stroke(); } g.setLineDash([]);
+      return tx();
+    }
     g.fillStyle = 'rgba(42,44,48,0.55)';
     g.fillRect(0, ym(2.05), CW, ym(0) - ym(2.05));
     g.fillRect(0, ym(WID), CW, ym(WID - 2.05) - ym(WID));
@@ -173,7 +184,7 @@ export function initV177({ T, S, warp, fx, LITE }) {
   }
   function block(pts, kind) {
     const b = bounds(pts);
-    const brick = kind === 'shed' ? 'buff' : 'brick';
+    const brick = kind === 'shed' ? 'buff' : kind === 'front' ? 'render' : 'brick'; /* v179: street-front terrace is cream render (Joe) */
     const roof = kind === 'shed' ? 'grey' : 'pantile';
     const eaves = kind === 'front' ? 3.15 : kind === 'barn' ? 3.55 : 4.05;
     const rise = kind === 'shed' ? 1.45 : 1.65;
@@ -262,6 +273,7 @@ export function initV177({ T, S, warp, fx, LITE }) {
       marks: new T.MeshBasicMaterial({ map: B.get('marksTex'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, side: T.DoubleSide }),
       pave: std({ map: con, normal: conN, rough: conR }, { roughness: 0.94 }),
       brick: std({ map: brickMap, normal: brickN, rough: brickR }, { color: 0xffffff, roughness: 0.9 }),
+      render: std({ map: con, normal: conN, rough: conR }, { color: 0xf1e6c8, roughness: 0.92 }),
       buff: std({ map: brickMap, normal: brickN, rough: brickR }, { color: 0xe6d2a4, roughness: 0.9 }),
       pantile: std({ map: pan }, { roughness: 0.84, color: 0xffffff }),
       slate: std({ map: grey }, { color: 0x5e636a, roughness: 0.82 }),
@@ -294,7 +306,7 @@ export function initV177({ T, S, warp, fx, LITE }) {
     }
   }
 
-  fetch('/assets/data/v177-jellicoe.json?v=177').then(r => r.json()).then(D => {
+  fetch('/assets/data/v177-jellicoe.json?v=179').then(r => r.json()).then(D => {
     const { e0, e1, n0, n1, zebraE } = D.road;
     const yR = 0.09;
     const A = W(e0, n1, yR), Bp = W(e1, n1, yR), C = W(e1, n0, yR), Dp = W(e0, n0, yR);
