@@ -332,6 +332,10 @@ export function initV177({ T, S, warp, fx, LITE }) {
     const J = fx.extraJumps || (fx.extraJumps = {});
     const a = warp(-200, 2654), b = warp(-420, 2662);
     J.jellicoe_road = [a.x, a.z, [b.x, b.z, 0.02, 0.2], true];
+    const want = (location.search.match(/[?&]jump=([a-z0-9_]+)/i) || [])[1];
+    if (want === 'jellicoe_road' && window.__world && window.__world.teleport) {
+      try { window.__world.teleport(a.x, a.z, [b.x, b.z, 0.02, 0.2], true); } catch (_) {}
+    }
     info.road = true;
     const btn = () => {
       const nav = document.querySelector('.wmap-jumps');
