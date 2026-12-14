@@ -6,6 +6,13 @@ Preview: v162-interiors branch (not live). Viewpoint room stays as v158. Previou
 Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
 
 
+## v172 (preview only, 14 Dec 2026)
+The bus you board is a hollow single-decker, not a solid red box.
+
+- Size is an Enviro200: 10.8 m long, 2.47 m wide, 2.86 m high. Floor, seats, roof, windows, a door and a destination blind. The open-top 1C has no roof.
+- You sit in a nearside seat and look forward. Drag still looks around the cabin. The wheels stay under the bus. Get off steps you onto the pavement side.
+- It points along the road eight metres ahead, on the same mapped street centrelines as before.
+
 ## v171 (preview only, 13 Dec 2026)
 Manhunt is in the town, not only a button.
 

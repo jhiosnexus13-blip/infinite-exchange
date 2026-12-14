@@ -96,14 +96,49 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     { id: '7', name: '7 to Norwich', open: false, speed: 9 },
     { id: '8', name: '8 to James Paget', open: false, speed: 8 }
   ];
-  function blind(g, id) {
+  function makeBus(open, id) {
+    /* ADL Enviro200, the single-deck First uses here: 10.8 m long, 2.47 m wide, 2.86 m high.
+       The shell is hollow. A solid box put the camera inside a red wall. */
+    const g = new T.Group();
+    const P = (c, rough) => new T.MeshStandardMaterial({ color: c, roughness: rough == null ? 0.62 : rough, metalness: 0.04 });
+    const red = open ? 0xf4efe4 : 0xc8102e, roof = 0xf6f1e6;
+    const add = (c, w, h, d, x, y, z) => { const m = new T.Mesh(BX, P(c)); m.scale.set(w, h, d); m.position.set(x, y, z); g.add(m); return m; };
+    add(0x2a2e32, 2.3, 0.08, 10.2, 0, 0.46, 0);
+    add(0x1c2024, 2.2, 0.04, 10.0, 0, 0.51, 0);
+    add(red, 0.08, 0.62, 10.5, -1.2, 0.78, 0);
+    add(red, 0.08, 0.62, 10.5, 1.2, 0.78, 0);
+    add(red, 0.08, 0.42, 10.4, -1.2, 1.12, -0.15);
+    add(red, 0.08, 0.42, 10.4, 1.2, 1.12, -0.15);
+    add(red, 2.47, 0.16, 0.12, 0, 1.05, 5.28);
+    add(red, 2.47, 0.7, 0.1, 0, 0.7, 5.3);
+    add(red, 2.47, 1.5, 0.1, 0, 1.7, -5.35);
+    if (open) add(roof, 2.47, 0.1, 2.4, 0, 2.55, -4.2);
+    else { add(roof, 2.47, 0.1, 10.7, 0, 2.78, 0); add(0xe7e2d6, 2.15, 0.04, 9.6, 0, 2.55, -0.2); }
+    for (let z = -4.2; z <= 3.6; z += 1.35) {
+      add(red, 0.07, open ? 0.55 : 1.35, 0.07, -1.22, open ? 1.45 : 1.85, z);
+      add(red, 0.07, open ? 0.55 : 1.35, 0.07, 1.22, open ? 1.45 : 1.85, z);
+    }
+    const seatC = 0x243656;
+    for (const z of [2.6, 1.25, -0.1, -1.45, -2.8, -4.15]) for (const x of [-0.78, 0.78]) {
+      add(seatC, 0.46, 0.08, 0.42, x, 0.78, z);
+      add(seatC, 0.46, 0.48, 0.06, x, 1.05, z - 0.2);
+    }
+    add(0x111418, 0.55, 0.7, 0.5, 0.62, 1.15, 4.15);
+    add(0xffe08a, 0.12, 0.08, 0.12, -0.28, 1.45, 1.55);
+    const glass = new T.MeshBasicMaterial({ color: 0xb7d4e4, transparent: true, opacity: 0.18, depthWrite: false });
+    for (const x of [-1.24, 1.24]) { const m = new T.Mesh(BX, glass); m.scale.set(0.02, 0.95, 8.6); m.position.set(x, 1.85, -0.3); g.add(m); }
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-    const x = c.getContext('2d'); x.fillStyle = '#111418'; x.fillRect(0, 0, 256, 64);
-    x.fillStyle = '#ffe08a'; x.font = 'bold 42px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(id, 128, 32);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#111418'; ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = '#ffe08a'; ctx.font = 'bold 40px Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id, 128, 32);
     const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    const m = new T.Mesh(new T.PlaneGeometry(1.15, 0.3), new T.MeshBasicMaterial({ map: tex }));
-    m.position.set(0, 2.12, 5.55); g.add(m);
+    const blind = new T.Mesh(new T.PlaneGeometry(1.3, 0.32), new T.MeshBasicMaterial({ map: tex }));
+    blind.position.set(0, 2.45, 5.36); g.add(blind);
+    for (const z of [3.15, -2.55]) for (const x of [-1.02, 1.02]) {
+      const w = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 0.26, 16), P(0x1a1a1a, 0.9));
+      w.rotation.z = Math.PI / 2; w.position.set(x, 0.46, z); g.add(w);
+    }
+    g.userData.seat = new T.Vector3(-0.78, 1.32, 1.25);
+    return g;
   }
   function layBuses(spec, paths) {
     if (buses.length) return;
@@ -116,14 +151,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); return { x, z, e, n, name }; });
       ROUTES.push(r);
       for (let k = 0; k < 2; k++) {
-        const g = new T.Group();
-        box(g, r.open ? 0xf4efe4 : 0xd71920, 2.45, 2.15, 11.2, 0, 1.35, 0);
-        box(g, 0x101418, 2.15, 0.72, 8.4, 0, 1.85, -0.2);
-        if (r.open) box(g, 0xf4efe4, 2.45, 0.7, 2.2, 0, 2.5, -4.2);
-        else box(g, 0xf6f1e6, 2.48, 0.22, 11.2, 0, 2.5, 0);
-        box(g, 0xffe08a, 2.2, 0.28, 1.3, 0, 2.15, 4.6);
-        blind(g, r.id);
-        for (const z of [-3.2, 3.2]) for (const x of [-1.15, 1.15]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.28, 10), mat(0x1a1a1a)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
+        const g = makeBus(r.open, r.id);
         grp.add(g);
         const phase = (k + (s.id === '1A' ? 0.25 : 0)) / 2;
         buses.push({ g, route: r, s: r.path.L * phase, wait: 0, since: 10, bell: false });
@@ -203,7 +231,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     } catch (e) { info.errs.push('bell ' + e); }
   }
   function alight() { const p = player(); if (!seat || !p) return; const s = seat; seat = null; info.seat = null;
-    if (s.bus) s.bus.bell = false; p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
+    if (s.bus) { s.bus.bell = false; const v = new T.Vector3(-2.1, 0, 1); s.bus.g.updateMatrixWorld(true); const w = s.bus.g.localToWorld(v); p.pos.set(w.x, gAt(w.x, w.z) + 1.7, w.z); }
+    else p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
   btn.onclick = () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
   btn2.onclick = () => { if (seat) alight(); };
   addEventListener('keydown', e => { if (e.code !== 'KeyF' && e.code !== 'KeyB') return; if (window.__ieInside) return; if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); e.preventDefault(); } else if (e.code === 'KeyF' && !seat && near) { board(near); e.preventDefault(); } else if (e.code === 'KeyF' && seat && !seat.bus) { alight(); e.preventDefault(); } }, true);
@@ -221,12 +250,13 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     cars.forEach(c => { if (!(seat && seat.ride === c)) c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); c.car.rotation.y = yawOf(q); });
     const rq = rail.at(railBus.s); dmu.position.set(rq.x, rq.y + 0.2, rq.z); dmu.rotation.y = yawOf(rq);
     if (railBus.wait > 0) railBus.wait -= dt; else railBus.s += dt * 9;
-    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); b.g.position.set(q.x, q.y, q.z); b.g.rotation.y = yawOf(q); b.since += dt;
+    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const q2 = b.route.path.at(b.s + 8); b.g.position.set(q.x, q.y, q.z); b.g.rotation.y = Math.atan2(q2.x - q.x, q2.z - q.z); b.since += dt;
       if (b.wait <= 0) { const hit = b.route.worldStops.find(s => Math.hypot(s.x - q.x, s.z - q.z) < 7); if (hit && b.since > 12) { b.wait = 4; b.since = 0; b.at = hit.name; if (seat && seat.bus === b && b.bell) { b.bell = false; alight(); } } } });
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
-      if (seat.bus) { const b = seat.bus, q = b.route.path.at(b.s); p.pos.set(q.x + 0.4, q.y + 1.7, q.z); }
+      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); p.pos.copy(b.g.localToWorld(v));
+        if (seat.busYaw == null) seat.busYaw = b.g.rotation.y; const look = p.yaw - seat.busYaw; p.yaw = b.g.rotation.y + look; seat.busYaw = b.g.rotation.y; }
       else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 1.7, q.z); }
       else if (seat.ride === gallop) { const a = gallop.a, x = gallop.root.position.x + Math.cos(a) * 3.6, z = gallop.root.position.z + Math.sin(a) * 3.6; p.pos.set(x, gallop.root.position.y + 2.1, z); }
       else if (seat.ride && seat.ride.path) { const c = seat.ride; c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); p.pos.set(q.x, q.y + 1.5, q.z); }
@@ -235,7 +265,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       if (seat.bus) { btn.style.display = 'block'; btn.textContent = seat.bus.bell ? 'BELL RUNG' : 'BELL  (B)'; } else btn.style.display = 'none';
       bar.style.display = 'flex'; return;
     }
-    btn2.style.display = 'none'; near = null;
+    btn2.style.display = 'none'; window.__trainRiding = false; near = null;
     for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: b.route.name }; break; } }
     if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 9) {
       const b = buses.filter(x => x.route === s.r).sort((a, c) => Math.hypot(a.g.position.x - p.pos.x, a.g.position.z - p.pos.z) - Math.hypot(c.g.position.x - p.pos.x, c.g.position.z - p.pos.z))[0];
