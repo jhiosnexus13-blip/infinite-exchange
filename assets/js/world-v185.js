@@ -4,7 +4,7 @@
    Boarding: stand by the boarding deck at the base; prompt "RIDE THE GIANT WHEEL (F)" (touch: "(tap)").
    Riding: the camera sits at seat eye height in the lowest cab, which is swapped for an open carriage of thin bars while you ride
    (same size and colours), so you can look all round with the existing drag / mouse / stick look. The player position follows the cab,
-   and __trainRiding stops the ground snap, so movement keys cannot walk you out.
+   On boarding the view faces east, out of the wheel plane. and __trainRiding stops the ground snap, so movement keys cannot walk you out.
    Exit: "GET OFF" button (44 px) or Esc / F. You are always put back at the base boarding spot. */
 export function initV185({ T, S, fx }) {
   const info = { riding: false }; window.__fx185 = info;
@@ -44,8 +44,8 @@ export function initV185({ T, S, fx }) {
     bar(1.5, 0.08, 1.4, 0, -1.76, 0);            /* floor */
     bar(1.56, 0.08, 1.46, 0, -0.24, 0);          /* roof */
     for (const sx of [-0.72, 0.72]) for (const sz of [-0.67, 0.67]) bar(0.06, 1.52, 0.06, sx, -1.0, sz);  /* corner posts */
-    for (const sy of [-1.05, -0.62]) for (const sz of [-0.68, 0.68]) bar(1.46, 0.04, 0.04, 0, sy, sz, D); /* side rails (waist high, thin) */
-    for (const sy of [-1.05, -0.62]) for (const sx of [-0.73, 0.73]) bar(0.04, 0.04, 1.36, sx, sy, 0, D);
+    for (const sy of [-1.42, -0.5]) for (const sz of [-0.68, 0.68]) bar(1.46, 0.035, 0.035, 0, sy, sz, D); /* side rails: low knee rail + high rail, clear of seat eye height (-1.2) */
+    for (const sy of [-1.42, -0.5]) for (const sx of [-0.73, 0.73]) bar(0.035, 0.035, 1.36, sx, sy, 0, D);
     bar(0.9, 0.08, 0.45, 0, -1.45, 0.35, D);     /* bench seat */
     bar(0.08, 0.5, 0.08, 0, -0.02, 0, D);        /* hanger to the rim pivot */
     cabGroup.add(g); return g;
@@ -64,7 +64,7 @@ export function initV185({ T, S, fx }) {
     open = cab.children.find(c => c.name === 'v185-carriage') || openCarriage(cab);
     open.visible = true; if (rideCab) rideCab.visible = false;
     info.riding = true; window.__trainRiding = true;
-    P0.pitch = 0;
+    P0.pitch = 0; P0.yaw = -Math.PI / 2; /* face east, out of the wheel plane (N–S), so the next cab is not straight ahead */
     prompt.style.display = 'none'; exitBtn.textContent = touch() ? 'GET OFF THE WHEEL (tap)' : 'GET OFF THE WHEEL (Esc)'; exitBtn.style.display = 'block';
     seat();
   }

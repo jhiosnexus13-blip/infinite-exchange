@@ -5,7 +5,7 @@ Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-v
 ## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
 - Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.
 - Stand by the boarding deck at the base (within 16 m of the hub) to get the prompt "RIDE THE GIANT WHEEL (F)", or "(tap)" on touch. Pressing F or tapping it seats you in the lowest cab.
-- While riding, that cab is swapped for an open carriage of thin bars of the same size and colour, and the camera sits at seat eye height inside it. Look around with the existing drag, mouse or stick look. The player position follows the carriage and __trainRiding stops the ground snap, so movement keys cannot walk you out.
+- While riding, that cab is swapped for an open carriage of thin bars of the same size and colour, and the camera sits at seat eye height inside it. Look around with the existing drag, mouse or stick look. On boarding the view faces east, out of the wheel plane. The carriage side rails sit low (knee height) and high, clear of eye height, so they frame the view without crossing it. The player position follows the carriage and __trainRiding stops the ground snap, so movement keys cannot walk you out.
 - Exit with the "GET OFF THE WHEEL" button (44 px), or Esc or F on desktop. You are always put back at the base boarding spot. Opening the map also ends the ride there.
 - Existing look limit: pitch stays within ±1.3 rad (about ±74°), as everywhere in the world. Yaw is free all round.
 
