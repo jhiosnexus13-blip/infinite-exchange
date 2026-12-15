@@ -2,6 +2,13 @@
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
+## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
+- Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.
+- Stand by the boarding deck at the base (within 16 m of the hub) to get the prompt "RIDE THE GIANT WHEEL (F)", or "(tap)" on touch. Pressing F or tapping it seats you in the lowest cab.
+- While riding, that cab is swapped for an open carriage of thin bars of the same size and colour, and the camera sits at seat eye height inside it. Look around with the existing drag, mouse or stick look. The player position follows the carriage and __trainRiding stops the ground snap, so movement keys cannot walk you out.
+- Exit with the "GET OFF THE WHEEL" button (44 px), or Esc or F on desktop. You are always put back at the base boarding spot. Opening the map also ends the ride there.
+- Existing look limit: pitch stays within ±1.3 rad (about ±74°), as everywhere in the world. Yaw is free all round.
+
 ## v184 (preview only, 15 Dec 2026, kill switch IE_V184)
 - Boat bows follow the drift. In the files the propeller, rudder and thrusters are at −Z, so the bow is +Z. v182 already turns that to the group's −Z (north at yaw 0). v80 moves the boats north and south and never yaws them, so the bow was backwards on the way south. v184 sets the group yaw from the movement. The people in the boats stay and turn with the hull.
 - The modelled keel is the draught again. v182 had dropped the hull onto its lowest point and then sunk it 15 cm, which cancelled the keel already in the file. The file origin sits on the boat group. The river surface is y=0.08.
