@@ -118,6 +118,7 @@ export function buildEnvironment(o) {
   if (window.IE_V179 !== false) import('./world-v179.js?v=179').then(m => { fx.v179 = m.initV179({ T, S, fx }); }).catch(e => worldErr('v179', e)); // v179: seat Newtown outlines/fill on the DTM ground
   if (window.IE_V181 !== false) import('./world-v181.js?v=181').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE, CAM }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V182 !== false) import('./world-v182.js?v=182').then(m => { fx.v182 = m.initV182({ T, S, warp, fx }); }).catch(e => worldErr('v182', e)); // v182: GLB plane, light helicopter, river boats, tug
+  if (window.IE_V183 !== false) import('./world-v183.js?v=183').then(m => { fx.v183 = m.initV183({ T, S, warp, fx }); }).catch(e => worldErr('v183', e)); // v183: rotor/prop spin past 40 s, Barnard east ramp walk surface
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
   if (window.IE_V143 !== false) import('./world-v143.js?v=157').then(m => { fx.v143 = m.initV143({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v143', e));
@@ -1155,6 +1156,7 @@ export function updateWorldFX(t, dt) {
   if (fx.v175 && window.IE_V179 !== false) { try { fx.v175.update(t, dt); } catch (e) { worldErr('v175u', e); fx.v175 = null; } } /* v179: v175's walkers (and v178's step-aside)/Iron Duke tick was never called */
   if (fx.v181) { try { fx.v181.update(t, dt); } catch (e) { worldErr('v181u', e); } }
   if (fx.v182) { try { fx.v182.update(t, dt); } catch (e) { worldErr('v182', e); fx.v182 = null; } }
+  if (fx.v183) { try { fx.v183.update(t, dt); } catch (e) { worldErr('v183', e); fx.v183 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }
   if (fx.v177r) { try { fx.v177r.update(t, dt); } catch (e) { worldErr('v177r', e); fx.v177r = null; } }
   if (fx.earth) { try { fx.earth.update(t, dt); } catch (e) { worldErr('v114-earth', e); fx.earth = null; } }

@@ -9,7 +9,7 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=181'), 'world.html cache-bust is v=144');
+ok(html.includes('?v=183'), 'world.html cache-bust is v=144');
 ok(!html.includes('?v=136'), 'world.html has no leftover ?v=136');
 ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
@@ -228,5 +228,6 @@ ok(read('assets/js/world-v157.js').includes('IE_V157') && fx.includes("import('.
 ok(read('assets/js/world-v177r.js').includes('IE_V177R') && fx.includes("import('./world-v177r.js?v=179')") && fx.includes('fx.v177r.update'), 'v177 Jellicoe Road + airfield grass wired behind IE_V177');
 ok(read('assets/js/world-v179.js').includes('IE_V179') && fx.includes("import('./world-v179.js?v=179')") && fx.includes('fx.v179.update') && fx.includes('fx.v175.update') && read('netlify.toml').includes("img-src 'self' data: blob:") && read('assets/js/world-v115-solid.js').includes('__v69P'), 'v179 wired behind IE_V179');
 ok(existsSync(join(root, 'assets/js/world-v180.js')) && read('assets/js/world-v180.js').includes('IE_V180') && read('assets/js/world-v178.js').includes("import('./world-v180.js?v=180')") && existsSync(join(root, 'assets/data/v180-drop.json')) && existsSync(join(root, 'assets/data/v180-heights-lite.json')) && read('assets/js/world-v69.js').includes('v180-heights-lite.json') && read('assets/js/world-streets.js').includes('hand180'), 'v180 regression fixes wired behind IE_V180');
-ok(existsSync(join(root, 'assets/js/world-v181.js')) && read('assets/js/world-v181.js').includes('IE_V181') && read('assets/js/world-fx.js').includes("import('./world-v181.js?v=181')") && read('assets/js/world-v115-bridges.js').includes('36856986') && read('assets/js/world-v163.js').includes('156142990') && read('world.html').includes('world.js?v=181'), 'v181 vehicles + Barnard Bridge on OSM wired behind IE_V181');
+ok(existsSync(join(root, 'assets/js/world-v181.js')) && read('assets/js/world-v181.js').includes('IE_V181') && read('assets/js/world-fx.js').includes("import('./world-v181.js?v=181')") && read('assets/js/world-v115-bridges.js').includes('36856986') && read('assets/js/world-v163.js').includes('156142990') && read('assets/js/world-v181.js').includes('v181-static-buses'), 'v181 vehicles + Barnard Bridge on OSM wired behind IE_V181');
 console.log('all tests passed');
+ok(existsSync(join(root, 'assets/js/world-v183.js')) && read('assets/js/world-v183.js').includes('IE_V183') && read('assets/js/world-fx.js').includes("import('./world-v183.js?v=183')") && read('world.html').includes('world.js?v=183'), 'v183 spin + Barnard walk surface wired behind IE_V183');

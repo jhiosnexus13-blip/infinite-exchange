@@ -113,7 +113,7 @@ export function initV181({ T, S, warp, fx, CAM }) {
   const vb = vehiclesV181b(T, S, Object.assign(Object.create(fx), { camera: CAM }), info);
   setTimeout(() => { try { staticBuses(T, S, warp, info); } catch (e) { info.staticErr = String(e); } try { deviceUI(info); } catch (e) { info.uiErr = String(e); } }, 7000);
   [16000, 30000].forEach(ms => setTimeout(() => { try { if (info.static && !info.static.beatty && window.IE_V181 !== false) beattyRedBus(T, S, info); } catch (e) { info.staticErr = String(e); } }, ms));
-  setTimeout(() => { try { barnardEastRamp(T, S, info); } catch (e) { info.rampErr = String(e); } }, 6000);
+  setTimeout(() => { if (window.IE_V183 !== false) { info.eastRampDeferred = 'v183 shifts mesh + walk together'; return; } try { barnardEastRamp(T, S, info); } catch (e) { info.rampErr = String(e); } }, 6000); /* v183 hook */
   return { info, update(t) { try { vb.tick(); } catch (e) { info.errB = String(e); }
     if (t - lastB > 0.25) { lastB = t; try { vb.scan(); } catch (e) { info.errB = String(e); } }
     if (t - last < 1.5) return; last = t; try { check(); } catch (e) { info.err = String(e); } } };
