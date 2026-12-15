@@ -2,6 +2,13 @@
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
+## v184 (preview only, 15 Dec 2026, kill switch IE_V184)
+- Boat bows follow the drift. In the files the propeller, rudder and thrusters are at −Z, so the bow is +Z. v182 already turns that to the group's −Z (north at yaw 0). v80 moves the boats north and south and never yaws them, so the bow was backwards on the way south. v184 sets the group yaw from the movement. The people in the boats stay and turn with the hull.
+- The modelled keel is the draught again. v182 had dropped the hull onto its lowest point and then sunk it 15 cm, which cancelled the keel already in the file. The file origin sits on the boat group. The river surface is y=0.08.
+- The Market Gates parked bus at e −494.5, n 452 faces along the bay. The old box was 11 m north–south. The GLB is 12.2 m along Z and had been given yaw π/2, so the front (steering wheel at +Z) pointed east. Yaw 0 points that front south, at the dark end slab 5.5 m south of the old centre.
+- Not done here: walking the Barnard east ramp, and watching the rotors on a GPU. v183's code for both is unchanged.
+
+
 ## v182 (preview only, 14 Dec 2026, kill switch IE_V182)
 The flyable North Denes plane and helicopter keep their places and their flight. On a successful load their procedural meshes hide and a checked GLB is shown instead. The people in the existing river boats stay. The white box hulls of the first three are replaced.
 
