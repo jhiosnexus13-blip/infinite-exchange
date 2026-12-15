@@ -41,12 +41,16 @@ export function initV185({ T, S, fx }) {
     const body = cabGroup.children.find(c => c.isMesh); const col = body && body.material && body.material.color ? body.material.color.getHex() : 0xf1f1ee;
     const M = new T.MeshLambertMaterial({ color: col }), D = new T.MeshLambertMaterial({ color: 0x2a2d32 });
     const bar = (w, h, d, x, y, z, m = M) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); };
-    bar(1.5, 0.08, 1.4, 0, -1.76, 0);            /* floor */
+    for (const sz of [-0.66, 0.66]) bar(1.5, 0.08, 0.08, 0, -1.76, sz);   /* floor as an open edge frame, so looking down shows the ground below */
+    for (const sx of [-0.71, 0.71]) bar(0.08, 0.08, 1.24, sx, -1.76, 0);
     bar(1.56, 0.08, 1.46, 0, -0.24, 0);          /* roof */
     for (const sx of [-0.72, 0.72]) for (const sz of [-0.67, 0.67]) bar(0.06, 1.52, 0.06, sx, -1.0, sz);  /* corner posts */
     for (const sy of [-1.42, -0.5]) for (const sz of [-0.68, 0.68]) bar(1.46, 0.035, 0.035, 0, sy, sz, D); /* side rails: low knee rail + high rail, clear of seat eye height (-1.2) */
     for (const sy of [-1.42, -0.5]) for (const sx of [-0.73, 0.73]) bar(0.035, 0.035, 1.36, sx, sy, 0, D);
-    bar(0.9, 0.08, 0.45, 0, -1.45, 0.35, D);     /* bench seat */
+    /* slim window bars on each side, offset from centre: frame the view (visible at the sides, also on portrait phones) without crossing it */
+    for (const sz of [-0.16, 0.16]) for (const sx of [-0.73, 0.73]) bar(0.03, 1.0, 0.03, sx, -0.96, sz, D);
+    for (const sx of [-0.25, 0.25]) for (const sz of [-0.68, 0.68]) bar(0.03, 1.0, 0.03, sx, -0.96, sz, D);
+    bar(0.9, 0.08, 0.3, 0, -1.5, 0.5, D);       /* bench seat, against the back so it doesn't fill the downward view */
     bar(0.08, 0.5, 0.08, 0, -0.02, 0, D);        /* hanger to the rim pivot */
     cabGroup.add(g); return g;
   };
