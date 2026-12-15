@@ -31,9 +31,9 @@ export function initV115Solid(o) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
     if (kind === 'slate') {
-      g.fillStyle = '#2e3236'; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = window.IE_V179 !== false ? '#4a5056' : '#2e3236'; g.fillRect(0, 0, 256, 256);
       for (let y = 0; y < 256; y += 14) for (let x = (y / 14) % 2 ? 12 : 0; x < 256; x += 24) {
-        const v = 40 + ((x * 13 + y * 7) % 28);
+        const v = (window.IE_V179 !== false ? 84 : 40) + ((x * 13 + y * 7) % 28); /* v179: weathered Welsh slate is mid blue-grey, not black */
         g.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
         g.fillRect(x + 1, y + 1, 22, 12);
         g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x + 1, y + 1, 22, 12);
@@ -58,8 +58,9 @@ export function initV115Solid(o) {
     return tx;
   };
   const tex = { slate: sheet('slate'), pantile: sheet('pantile'), felt: sheet('felt') };
-  const matOf = (kind, hex) => new T.MeshBasicMaterial({
-    color: hex, map: tex[kind], side: T.DoubleSide,
+  /* v179: lit roofs (each slope catches the light differently) instead of flat unlit colour */
+  const matOf = (kind, hex) => new (window.IE_V179 === false ? T.MeshBasicMaterial : LITE ? T.MeshLambertMaterial : T.MeshStandardMaterial)({
+    color: hex, map: tex[kind], side: T.DoubleSide, ...(window.IE_V179 !== false && !LITE ? { roughness: 0.82, metalness: 0 } : {}),
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
   });
   const MAT = {
@@ -87,6 +88,7 @@ export function initV115Solid(o) {
     t.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
 
+  const V179 = window.IE_V179 !== false; let LIDAR = 0;
   const build = (G) => {
     if (!G || !G.buildings) return;
     const holes = holesOf(G);
@@ -97,7 +99,7 @@ export function initV115Solid(o) {
     const step = () => {
       try {
         const end = Math.min(B.length, i + (LITE ? 350 : 800));
-        for (; i < end; i++) one(B[i][0], B[i][1]);
+        for (; i < end; i++) { if (V179 && window.__v69P && window.__v69P.has(i)) continue; LIDAR = V179 && window.__IE_H ? window.__IE_H[i] : 0; one(B[i][0], B[i][1]); }
         if (i < B.length) return setTimeout(step, 0);
         flush();
         info.done = true;
@@ -112,6 +114,7 @@ export function initV115Solid(o) {
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       if (Math.hypot(cx, cy) > CORE) return;
+      if (V179 && window.IE_V177 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return; /* v179: v177 roofs the Jellicoe yard itself */
       if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return;
       if (G.keepPts && G.keepPts.some(([e, n]) => {
         let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -120,7 +123,7 @@ export function initV115Solid(o) {
         } return c;
       })) return;
       /* real OSM metres when tagged; untagged 6 m (house) or 9 m (larger footprint) */
-      const h = (h0 || (A > 900 ? 9 : 6)) + 0.12;
+      const h = (h0 || (LIDAR > 2.4 && LIDAR < 36 ? LIDAR : 0) || (A > 900 ? 9 : 6)) + 0.12; /* v179: same LiDAR wall height v69 uses */
       /* oriented bounds via longest edge */
       let maxL = 0, ang = 0;
       for (let k = 0; k < pts.length; k++) {
@@ -193,7 +196,8 @@ export function initV115Solid(o) {
         t.v = t.i = t.uv = null;
       }
     };
-    step();
+    /* v179: wait for v69 to finish so its pitched houses are known (max ~40 s) */
+    if (V179) { let w = 0; const go = () => (window.__v69Done || ++w > 80) ? step() : setTimeout(go, 500); go(); } else step();
   };
 
   const start = () => {

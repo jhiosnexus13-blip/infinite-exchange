@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = p => readFileSync(join(root, p), 'utf8');
+let failed = 0;
+const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
+const js = read('assets/js/world-v161.js');
+ok(js.includes('IE_V161'), 'kill switch');
+ok(js.includes('WELCOME TO NORTHGATE'), 'Northgate mural text');
+ok(js.includes('175853187') || js.includes('115.4'), 'Joyland wall placed');
+ok(js.includes('painted over'), 'station mural is not treated as still there');
+ok(read('assets/js/world-fx.js').includes('world-v161.js'), 'world-fx loads v161');
+if (failed) process.exit(1);

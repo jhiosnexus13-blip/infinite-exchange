@@ -9,14 +9,14 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=157'), 'world.html cache-bust is v=144');
+ok(html.includes('?v=185'), 'world.html cache-bust is v=144');
 ok(!html.includes('?v=136'), 'world.html has no leftover ?v=136');
 ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
 
 const fx = read('assets/js/world-fx.js');
-ok(fx.includes("import('./world-v130.js?v=157')"), 'world-fx imports v130');
-ok(fx.includes("import('./world-v131.js?v=157')"), 'world-fx imports v131');
+ok(fx.includes("import('./world-v130.js?v=179')"), 'world-fx imports v130');
+ok(fx.includes("import('./world-v131.js?v=181')"), 'world-fx imports v131');
 ok(fx.includes('fx.v130.update'), 'world-fx calls v130.update');
 ok(fx.includes('fx.v131.update'), 'world-fx calls v131.update');
 ok(!fx.includes('?v=129'), 'world-fx has no leftover ?v=129');
@@ -148,7 +148,7 @@ ok(v131.includes('Lewi G') && v131.includes('Uncertain'), 'Lewi G alley is rebui
 
 const v137 = read('assets/js/world-v137.js');
 ok(existsSync(join(root, 'assets/js/world-v137.js')), 'world-v137.js exists');
-ok(fx.includes("import('./world-v137.js?v=157')"), 'world-fx imports v137');
+ok(fx.includes("import('./world-v137.js?v=179')"), 'world-fx imports v137');
 for (const k of ['haven_bridge', 'breydon_bridge', 'market_place', 'the_rows', 'south_quay', 'southtown', 'herring_bridge']) ok(v137.includes("'" + k + "'"), 'v137 has the ' + k + ' stop');
 ok(v137.includes('regroup') && v137.includes('seen.has'), 'v137 builds one grouped, de-duplicated jump list');
 ok(v137.includes('v137-market-gates') && v137.includes('lampM'), 'Market Gates windows, kerb and lamps');
@@ -173,7 +173,7 @@ ok(['minster', 'townhall', 'hallquay', 'landmarks', 'walls', 'regent', 'marketga
 ok(read('assets/js/world-v69.js').includes('IE_V139_MINSTER_OLD') && read('assets/js/world-v118.js').includes('IE_V139_TOWNHALL_OLD') && v138.includes('IE_V139_STAR_OLD'), 'old Minster / Town Hall tower / Star overlay gated off');
 ok(v139.includes('info.triangles') && !JSON.parse(read('assets/data/v139.json')).F.find(f => f.k === 'library').sign, 'v140: ChatGPT patch applied (telemetry, stale library sign removed)');
 const v141 = read('assets/js/world-v141.js');
-ok(fx.includes("import('./world-v141.js?v=157')") && fx.includes('IE_V141 !== false'), 'world-fx imports v141 behind IE_V141');
+ok(fx.includes("import('./world-v141.js?v=179')") && fx.includes('IE_V141 !== false'), 'world-fx imports v141 behind IE_V141');
 ok(v141.includes('nearest(') && v141.includes('SIGN = {') && v141.includes('LITE ? 90 : 220') && read('assets/js/world-v130.js').includes("window.IE_V141 === false) fetch("), 'v141 signs: OSM-nearest name, one colour config, 90/220 caps, v130 signs replaced');
 ok(read('assets/js/world-v116.js').includes('keepPlayers') && read('assets/js/world-fx.js').includes('floating players on every graphics layer'), 'floating players kept on every graphics layer');
 ok(v141.includes('graffiti23') && read('assets/js/world-v131.js').includes('info.h23') && read('assets/js/world-v131.js').includes("window.IE_V141 === false) { /* v141: A and J moved"), 'A/J moved to the back of 23 Sturdee');
@@ -223,6 +223,12 @@ ok(fx.includes("import('./world-v152.js?v=157')") && fx.includes('IE_V152 !== fa
 ok(read('assets/js/world-v153.js').includes('IE_V153') && read('assets/js/world-fx.js').includes("import('./world-v153.js?v=157')") && read('assets/js/world-v131.js').includes('IE_V153') && JSON.parse(read('assets/data/newtown-gardens-v153.json')).f.length > 1000, 'v153 gardens/fences + Sturdee extension wired behind IE_V153');
 ok(read('assets/js/world-v154.js').includes('IE_V154') && fx.includes("import('./world-v154.js?v=157')") && read('assets/js/world-v153.js').includes('IE_V154'), 'v154 fixes wired behind IE_V154');
 ok(read('assets/js/world-v155.js').includes('IE_V155') && fx.includes("import('./world-v155.js?v=157')") && read('assets/js/world-v154.js').includes('IE_V155') && read('assets/js/world-v109-facades.js').includes('IE_V155'), 'v155 fixes wired behind IE_V155');
-ok(read('assets/js/world-v156.js').includes('IE_V156') && read('assets/js/world-fx.js').includes("import('./world-v156.js?v=157')"), 'v156 wired with kill switch');
+ok(read('assets/js/world-v156.js').includes('IE_V156') && read('assets/js/world-fx.js').includes("import('./world-v156.js?v=179')"), 'v156 wired with kill switch');
 ok(read('assets/js/world-v157.js').includes('IE_V157') && fx.includes("import('./world-v157.js?v=157')") && fx.includes('fx.v157.update') && existsSync(join(root, 'references/README.md')), 'v157 airfield wired behind IE_V157 + references pack');
+ok(read('assets/js/world-v177r.js').includes('IE_V177R') && fx.includes("import('./world-v177r.js?v=179')") && fx.includes('fx.v177r.update'), 'v177 Jellicoe Road + airfield grass wired behind IE_V177');
+ok(read('assets/js/world-v179.js').includes('IE_V179') && fx.includes("import('./world-v179.js?v=179')") && fx.includes('fx.v179.update') && fx.includes('fx.v175.update') && read('netlify.toml').includes("img-src 'self' data: blob:") && read('assets/js/world-v115-solid.js').includes('__v69P'), 'v179 wired behind IE_V179');
+ok(existsSync(join(root, 'assets/js/world-v180.js')) && read('assets/js/world-v180.js').includes('IE_V180') && read('assets/js/world-v178.js').includes("import('./world-v180.js?v=180')") && existsSync(join(root, 'assets/data/v180-drop.json')) && existsSync(join(root, 'assets/data/v180-heights-lite.json')) && read('assets/js/world-v69.js').includes('v180-heights-lite.json') && read('assets/js/world-streets.js').includes('hand180'), 'v180 regression fixes wired behind IE_V180');
+ok(existsSync(join(root, 'assets/js/world-v181.js')) && read('assets/js/world-v181.js').includes('IE_V181') && read('assets/js/world-fx.js').includes("import('./world-v181.js?v=181')") && read('assets/js/world-v115-bridges.js').includes('36856986') && read('assets/js/world-v163.js').includes('156142990') && read('assets/js/world-v181.js').includes('v181-static-buses'), 'v181 vehicles + Barnard Bridge on OSM wired behind IE_V181');
 console.log('all tests passed');
+ok(existsSync(join(root, 'assets/js/world-v183.js')) && read('assets/js/world-v183.js').includes('IE_V183') && read('assets/js/world-fx.js').includes("import('./world-v183.js?v=183')") && existsSync(join(root, 'assets/js/world-v183.js')), 'v183 spin + Barnard walk surface wired behind IE_V183');
+ok(existsSync(join(root, 'assets/js/world-v185.js')) && read('assets/js/world-v185.js').includes('IE_V185') && read('assets/js/world-fx.js').includes("import('./world-v185.js?v=185')") && read('world.html').includes('world.js?v=185'), 'v185 Giant Wheel ride wired behind IE_V185');

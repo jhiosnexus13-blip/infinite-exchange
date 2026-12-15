@@ -20,12 +20,12 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
   if (on('FILL')) fillPlots(T, S, warp, fx, info, LITE);
   if (on('STAIRS')) beattyStairs(T, S, warp, fx, info);
-  if (on('SIGNS') && window.IE_V141 === false) fetch('/assets/data/gy-roads-v121.json?v=157').then(r => r.json()).then(D => {
+  if (on('SIGNS') && window.IE_V141 === false) fetch('/assets/data/gy-roads-v121.json?v=179').then(r => r.json()).then(D => {
     try { placeSigns(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 signs', e); }
   }).catch(e => console.warn('v130 signs data', e));
 
   if (on('23')) {
-    import('./bedroom-23-sturdee.js?v=157').then(m => {
+    import('./bedroom-23-sturdee.js?v=179').then(m => {
       fx.bedroom23 = m.initBedroom23({ T, S, CAM, P, LITE, warp, fx });
       fx.interiorFor = d => (fx.bedroom23 && fx.bedroom23.owns(d)) ? fx.bedroom23 : null;
       info.house23 = !!(fx.bedroom23 && fx.bedroom23.info && fx.bedroom23.info.ready);
@@ -40,19 +40,21 @@ export function initV130({ T, S, CAM, P, LITE, warp, fx }) {
 
 /* ---------------- 1. gap-fill plots ---------------- */
 function fillPlots(T, S, warp, fx, info, LITE) {
-  fetch('/assets/data/newtown-v130-fill.json?v=157').then(r => r.json()).then(D => {
+  fetch('/assets/data/newtown-v130-fill.json?v=179').then(r => r.json()).then(D => {
     try { buildFill(T, S, warp, fx, info, LITE, D); } catch (e) { console.warn('v130 fill', e); }
   }).catch(e => console.warn('v130 fill data', e));
 }
 
 function buildFill(T, S, warp, fx, info, LITE, D) {
   const list = D.buildings || [];
+  if (window.IE_V178 !== false) { info.fill = 0; info.fillNote = 'v178: OS OpenMap outlines replace the guessed plots'; return; }
   const grp = new T.Group(); grp.name = 'v130-fill'; S.add(grp);
   const buckets = new Map();
   const push = (hex, arr) => { (buckets.get(hex) || buckets.set(hex, []).get(hex)).push(...arr); };
   const CREAM = 0xece4cf, BRICK = 0x9a5a3e, ROOF = 0x5b6068, CHIM = 0x9a4a32;
   let n = 0;
   for (const b of list) {
+    if (window.IE_V177 !== false && b.road === 'Jellicoe Road') continue; /* v177: those plots sat in the 30 m carriageway */
     const raw = b.pts, pts = [];
     for (let i = 0; i < raw.length; i += 2) pts.push([raw[i], raw[i + 1]]);
     if (pts.length < 3) continue;

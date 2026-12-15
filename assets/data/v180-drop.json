@@ -1,0 +1,22 @@
+{
+"src": "v180: v178 OS outlines dropped because they sit on hand-built sites (zone overlap >10% of the outline) or overlap OSM footprints by more than 20% of their area (shapely, offline). Beatty Close row 1: checked on Esri z19, the v156 rows sit on the roofs, the OS outlines on the gardens.",
+"drop": {
+"8": "osm-overlap 33%",
+"9": "sturdee-curve 98m2 of 323",
+"11": "palm-terrace(v131) 148m2 of 319; palm-terrace(X.terrace) 318m2 of 319",
+"21": "cunningham-flats 59m2 of 228",
+"55": "beatty-rd-east(v63) 300m2 of 480; osm-overlap 43%",
+"59": "beatty-close 15m2 of 41",
+"61": "beatty-rd-east(v63) 133m2 of 143",
+"65": "pub+forecourt 175m2 of 175",
+"66": "pub+forecourt 48m2 of 48",
+"69": "v156-row1 157m2 of 157",
+"70": "v156-row1 145m2 of 163",
+"194": "reserved-house-east 90m2 of 415",
+"269": "osm-overlap 42%",
+"270": "osm-overlap 39%",
+"332": "cunningham-flats 86m2 of 206",
+"337": "osm-overlap 37%",
+"385": "osm-overlap 53%"
+}
+}

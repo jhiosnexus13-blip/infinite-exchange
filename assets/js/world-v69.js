@@ -41,7 +41,11 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     m.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vW69;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW69 = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = 'varying vec3 vW69;\nfloat h69(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         { vec3 nn = normalize(cross(dFdx(vW69), dFdy(vW69))); vec3 base = diffuseColor.rgb;
-          if (abs(nn.y) > 0.6) { diffuseColor.rgb = base * 0.42 + vec3(0.03); }
+          if (abs(nn.y) > 0.55) {
+            float k = h69(floor(vW69.xz / 28.0));
+            diffuseColor.rgb = mix(vec3(0.30, 0.33, 0.36), vec3(0.52, 0.26, 0.16), step(0.72, k));${window.IE_V180 !== false ? `
+            if (abs(nn.y) > 0.97) diffuseColor.rgb = mix(base * 0.5, vec3(0.34, 0.35, 0.36), 0.65); /* v180: flat roofs are grey felt, never red tile */` : ''}
+          }
           else { vec2 t = normalize(vec2(-nn.z, nn.x)); float s = dot(vW69.xz, t); float y = vW69.y;
             float fl = floor(y / 3.0), fy = fract(y / 3.0), cx = floor(s / 3.4), fs = fract(s / 3.4); float rnd = h69(vec2(cx, fl) + floor(vW69.xz / 40.0));
             float shade = 0.78 + 0.22 * abs(nn.x); vec3 col = base * shade;
@@ -52,7 +56,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
             if (door) col = mix(vec3(0.42, 0.08, 0.07), vec3(0.12, 0.16, 0.22), step(0.86, rnd));
             else if (win) { col = vec3(0.07, 0.09, 0.11) + vec3(0.05) * fs; if (rnd < 0.08) col = vec3(0.6, 0.45, 0.24); if (fy < 0.4 || fy > 0.78 || fs < 0.26 || fs > 0.68) col = mix(base * shade, vec3(0.8, 0.79, 0.75), 0.35); }
             /* v127: drop the window pattern once a pixel covers too much of it (high-frequency hash was TV-static sparkle, worst at distance / on large brick and cream walls) */ float fw = max(fwidth(s), fwidth(y)); if (fw > 0.10) col = base * shade; float aa = 1.0 - smoothstep(0.045, 0.10, fw); diffuseColor.rgb = mix(base * shade, col, aa); } }`); };
-    m.customProgramCacheKey = () => 'facade69' + (opts.vc ? 'v' : 'c'); return m; };
+    m.customProgramCacheKey = () => 'facade69slate' + (opts.vc ? 'v' : 'c'); return m; };
   fx.facade69 = facade;
 
   // ---------- 1. road ribbons + pavements ----------
@@ -85,16 +89,90 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const skinTiles = new Map(); const tileOf = (e, n) => { const k = Math.floor(e / 400) + ':' + Math.floor(n / 400); let t = skinTiles.get(k); if (!t) skinTiles.set(k, t = { v: [], i: [], c: [] }); return t; };
   const skinMat = facade({ vc: true });
   const MG_LANES = [[[-506.0, 409.0], [-505.5, 414.4], [-512.1, 482.6], [-513.7, 499.9], [-513.7, 509.1], [-506.6, 525.0], [-506.9, 542.0]], [[-511.1, 396.0], [-507.5, 406.6], [-505.5, 414.4]], [[-506.6, 525.0], [-503.1, 483.6], [-501.2, 460.1], [-500.6, 450.0], [-499, 433.6]], [[-506.6, 525.0], [-499, 516], [-495, 507], [-494, 488], [-489, 461], [-489.5, 448]]]; /* v151: Market Gates lane centre lines (same as world-v138) */
-  const skin = (pts, h, col) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length, t = tileOf(cx, cy);
-    const Q = pts.map(p => warp(cx + (p[0] - cx) * 1.025, cy + (p[1] - cy) * 1.025)), N = Q.length; C.setHex(col); const k0 = t.v.length / 3;
-    const wallQ = (a, b) => { const k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, h, b.z, a.x, h, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
-    const mgOpen = window.IE_V151 !== false && cx > -580 && cx < -450 && cy > 395 && cy < 550; /* v151: Market Gates undercroft mouths stay open (no wall across the lanes) */
+  /* v176: ordinary houses that OSM gave no height get a ridge.
+     v178: the ridge follows the nearest street, so a row runs along the road instead of front to back.
+     IE_V176_ROOFS=false restores the flat cap. */
+  const RCELL = 36, RG = new Map();
+  for (const s of segs) {
+    const a = s[0], b = s[1];
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    for (let i = Math.floor(x0 / RCELL); i <= Math.floor(x1 / RCELL); i++)
+      for (let j = Math.floor(y0 / RCELL); j <= Math.floor(y1 / RCELL); j++) {
+        const k = i + ':' + j; (RG.get(k) || RG.set(k, []).get(k)).push(s);
+      }
+  }
+  function roadDir(cx, cy) {
+    let best = 1e9, tx = 1, ty = 0;
+    const i0 = Math.floor(cx / RCELL), j0 = Math.floor(cy / RCELL);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+      for (const seg of (RG.get(i + ':' + j) || [])) {
+        const a = seg[0], b = seg[1], len = seg[4] || 1, dx = b[0] - a[0], dy = b[1] - a[1];
+        let u = ((cx - a[0]) * dx + (cy - a[1]) * dy) / (len * len || 1);
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const d = Math.hypot(cx - (a[0] + dx * u), cy - (a[1] + dy * u));
+        if (d < best) { best = d; tx = dx / len; ty = dy / len; }
+      }
+    }
+    return best < 26 ? { tx, ty } : null;
+  }
+  function pitchOf(pts, h) {
+    if (window.IE_V176_ROOFS === false) return null;
+    let bl = 0, bs = 1e9, tx = 1, ty = 0;
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      if (L > bl) { bl = L; tx = dx / L; ty = dy / L; }
+      if (L < bs && L > 0.8) bs = L;
+    }
+    const ratio = bl / (bs || bl || 1);
+    const rd = roadDir(cx, cy);
+    if (rd) { tx = rd.tx; ty = rd.ty; }
+    else if (ratio < 2.2 && bl < 22) { const ox = tx; tx = -ty; ty = ox; }
+    const nx = -ty, ny = tx, dotn = p => p[0] * nx + p[1] * ny, dott = p => p[0] * tx + p[1] * ty;
+    let mn = 1e9, mx = -1e9;
+    for (const p of pts) { const s = dotn(p); if (s < mn) mn = s; if (s > mx) mx = s; }
+    const mid = (mn + mx) / 2, half = (mx - mn) / 2;
+    if (half < 2.2 || half > 14) return null;
+    const hits = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], s0 = dotn(a), s1 = dotn(b);
+      if ((s0 - mid) * (s1 - mid) > 0.05) continue;
+      const d = s1 - s0; if (Math.abs(d) < 1e-4) continue;
+      const f = (mid - s0) / d; if (f < 0.02 || f > 0.98) continue;
+      hits.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, i]);
+    }
+    if (hits.length < 2) return null;
+    hits.sort((p, q) => dott(p) - dott(q));
+    return { nx, ny, tx, ty, mid, h, rise: 2.3, r0: hits[0], r1: hits[hits.length - 1], hits };
+  }
+  const skin = (pts, h, col, pitch) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length, t = tileOf(cx, cy);
+    const Wpt = (e, n) => warp(cx + (e - cx) * 1.025, cy + (n - cy) * 1.025);
+    const Q = pts.map(p => Wpt(p[0], p[1])), N = Q.length; C.setHex(col);
+    const wallQ = (a, b, ya, yb) => { const k = t.v.length / 3; t.v.push(a.x, 0, a.z, b.x, 0, b.z, b.x, yb, b.z, a.x, ya, a.z); for (let j = 0; j < 4; j++) t.c.push(C.r, C.g, C.b); t.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const mgOpen = !pitch && window.IE_V151 !== false && cx > -580 && cx < -450 && cy > 395 && cy < 550; /* v151: Market Gates undercroft mouths stay open (no wall across the lanes) */
     for (let i = 0; i < N; i++) { const a = Q[i], b = Q[(i + 1) % N];
-      if (!mgOpen) { wallQ(a, b); continue; }
-      const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0)); let run0 = 0;
+      const cut = pitch && pitch.hits.find(ht => ht[2] === i);
+      if (cut) { const m = Wpt(cut[0], cut[1]); wallQ(a, m, h, h + pitch.rise); wallQ(m, b, h + pitch.rise, h); continue; }
+      if (!mgOpen) { wallQ(a, b, h, h); continue; }
+      const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0));
       const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.0) return true; } return false; }); };
-      for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }); } }
-    let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
+      for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }, h, h); } }
+    if (!pitch) {
+      let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
+    } else {
+      const dott = p => p[0] * pitch.tx + p[1] * pitch.ty, r0u = dott(pitch.r0), r1u = dott(pitch.r1), span = (r1u - r0u) || 1;
+      const ridgeAt = u => { const f = Math.max(0, Math.min(1, (u - r0u) / span)); return [pitch.r0[0] + (pitch.r1[0] - pitch.r0[0]) * f, pitch.r0[1] + (pitch.r1[1] - pitch.r0[1]) * f]; };
+      const push = (e, n, y) => { const w = Wpt(e, n), k = t.v.length / 3; t.v.push(w.x, y, w.z); t.c.push(C.r, C.g, C.b); return k; };
+      for (const sign of [-1, 1]) {
+        const side = pts.filter(p => sign * ((p[0] * pitch.nx + p[1] * pitch.ny) - pitch.mid) >= -0.2).slice().sort((a, b) => dott(a) - dott(b));
+        for (let i = 0; i < side.length - 1; i++) {
+          const a = side[i], b = side[i + 1], ra = ridgeAt(dott(a)), rb = ridgeAt(dott(b));
+          const ia = push(a[0], a[1], h + 0.02), ib = push(b[0], b[1], h + 0.02), irb = push(rb[0], rb[1], h + pitch.rise), ira = push(ra[0], ra[1], h + pitch.rise);
+          t.i.push(ia, ib, irb, ia, irb, ira);
+        }
+      }
+      info.roofs = (info.roofs || 0) + 1;
+    }
     if (t.v.length > 180000) flushTile(t); info.skins++; };
   const flushTile = t => { if (!t.v.length) return; const g = geo(t.v, t.i, t.c); grp.add(new T.Mesh(g, skinMat)); t.v = []; t.i = []; t.c = []; };
   const inPoly = (p, e, n) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -102,16 +180,26 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const one = (h0, f) => { if (f[1] === 2365 && (f[0] === -160 || f[0] === -128)) return; const pts = P2(f); if (pts.length < 3) return;
     let A = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; } A = Math.abs(A / 2); if (A < (LITE ? 60 : 25)) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (window.IE_V177 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return; /* v177: racecourse yard, single storey, not a 6 m house */
     if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return; if (window.IE_V84_LODGE_OSM !== true && cx > -160 && cx < -110 && cy > -472 && cy < -432) { info.lodgeOsmGated = (info.lodgeOsmGated || 0) + 1; return; } /* v84: plain OSM render skin of the Lodge footprint clipped through the REAL v74 Royal Assembly Rooms massing (Joseph shot); revert window.IE_V84_LODGE_OSM=true */ if (G.keepPts && G.keepPts.some(([e, n]) => inPoly(pts, e, n))) return;
     if (Math.hypot(cx, cy) > 4300) return; const z = zone(cx, cy);
-    const h = (h0 || (A > 900 ? 9 : 6)) + 0.12; const pal = z === 'sea' ? PAL_SEA : z === 'town' ? (R() < 0.55 ? PAL_BRICK : PAL_RENDER) : (R() < 0.7 ? PAL_BRICK : PAL_RENDER);
-    skin(pts, h, beattyCol(cx, cy) ?? pal[Math.floor(R() * pal.length)]); };
+    let lidar = 0;
+    if (window.IE_V178 !== false && !(h0 > 0) && window.__IE_H) { const hh = window.__IE_H[bi]; if (hh > 2.4 && hh < 36) lidar = hh; }
+    const useH = lidar || h0 || (A > 900 ? 9 : 6);
+    const pitched = z === 'res' && !h0 && A > 40 && A < 420 && useH < 12;
+    const h = (pitched && lidar ? Math.max(2.8, lidar - 1.5) : useH) + 0.12; const pal = z === 'sea' ? PAL_SEA : z === 'town' ? (R() < 0.55 ? PAL_BRICK : PAL_RENDER) : (R() < 0.7 ? PAL_BRICK : PAL_RENDER);
+    const pitch = pitched ? pitchOf(pts, h) : null;
+    if (pitch && window.IE_V179 !== false) (window.__v69P = window.__v69P || new Set()).add(bi); /* v179: v115 leaves these to v69 (one roof system) */
+    skin(pts, h, beattyCol(cx, cy) ?? pal[Math.floor(R() * pal.length)], pitch); };
   // once the solid skins cover the footprints, hide the old translucent green slab fills (neon roof edges stay as the digital layer)
   const hideSlabs = () => { if (window.__gfx === 'neon' || window.IE_GFX === 'neon') return; const city = S.getObjectByName('osm-buildings'); if (!city || !(fx.geo && fx.geo.done)) return setTimeout(hideSlabs, 1000); let n = 0;
     const hid = new T.MeshBasicMaterial({ visible: false }); city.traverse(o => { if (o.isMesh) { o.material = hid; n++; } else if (o.isLineSegments && o.material) { o.material.opacity = 0.35; } }); info.slabsHidden = n; };
-  const step = () => { try { const end = Math.min(B.length, bi + (LITE ? 500 : 1200)); for (; bi < end; bi++) one(B[bi][0], B[bi][1]); if (bi < B.length) return setTimeout(step, 0); for (const t of skinTiles.values()) flushTile(t); info.skinsDone = true; hideSlabs(); } catch (e) { console.warn('v69 skins', e); } };
+  const step = () => { try { const end = Math.min(B.length, bi + (LITE ? 500 : 1200)); for (; bi < end; bi++) one(B[bi][0], B[bi][1]); if (bi < B.length) return setTimeout(step, 0); window.__v69Done = true; for (const t of skinTiles.values()) flushTile(t); info.skinsDone = true; hideSlabs(); } catch (e) { console.warn('v69 skins', e); window.__v69Done = true; /* v180: never leave v115 waiting 40 s */ } };
   let BD = null; const beattyCol = (e, n) => { if (!BD || e < -262 || e > -185 || n < 2500 || n > 2660) return null; const L = e > -222.5 ? BD.terraceEast : BD.terraceWest; const t = (L || []).find(t => n >= t.n0 && n < t.n1); return t ? new T.Color(t.col).getHex() : null; };
-  fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).then(d => { BD = d; }).catch(() => {}).finally(() => setTimeout(step, 50));
+  fetch('/assets/data/beatty-bottom.json?v=87').then(r => r.json()).catch(() => null).then(d => { BD = d;
+    if (window.IE_V178 === false) return null;
+    return fetch(LITE && window.IE_V180 !== false ? '/assets/data/v180-heights-lite.json?v=180' : '/assets/data/v178-heights.json?v=179') /* v180: phones load the lite geo, so heights keyed to its order */.then(r => r.ok ? r.json() : null).catch(() => null);
+  }).then(H => { if (H && H.h) { window.__IE_H = H.h; info.lidar = H.h.filter(v => v > 0).length; } }).catch(() => {}).finally(() => setTimeout(step, 50));
   // Newtown fillers + Chaucer/Sturdee shells: swap their flat colours for the facade shader (keeps their colour, adds windows/doors/grime)
   const reskinNT = (tries = 0) => { const ng = S.getObjectByName('newtown-streets'); if (!ng) return tries < 30 && setTimeout(() => reskinNT(tries + 1), 1000); let sw = 0; ng.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const hx = o.material.color.getHex();
       if ([0x8a4e34, 0xa2432b, 0xece4cf, 0xc9d6bf].includes(hx)) { o.material = facade({ color: hx }); sw++; } }); info.newtownReskinned = sw; }; setTimeout(reskinNT, 1500);

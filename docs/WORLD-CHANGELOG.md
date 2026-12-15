@@ -1,10 +1,254 @@
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
-Live is v130 on main (merged PR #20). Work for this pass lives on branch `v131-preview` (preview only, never merged without Joseph saying "live").
-Preview: https://deploy-preview-21--sunny-froyo-1f7d52.netlify.app/world?v=157
+Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
-Protocols carried into every entry: free tiers only; phone-light (shared/instanced geometry, no per-building materials); every behaviour behind a toggle that defaults to the new, safe behaviour; private homes are never named (GYnet palm terrace and Lewi G's house get only plain fronts / generic interiors); front doors may show an OSM addr:housenumber where one exists; no tattoos on NPCs; landmarks and existing enterables (CERN, Dance, Viper, the office) are left as built; one push per pass, `?v=` bumped.
+## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
+- Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.
+- Stand by the boarding deck at the base (within 16 m of the hub) to get the prompt "RIDE THE GIANT WHEEL (F)", or "(tap)" on touch. Pressing F or tapping it seats you in the lowest cab.
+- While riding, that cab is swapped for an open carriage of thin bars of the same size and colour, and the camera sits at seat eye height inside it. Look around with the existing drag, mouse or stick look. On boarding the view faces east, out of the wheel plane. The carriage side rails sit low (knee height) and high, clear of eye height, so they frame the view without crossing it. Slim vertical window bars on each side frame the view, and the carriage floor is an open edge frame with the bench against the back, so looking down shows the ground below. The player position follows the carriage and __trainRiding stops the ground snap, so movement keys cannot walk you out.
+- Exit with the "GET OFF THE WHEEL" button (44 px), or Esc or F on desktop. You are always put back at the base boarding spot. Opening the map also ends the ride there.
+- Existing look limit: pitch stays within ±1.3 rad (about ±74°), as everywhere in the world. Yaw is free all round.
 
+## v184 (preview only, 15 Dec 2026, kill switch IE_V184)
+- Boat bows follow the drift. In the files the propeller, rudder and thrusters are at −Z, so the bow is +Z. v182 already turns that to the group's −Z (north at yaw 0). v80 moves the boats north and south and never yaws them, so the bow was backwards on the way south. v184 sets the group yaw from the movement. The people in the boats stay and turn with the hull.
+- The modelled keel is the draught again. v182 had dropped the hull onto its lowest point and then sunk it 15 cm, which cancelled the keel already in the file. The file origin sits on the boat group. The river surface is y=0.08.
+- The Market Gates parked bus at e −494.5, n 452 faces along the bay. The old box was 11 m north–south. The GLB is 12.2 m along Z and had been given yaw π/2, so the front (steering wheel at +Z) pointed east. Yaw 0 points that front south, at the dark end slab 5.5 m south of the old centre.
+- Not done here: walking the Barnard east ramp, and watching the rotors on a GPU. v183's code for both is unchanged.
+
+
+## v182 (preview only, 14 Dec 2026, kill switch IE_V182)
+The flyable North Denes plane and helicopter keep their places and their flight. On a successful load their procedural meshes hide and a checked GLB is shown instead. The people in the existing river boats stay. The white box hulls of the first three are replaced.
+
+- Light plane: vinish.dev, CC BY 4.0, 11,588 triangles, 295 KB, about 8.3 m long and 11.1 m span. File `assets/models/v182-light-plane.glb`.
+- Light helicopter: vinish.dev, CC BY 4.0, 11,752 triangles, 271 KB, about 10–12 m. This is the size of the flyable helicopter, not an AW139 or an S-92. File `assets/models/v182-light-heli.glb`. The 16–19 m utility helicopter was not placed. Helipad 200291206 is a 6.8 m ring, and there is no surveyed offshore pad in the model.
+- Fishing boat 11.9 m, speedboat 6.8 m, rescue boat 6.5 m, on the river cells v80 already uses. The rescue boat is an inshore RIB, not a Shannon (13.6 m) or a Trent (14.3 m).
+- Harbour tug 29.7 m, only if `fx.waterHit` finds a stretch at least 40 m long and 16 m wide on those same river scans. Which cell it picks is UNCERTAIN. It does not move.
+- Not placed, because there is no honest file or place: a Norfolk wherry, a steam drifter, and the wind-farm crew boat (the Outer Harbour is not in the model).
+- Facing of every GLB (turned 180° so a +Z nose matches the v157 −Z nose) is UNCERTAIN. The boat waterline is UNCERTAIN.
+
+
+## v178 (preview only, 14 Dec 2026, kill switch IE_V178)
+Most mapped buildings had no height and stood at a flat 6 m. Newtown's gap-fill houses were identical blocks.
+
+- Building height, where OpenStreetMap had none, is the Environment Agency 2022 last-return surface scan minus the bare-earth scan, 2 m tiles TG50nw, TG50sw and TG51sw (Open Government Licence). 8,193 footprints got a measured height. A house roof is a little under that scan so the ridge is not stacked on top of it. Anything OpenStreetMap already gave a height is left alone.
+- The 300 guessed Newtown plots are not built. In their place are 432 building outlines from OS OpenMap Local (October 2026, square TG, Open Government Licence), only where the middle of the outline is not already an OpenStreetMap building. No names and no door numbers. 23 Sturdee and the Sturdee curve stay the hand-built terrace. The repeated blocks along those Newtown streets are not drawn on top. Jellicoe Road keeps the measured carriageway; the repeated terrace row there is replaced by those outlines.
+- Ordinary house ridges follow the nearest street, so a row runs along the road instead of front to back. Roofs are slate grey, with some pantile, not a darker copy of the wall.
+- The five walkers stay. They walk the pavement side of the mapped bus route, and step further out if a bus is on them.
+- Street-name plates alternate between Newtown and the rest of the town, so the cap is not spent on Newtown first. The back of a plate reads the right way round. Plates and the letters on 23 Sturdee follow the ground height.
+- The stop list says Fishermen's Hospital. The building is the mapped U, filled in as a low brick range with a red roof, not a thin red ring. The eaves height is still uncertain.
+- Not in this pass, because they would be guesses: the Hippodrome, Merrivale Model Village, Wellington Arch, the town-wall towers, the Outer Harbour, and the Market Place wooden canopy. The bus and train models are unchanged.
+
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+
+
+## v183 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V183)
+- Rotor/propeller spin: v182 returned from its update once its clock passed 40 s, which also stopped the GLB propeller and rotor spins. world-v183.js keeps turning the v182 GLB propeller/rotors and the v157 procedural ones whenever nothing else turned them that frame, and never adds a second turn. Parts that never turned (parked procedural craft) stay still.
+- Barnard east ramp walk surface: v181's delayed mesh shift is deferred (small hook in world-v181.js) and v183 applies the mesh shift and the matching walk-surface shift in the same frame. The walk query is moved back by the same 0..2.41 m lateral shift on the east ramp only (along > HALF). Deck, west ramp and underpass unchanged.
+- Facing, checked from the GLB files: the plane propeller/nose gear are at +Z, the heli tail rotor at -Z (nose +Z), the boat propellers at -Z (bow +Z). v182 turns all of them by π, so the plane and heli noses point to local -Z like v157, and the boat bows point to -Z. The boats drift north-south with no heading, so bow direction is UNCERTAIN. The city bus nose is +Z (steering wheel, front wheels, front door); the Market Gates replacement kept the old ry π/2, so it lies east-west like the old 11 m block. Which end was the front of the old block is UNCERTAIN.
+- Waterline: v182 seats each boat with its lowest point at the parent origin, then drops it 0.15 m. The hull bottoms are 0.44–1.2 m below y=0 in the files, so the hulls sit slightly in the water. The real draught is UNCERTAIN.
+
+## v181 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V181)
+- Vehicles on phone and desktop: v175 only swaps a bus or the train to its GLB when the model loads with real meshes at a sane size (2–80 m), and keeps the procedural vehicle to fall back to. It reads the graphics level from the URL/saved setting before v116 sets it, so buses and train always get the same choice (on LITE the train used to get the GLB while buses stayed procedural). world-v181.js sets frustumCulled=false on every bus and the DMU, recomputes bounds after scale, and restores the procedural vehicle if a GLB turns out empty. Checked headless at 1280 px gfx=real (14 GLB buses + GLB train) and 390 px phone at gfx=real (same) and gfx=lite (14 procedural buses + procedural train). The real-device cause is UNCERTAIN.
+- Barnard Bridge moved onto its real OSM way 36856986 (Barnard Avenue, bridge=yes, e-117.9..-92.7), over the old railway footway 156142990 at e≈-101. The e-63 siting was a guess about 40 m east. Deck 5.5 m over the path from the EA DTM 1 m (road 9.3–9.5 m AOD at both ends, cutting floor 4.0 m; UNCERTAIN because the DTM interpolates under the deck), 25.4 m level span, thinner slab and girders (soffit about 4.2 m). The stepped ramp slabs and per-step beige parapet blocks are replaced with one smooth embankment ramp each side. Deck yaw sign fixed (it was mirrored about 6°). The deck ground is ignored when you are below it, so you can walk the path underneath; draping callers that pass y=2 (track ribbons) stay on the ground.
+- Underpass path, grass and palisade follow OSM 156142990; murals moved onto the two abutment faces (about 24.7 m apart, not two skins 6 m apart); the two extra concrete skins removed; palisade posts halved.
+- Dirt track to the High School end now follows OSM 156142990 (old M&GN line, no surface tag, so dirt is UNCERTAIN) instead of a guessed line through houses.
+- Airfield map stop (Airfield, heli + plane) beside the v157 helicopter on OSM helipad 200291206. The v157 heli and plane were still built at v180; there was just no stop to reach them.
+- Checked, no change: the Barnard Field rider keeps his colours and sits on the ground (headless desktop); Barnard Field ground is flat (-0.08 everywhere sampled); Haven and Breydon decks are level from the side.
+
+- v181 follow-up (14 Dec, preview only, IE_V181):
+  - Vehicles: once v175 swaps in a GLB, the procedural bus or train is put back on show until the GLB has actually drawn (its meshes' onAfterRender on two rendered frames, with renderer.debug.onShaderError counted). Only then is the procedural one removed. If a shader error happens, or the GLB is in view but never draws within 5 s, the GLB is hidden, the procedural one stays, and the reason is written to window.__fx181.reasons. If it is off screen, both stay until it draws. Same on phone and desktop.
+  - Barnard Bridge east ramp: it follows OSM 36856986 but the yellow approach follows 36856983, so the ramp end sat 2.41 m sideways off the approach. The east ramp pieces (embankment, tarmac, pavements, parapets) are now sheared sideways by up to 2.41 m, so the end meets the approach. The deck end is unchanged.
+  - Static bus blocks: the v139 parked double-decker at Market Gates (e-494.5 n452, instanced) is hidden and replaced with the city-bus GLB, with a procedural fallback until the GLB draws. The v65 single-decker there is no longer in the scene, so nothing was added. The moving v138 buses under Market Gates are untouched.
+  - The red double-decker at the bottom of Beatty Road (v69, e-224.5 n2638, merged by colour) is removed by collapsing its vertices.
+  - Controls and hints: on touch devices, "(F)" and "[F]" hints read "(tap)" / "[tap]". Touch already has MOVE and LOOK sticks plus drag-to-look; desktop has keys plus drag.
+  - Panels: the STOPS menu gets a 44 px × and closes on Esc, and scrolls with a max height. A HUD button under the minimap hides or shows the HUD panels.
+
+## v180 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V180)
+Regression fix on v179 (Joe: v179 broke The Avenues pub and 26 Sturdee). Audit: gy-real-refs/regression-v179/REGRESSIONS.md, each claim checked in code first.
+
+- OS outlines (v178) skip hand-built sites. 17 dropped by a baked list (assets/data/v180-drop.json, shapely): #65/#66 pub and forecourt, #11 palm terrace (west Sturdee, where 26 is), #9 Sturdee curve, #55/#61 Beatty Road east (v63 semis and mock-Tudor pair), #59 Beatty Close, #69/#70 Beatty Close row 1 (Esri z19: the v156 rows sit on the roofs, the OS outlines on the gardens), #194 reserved house, #21/#332 Cunningham flats, and #8, #269, #270, #337, #385 for overlapping OSM footprints by more than 20%. At run time, world-v180.js also drops any outline covering more than 10% of its area with those zones (pub, Beatty Close, curve, Cunningham, palm terrace, v63, v156 rows, community centre, reserved house, Jellicoe yard) or with a restored Sturdee/Chaucer plot (window.__handBuilt).
+- The Street View Sturdee Avenue dressing and the v141 Chaucer Road houses are back, along with the Chaucer wall sign spot. v178's world-streets line-46 cut now skips only the plain filler blocks.
+- Phone heights: phones load yarmouth-geo-lite.json (3,331 buildings) but the heights were numbered for the full 10,567. assets/data/v180-heights-lite.json re-keys them to the lite order by footprint: exact coordinates (1,853), else centroid within 1.5 m and area within 30% (561 more). Unmatched buildings use the default height. Footprints under 200 m² above 15 m fall back to the default (no towers). The geo files have no ids, so the footprint is the key.
+- Flat roofs (|normal.y| > 0.97) are grey felt; only slopes get slate or pantile.
+- v69 sets __v69Done in its catch too, so v115 roofs never wait 40 s.
+- Kept: LiDAR heights, gap outlines, street-parallel ridges, lit slate/pantile, one roof per house, walkers giving way to buses, the Iron Duke prompt, CSP blob:, plates, Fishermen's Hospital, the Jellicoe rebuild, the double-tap fix.
+
+## v179 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V179)
+Built on v178-heights (PR #42). Carries 1Bot's v177 (renamed world-v177r.js, IE_V177R: airfield grass, the v175 PBR shader fix, the Drive patches).
+
+- Jellicoe Road re-measured on Esri z19 with the OSM centreline over it: the asphalt is about 13 m (n 2663–2676), not 30 m. The 2646–2663 strip is the south houses' front gardens, which v178's OS outlines now stand behind. The north street-front terrace is single storey, cream render under orange pantiles (Joe). Markings fit the real width: centre dashes, kerb zigzags and the zebra, no cycle lanes.
+- One roof system: v115-solid no longer roofs the houses v69 already pitched (ridge along the street), nor the Jellicoe yard v177 roofs. Elsewhere in the centre (flat-capped town blocks) v115's tiled gable/hip roof stays, now sitting on the same LiDAR wall height as v69 instead of a generic 6/9 m, so it no longer floats or sinks. Its slate is mid blue-grey and lit, not near-black and unlit. UNCERTAIN: LiDAR is the top of the building, so those town roofs are about one roof-rise taller than real.
+- v175's update was never called from world-fx, so the walkers (and v178's step-aside for buses) and the Iron Duke prompt never ran. Now wired.
+- CSP: `blob:` added to img-src and connect-src. GLTFLoader reads embedded textures through blob: URLs, so the bus and train GLBs lost their textures on Netlify. The LITE graphics level keeps the light procedural bus and train (each GLB is about 5 MB); SOLID and REAL still swap.
+- Ground: world-v179.js seats v178's Newtown outlines and any v130 fill or signs on the DTM (fx.earth.heightAt). v178 already grounds the v141 plates, posts and the 23 Sturdee graffiti.
+- Debug camera hooks (`__fx177r.shot`, `__fx156.top`) exist only with `?dbg=1`.
+- Not done (v180): Marine Parade and North Drive facades, greens re-check.
+
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+
+
+## v178 (preview only, 14 Dec 2026, 1Bot V2; kill switch IE_V178)
+Built on v177-realism with Grok Build's v177-jellicoe (PR #40) merged in. 1Bot's own v177 module is renamed world-v177r.js (IE_V177R) so both v177s load; Grok's owns Jellicoe Road.
+
+- Jellicoe Road re-measured on Esri z19 (OSM centreline overlay): asphalt is ~13 m, n 2663–2676, not 30 m. The old 2646–2663 strip is the south houses' front gardens. South house fronts now sit at n≈2647 behind ~11.6 m gardens. Street-front terrace on the north side is cream render under orange pantiles (Joe), single storey. Markings for the real width: centre dashes, kerb zigzags, the zebra; no cycle lanes. v115 no longer adds a second roof over the Jellicoe yard.
+- Roofs (audit 2a): ridges run parallel to the nearest OSM street (street-dir.js, from gy-roads-v121), not along the longest wall. One roof system: inside the core, v115's tiled roofs cover houses and v69 keeps a flat cap under them; outside the core v69's pitched roof carries the ridge. v69 roofs are slate/pantile coloured, not wall coloured. v115 slate is mid blue-grey and lit (Standard, Lambert on lite), not black and unlit.
+- Walkers (2b): v175's six walkers use OSM footways (v170-footways.json), back and forth, not the bus centreline. v175's update was never called from world-fx, so walkers stood at the origin and the Iron Duke prompt never ran; it is wired now. Clothes cover arms (no tattoos shown).
+- CSP (2c): `blob:` added to img-src and connect-src so the GLB bus/train textures load. Lite gfx keeps the light procedural bus and train (each GLB is ~5 MB).
+- Ground (2d): world-v178.js seats v141 street signs, the 23 Sturdee graffiti and v130 fill on the DTM ground (per vertex for merged batches, per position or instance otherwise). In town the DTM is ~-0.08 m, so the change is small; v69 skins were left as they are (shifting them would split them from v115 roofs).
+- Jump list (2e): "Fishermen's Hospital".
+- Debug camera hooks (`__fx177r.shot`, `__fx156.top`) only exist with `?dbg=1`.
+- Not done (v179): Marine Parade and North Drive facades, greens re-check.
+
+## v177 (preview only, 14 Dec 2026, kill switch IE_V177)
+Jellicoe Road by the racecourse was a 7 m grey strip. The drone photo is a 30 m road.
+
+- Asphalt runs n 2646 to 2676, from e -530 to e -90. Cycle lanes both sides, a hatched centre, zigzags, and a zebra at e -248 with belisha beacons and red blister paving. Markings sit on the asphalt texture, not on a flat grey box.
+- The gap-fill houses that were standing in that carriageway are not built. The OSM yard north of the kerb is single-storey: pantile gables on the front row, barns behind, grey roofs further back. They are the mapped footprints, not new invented blocks.
+- South of the kerb, unlabelled brick terraces with slate ridges, garden walls and a parking bay, broken at Hawkins Avenue, Cradock Avenue and Beatty Road. No house numbers.
+- Jump: Jellicoe Road. Stands on the south lane looking west.
+
+## v177r (1Bot's v177, renamed world-v177r.js in v178; kill switch IE_V177R)
+Jellicoe Road looks like the road, and the houses are no longer black. (From v178 its Jellicoe road part only runs if Grok Build's v177 is switched off.)
+
+- Jellicoe Road (OSM ways 1328334015, 458706433, 29992269, 1327498331; Esri z19; Joe's drone photo, looking west): 12.8 m asphalt carriageway with a hatched central median (chevrons, solid edges), one lane each way, dashed advisory cycle lanes with bike symbols, kerbs, 2.2 m concrete pavements, tall grey lamp columns on the south side, low red-brick garden walls with coping on the south side, green railing in front of the single-storey terrace on the north side (e -350..-280), zebra crossing with Belisha beacons and a buff block-paved apron. ambientCG CC0 asphalt/concrete/brick.
+- North Denes airfield infield: mown grass over the satellite-visible grassland (no more blurry aerial ground between the runways).
+- Fix (map-wide): the v175 world-space PBR shader used `worldPosition`, which three.js only declares with shadows or env maps, so it failed to compile on many devices (seen in SwiftShader). It now computes its own world position. Meshes dressed by v175 also get vertex normals, which turned houses black.
+- Drive patches: jhios-v151-wellington-pier-compat.patch applied (SHA256 b22b07dd... verified). infinite-exchange-v144-residual-usability-policy.patch (bf8593bb... verified) applied apart from its IE_ALLOW_PEOPLE hunks, which would have hidden dancers, crowds and presence avatars and broken Manhunt multiplayer, against Joe's 14 Dec rule that people are allowed.
+- Uncertain: OSM tags Jellicoe Road `cycleway=no`, but Joe's photo shows cycle lanes, so the photo wins. The zebra position (e -262) is taken from the photo, not OSM (OSM only has the pelican at the Caister Road end). Garden wall gate gaps are evenly spaced, not surveyed.
+
+## v172 (preview only, 14 Dec 2026)
+The bus you board is a hollow single-decker, not a solid red box.
+
+- Size is an Enviro200: 10.8 m long, 2.47 m wide, 2.86 m high. Floor, seats, roof, windows, a door and a destination blind. The open-top 1C has no roof.
+- You sit in a nearside seat and look forward. Drag still looks around the cabin. The wheels stay under the bus. Get off steps you onto the pavement side.
+- It points along the road eight metres ahead, on the same mapped street centrelines as before.
+
+## v171 (preview only, 13 Dec 2026)
+Manhunt is in the town, not only a button.
+
+- A board stands in the Market Place. Walk up to it and press F, or use STOPS. The button is still there.
+- Hunters and runners are people on the streets. They walk the road centrelines. Hunters wait out the head start, then go to the last ping, not a live dot. Runners do not see the hunters.
+- The town is the zone. The edge is only drawn when you are standing on it.
+- Anyone else here is still asked. If nobody joins, the people on the streets are the other side.
+
+## v170 (preview only, 13 Dec 2026)
+The borough services that were still missing, on the same street graph. No straight lines through the blocks.
+
+- 1 and 1A: Caister Road, Fuller's Hill, Market Gates, Southtown, Gorleston High Street, Lowestoft Road. They share that spine inside the model. 1A's Hemsby and Martham loop, and the run on to Lowestoft, are past the edge. The board there says so.
+- 2: Market Gates, King Street, Barrack Road, Peggotty Road, Gorleston, Burgh Road. It carries on to Bradwell and the James Paget Hospital off the model.
+- 3: the same way as far as Burgh Road, then on to Burgh Castle, which is also off the model.
+- 7: Market Gates, Fuller's Hill, Caister Road, the Caister bypass. Then Filby, Acle and Norwich, off the model.
+- 8: Caister Road, Newtown, Northgate, Market Gates, Southtown, Gorleston High Street, the Magdalen estate. Then the James Paget Hospital.
+- 1C stays the open-top seafront bus.
+- Each flag names the stop and lists every service that calls. The blind on the bus is the route number.
+- The Rows and the other town-centre footways (OSM, 258 ways) are drawn and named: Kitty Witches Row, Market Row, the Victoria Arcade, and the rest. The big pedestrian areas that are already streets were not painted over.
+
+## v169 (preview only, 13 Dec 2026)
+The buses were straight lines between stops, so route 8 went through the buildings. They now follow the road centrelines already in the map (the v121 street graph). 1C stays on the seafront roads. 8 goes through the streets from Chaucer Road to Gorleston, including the long way round rather than across the blocks. The stop flags moved onto the road. The Iron Duke flag is on North Drive.
+
+Nothing else was rebuilt. The viewpoint room, the murals, the Ocean Room curve, the Wherry line, the dunes and the earlier buildings are the same ones.
+
+Other bus services are not in the road file as routes. They are not guessed.
+
+
+The Wherry train was a straight line through the town. It now follows the real Wherry Lines from the station west across the north Breydon marshes (OSM), and stops near e=-2600 where the modelled ground runs out. It still goes on to Acle in real life.
+
+- Drag to look on the train, the buses and the rides. The ride no longer turns your head every frame.
+- Manhunt is in the world. Button at the bottom left. Classic or Infection, same rules as Scram: a minute to hide, a ping every 90 seconds of where runners were, a tag is getting close, 8 minutes. Other visitors are asked. If you are alone, bots play. No fee.
+- A handoff note for the next session is in `references/HANDOFF.md`.
+- Buses are still stop to stop, not every real kerb. That is the next routes pass.
+
+## v167 (preview only, 13 Dec 2026)
+The shot at the Iron Duke was preview 29. Each preview includes the one before it. This one is on top of that.
+
+- The dune grass and the sand fade out at the edges. They no longer meet the promenade as a straight cut.
+- Marram was a cone, and the size was also shoving it sideways onto the path. It is grass blades now, and it stays east of e 200, on the dune.
+- Ocean Room is a smooth curve on the real footprint (OSM way 182377167, Pier Gardens), with a rounded top. The plain box stays gone.
+- STOPS now lists the Iron Duke bus, Market Gates bus, the national rail station and Joyland. Stand at the flag and press F. The bus comes to that stop. You do not have to catch it driving past. B rings the bell.
+- The 1C stop is on the promenade by the Iron Duke. The train is two white carriages with red doors. The tubs are round.
+
+## v166 (preview only, 13 Dec 2026)
+Murals faced the wrong way, and the Joyland one was off the promenade wall.
+
+- They now face the street. East walls face east. The Joyland painting sits on the east edge of the park, from the corner at n 487 up to n 504, not at the south end.
+- Each painting is new. It follows the real wall: the same words, the same colours, the same subjects (Temple Road gable, Snails, Northgate panels, Gorleston postcard, town-wall underpass, Pleasure Beach run). The press photographs are not used as textures.
+
+## v165 (preview only, 13 Dec 2026)
+Audit against the placements from before this session, and against the real ground.
+
+- Ocean Rooms: the plain box, the arcade box, the Cliff Hotel box and the stair slabs are gone. They were sitting on top of the curved building that was already there.
+- Community centre: route 8 was stopping at e -80, n 2400, which is the south wall of the centre. That bus was the block. The stop is now on Chaucer Road at e -40, n 2488, clear of the building. The centre's own brick and pitched roof are untouched.
+- Marram: only east of e 178, which is the dune side of North Drive and the waterways. It no longer grows on the road, the pavements, Jellicoe, or the Iron Duke. The Iron Duke brick, the tarmac and the dune texture are not replaced.
+- Pleasure Beach: the row of grey shed blocks is gone. The roller coaster, Big Apple, Gallopers and Sky Drop stay.
+- Town Hall: the extra pots are gone. The planted bed and shelter from the earlier front stay.
+- The guessed North Gate arch and the four figures in the street are gone. The King's Arms mural still shows the gate and the nurses.
+
+## v164 (preview only, 13 Dec 2026, kill switch IE_V164)
+- Joyland rides are no longer fixed-speed loops.
+- Tyrolean Tubs: Horace Cole's powered Virginia Reel. The motor holds about 2 m/s on the metal climb. On the drops the tub freewheels under gravity, capped so it stays a children's ride. Curvature of the trough kicks a loose tub into a spin, and the spin reverses when the bend reverses. A tub behind another one will not run into it.
+- Spook Express: chain lift, then it coasts. Speed comes from height.
+- Snails: slow electric scenic on a path through the park. They bank into the bends. They do not spin. The old circle of snails is hidden.
+- Pirate ship: a driven pendulum (about a 4 second swing), not a sine wave.
+- Jet cars: powered circle inside the mountain. The lean is v²/rg.
+- F beside a tub, a snail or the Spook Express car to ride it. F to get off.
+
+## v163 (preview only, 13 Dec 2026, kill switch IE_V163)
+- Seafront land train is solid now (cream carriages, red engine), and it turns at Pleasure Beach instead of running out to the harbour mouth. Stops: North Drive, Venetian Waterways, Britannia Pier, Joyland, Tower, Wellington Pier, Pleasure Beach. Board it the same way as before.
+- National railway: a Greater Anglia unit shuttles the Wherry line from the station throat west, then south toward Breydon, as far as the map goes. The line to Norwich continues off the map. F at the platform to board, F to get off.
+- First buses, two on each route, running back and forth. 1C open-top along the seafront. 8 from Newtown via Salisbury Road, Northgate, Market Gates, the Town Hall, Southtown and Gorleston High Street. They pause at the stops. F to board when one is there. B, or the BELL button, rings and puts you off at the next stop.
+- Giant Wheel checked: the disk faces the beach and Marine Parade. Left that way.
+- Town Hall: eight planted pots along the Hall Plain front. The route 8 stop is the Hall Quay stop.
+- Joyland: Tyrolean Tubs and the Spook Express can be ridden (F). Balloon wheel faces the beach. Pirate ship, Neptune's Kingdom front.
+- Pleasure Beach: wooden Roller Coaster, Big Apple, Gallopers and Sky Drop can be ridden. The other current rides are on the lot as working models (Dodgems, Cups, Dumbo, Family Star, Whirlwind, Disko, Lightning 360, Yo-Yo, Pendulum, Haunted Hotel, Ghost Ship, Fun Factory, Floaty Boaty, Raft, Reverse Time, Twister, Polar Express, Snails and Fairy Tales, Bonanza, 4D cinema, Monorail). The log flume is not there. It has gone.
+- Gorleston: Cliff Hotel on the cliff, steps down to Ocean Rooms and the amusement arcade on the lower ground.
+- Dirt track, unpaved, from the south side of Barnard Bridge across the field to Great Yarmouth High School (now Charter Academy), passing behind the Morrisons opposite the Golfers Arms.
+- Routes are stop to stop. They do not yet follow every side street. The whole town is not finished in this pass.
+
+## v162 (preview only, 13 Dec 2026, kill switch IE_V162)
+- Station portrait is back on the concourse front, even though it was painted over in April 2026.
+- Fire station, Friars Lane (v139 footprint): walk up and press F for the mess room. The mural is on the inside wall, motto AESTIMEMUR AGENDO, old engine and new engine. F again to leave.
+- Minster: F at the west end. Nave, columns, pews, and the community fabric hanging on the north wall. F to leave.
+- Marram: thick on the dunes from the Newtown end down to halfway along the Venetian Waterways (about n 1424). South of that, the main beach is left almost bare. The Pleasure Beach wall tufts from v161 stay.
+- Mowing stripes drawn only on the soccer pitches. Racecourse turf and infield stay two different solid greens. Cemetery spacing and garden fences are unchanged.
+- South Quay underpass: grass banks either side, not paved.
+- Portuguese pavement: about 30 m2 of black and white calçada on the Christchurch piazza, King Street, with the 1386 alliance date.
+- North Gate: a flint arch across Northgate Street just north of the King's Arms. The exact old footing is UNCERTAIN.
+- Four plain nurse figures (no faces) on a plinth in front of the King's Arms mural.
+- Joyland Snails: five shells circling the green mountain, the 1949 ride, separate from the promenade mural.
+
+## v161 (preview only, 13 Dec 2026, kill switch IE_V161)
+- Reprezent Project murals, redrawn from the published paintings and put on the walls they belong to. Press photos are not stored in the repo.
+- Temple Road gable (Welcome to Great Yarmouth), east face of the building beside Market Gates (OSM 175506390). Exact house end UNCERTAIN by a few metres.
+- Joyland promenade wall, east face of way 175853187 (I heart Great Yarmouth / Snails).
+- King's Arms, 229 Northgate Street (way 233704862), south wall: Welcome to Northgate, three panels.
+- Seabreeze Cafe, Pier Gardens, Gorleston, east side of the corner house.
+- South Quay underpass at Nottingham Way (bus stop 52.602753, 1.726544). OSM has no tunnel way, so the mouth is UNCERTAIN by metres. Banner plus the town-wall painting inside.
+- Pleasure Beach east wall (way 179321094, beach side, about 446 m; the jam was reported as 500 m). Six redrawn panels at the south end. The rest of the wall is the dark wall, not invented copies of the other artists. Marram tufts on the dune side.
+- Not placed: the Queen portrait at the railway station (painted over, April 2026), the fire-station mural (indoors, mess room), the Minster fabric hanging (indoors).
+
+## v160 (preview only, 13 Dec 2026, kill switch IE_V160)
+- Joe: brand logos, names, private homes and people are allowed from this point. This pass does not add logos or people. Gravestones are not given invented names.
+- Racecourse (OSM relation 3118342, rings already in newtown-extra.json): the turf between the rails and the infield are now solid grass. The old green was a 22% transparent sheet under the ground texture, so it did not show. Rails and the Lord Nelson Stand are untouched.
+- Cemeteries: the v147 grid (a stone about every 4.3 x 2.7 m) is hidden. The same three OSM yards are grassed and relaid much thinner (about 14-20 m apart, more than half the slots left empty) with mixed stones: headstone, cross, ledger slab, box tomb, round-top. More yews. Paths, buildings and the yard edge stay clear.
+- Bure Park (way 200289880) and its pitch-and-putt (way 200290435).
+- Bure Academy field: unnamed recreation_ground 232263537 immediately beside the school (way 36884473). The school outline itself is not painted, so the building stays visible. Identity of the field UNCERTAIN (OSM has no name).
+- The small park on the Fisher Avenue side of that field: playground way 231889431.
+- Viewpoint room untouched.
+
+## v159 (preview only, 13 Dec 2026, kill switch IE_V159)
+- Greens pass, from OSM footprints only (api.openstreetmap.org, 13 Dec 2026). No standard-size template laid over a different field.
+- Beaconsfield Recreation Ground (way 175892879) and its four soccer pitches (175892875, 175892877, 175892878, 175892887): mown fill, touchline on the mapped edge, halfway line and a 9.15 m centre circle only where the pitch is a clean four-sided ring wide enough. Penalty boxes not drawn (not measured).
+- Wellesley cluster: Great Yarmouth Town FC pitch (423113523) the same way; OSM calls the surrounding grass Sandown Recreation Ground (179575394). Athletics runways and sand pits that OSM maps here are drawn (tartan / sand). East Stand building left to the existing mesh.
+- Barnard Bridge playing field: unnamed recreation_ground 231992912, about 70 m north of Barnard Avenue. Grass only. Identity UNCERTAIN (OSM has no name and no pitch ways, so no lines).
+- Charter Academy fields (175893140, 175894701) and the soccer pitches on them.
+- Yarmouth Stadium: grass inside the mapped greyhound inner rail (1232404809) plus that rail. Stands and the motor track are not in this pass.
+- Bure Academy: not painted. OSM has the school outline and no pitch polygon; filling the outline would cover the building.
+- Viewpoint room, Newtown, the airstrip surfaces and the piers are untouched.
+
+## v158 (preview only, 13 Dec 2026, kill switch IE_V158)
+- Arena Tower viewpoint room: windows are opaque again (solid blue glazing, same blue as the tower). The v152 interior is unchanged: dark carpet with the gold pattern, round wooden tables on dark pedestals, wooden-armed chairs, white frames, dark-red skirting, cream band, both entry portals and both return pads.
+- Frame outside the panes (white surround, blue mullions, cream sill, head rail) is opaque from inside the room only. The street side of the tower is unchanged.
+- v151's simpler bench room stays off. Newtown, the airstrip, Wellington Pier and the gasholder are untouched. `IE_V158=false` puts the see-through panes (opacity 0.1) back.
 
 ## v157 (preview only, 12 Dec 2026, kill switch IE_V157)
 - North Denes airfield (Caister Road) from OSM: grass runways 09/27 (way 36365401, 30 m from Esri z18) and 18/36 (way 36365285, 25 m), grass + concrete taxiways, apron 200291793 (concrete), three helipads with yellow rings and H; white threshold marks at both 09/27 ends (seen on the satellite). Surfaces follow the terrain; no collision added; existing OSM hangars untouched.
@@ -298,3 +542,37 @@ World-wide camera/collision (radius 0.8, near 0.15), detailed instanced parked c
 
 ## v122
 Visitors, jump toast, no-reload gfx chip, self-hosted brick_4, z-fight fix, GoldBot kiosk, hatch labels, first WebXR.
+
+## v173 audit (14 Dec 2026)
+Full map audit written to references/AUDIT-v173.md.
+- Manhunt status and remaining polish items documented.
+- Schematic vs accurate elements across roads, buildings, transport, terrain.
+- Curated free CC0/CC-BY asset sources (vinish.dev, ambientCG, Poly Haven, Quaternius, Kenney) for real-scale models and PBR textures.
+- Utilization plan before next Build Beta.
+
+
+## v174 (preview, 14 Dec 2026)
+- Real-scale City Bus GLB from vinish.dev (CC BY 4.0, ~12 m low-floor with full interior) replaces the procedural box shell. Pathing, yaw lookahead, seat, alight-to-pavement, and bell logic unchanged.
+- Full PBR on v121 roads: ambientCG Asphalt010 + Concrete034 colour + normal + roughness maps.
+- Grass001 colour/normal/roughness applied to named green/pitch/park meshes where found.
+- Viewpoint room, murals-as-paintings, Wherry geometry, bus routes on real roads, Manhunt rules all untouched.
+- Credit: City Bus by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Textures ambientCG CC0.
+
+## v175 (preview, 14 Dec 2026)
+- Coastal Clipper (1C) uses the vinish Open-Top Tour Bus. Other First routes use the vinish City Bus. Both already face +Z with doors on the left, so they are not spun. Seats: city passenger side about (-0.42, 1.36, 2.15); open-top upper deck about (-0.35, 3.2, 0.2). Path, lookahead yaw, bell and pavement alight stay in v163. v174 no longer swaps buses while v175 is on.
+- Wherry shuttle: two scaled vinish Commuter Train cars (~2.70 m wide, ~20 m each) on the existing OSM line. Pantograph hidden (these sets are diesel). The path is still v168-wherry / the v163 rail points. The train still stops near the west edge.
+- Joyland/Pleasure Beach cars are a body, two seats and a lap bar on the same loops. v164 still owns the rides it replaces.
+- Untextured earth-tone walls, plaster, dark roofs and mapped greens (v159/v160) pick up ambientCG Bricks051, Concrete034 and Grass001 colour and roughness, world-aligned. Façade shader, Iron Duke art, viewpoint, murals, office, Viper, neon and anything already mapped are left alone. No invented penalty boxes.
+- Manhunt people have arms. Rules unchanged. Five walkers follow bus route 8 (street graph), whether or not a hunt is on.
+- Office fleet board no longer prints demo counts. It says not connected. The room is unchanged.
+- One objective: stand outside the Iron Duke and start a playlist track. Saved locally as ie-quest-iron-duke. A sign is on the pavement east of the pub.
+- Credits: assets/models/CREDITS.txt and the world footer. Preview only. Do not merge until Joseph says live.
+
+## v176 (preview, 14 Dec 2026)
+- Houses with no surveyed OSM height, in the residential zone and narrow enough to be a house, get a ridge along the long wall. Eaves stay where they were. Wide blocks, the seafront and the town centre stay flat. `IE_V176_ROOFS=false` restores the caps. Footprints are still the OSM survey; there is no invented photogrammetry.
+- Terrain blend lengthened to about a 3.5% slope, up to 160 m, between the flat town and the LIDAR dunes, beach and river bank (`gy-dtm-v176`). The ground mesh is finer so the slope is walked. `IE_V176_BLEND=false` loads v121.
+- Buses wear First purple, with a `first` wordmark drawn in the world (not a copied logo file). The Coastal Clipper stays cream with a red skirt and "Coastal Clipper". Routes unchanged.
+- Yarmouth Stadium: the mapped stand (OSM way 207467577) and a 7 m sand surface outside the mapped greyhound inner rail (way 1232404809). No second oval was invented. Jump: Yarmouth Stadium.
+- KFC / McDonald's is no longer held. OSM nodes plus the current addresses: McDonald's is 114, the west unit; KFC is 114a, the east corner. `IE_V138_KFC_OLD=true` is only the 2017 Street View order.
+- Preview only. Do not merge until Joseph says live.
+

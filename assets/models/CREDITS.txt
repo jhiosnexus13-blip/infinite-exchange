@@ -1,0 +1,20 @@
+City Bus, Open-Top Tour Bus and Commuter Train
+by vinish.dev — https://vinish.dev/free-3d-models/
+Licence: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: scaled the commuter to about 2.70 m wide and hid the pantograph
+(the Wherry line sets here are diesel). Buses are used at the modelled size.
+Downloaded 14 Dec 2026.
+
+Textures in assets/textures/cc0/ are ambientCG, CC0:
+Asphalt010, Concrete034, Grass001, Bricks051.
+https://ambientcg.com
+
+Light Plane, Helicopter, Fishing Boat, Speedboat, Rescue Boat and Harbour Tug
+by vinish.dev — https://vinish.dev/free-3d-models/
+Licence: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Used in v182 at the published metre scale. No wherry, steam drifter, Shannon/Trent
+lifeboat, or wind-farm crew boat is in the world (no suitable free file, or the
+Outer Harbour is not modelled).
+Downloaded 14 Dec 2026.

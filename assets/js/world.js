@@ -516,7 +516,7 @@ addEventListener('orientationchange', relayout); if (window.visualViewport) visu
 let updateWorldFX = () => {};
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
 import('./world-v115-ui.js?v=157').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=157').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-fx.js?v=185').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
   .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));
@@ -579,6 +579,7 @@ function tick() {
   if (!reduced) { globe.rotation.y += dt * 0.12; ring.rotation.z += dt * 0.3; }
   animateHolos(clock.elapsedTime, dt);
   updateWorldFX(clock.elapsedTime, dt);
+  if (window.__trainRiding) camera.position.copy(player.pos);
   updateGlow(clock.elapsedTime);
   if (!(renderer.xr && renderer.xr.isPresenting)) camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); /* v124: lock roll; train sway / anything after the look step cannot tilt the horizon */
   renderer.render(scene, camera);

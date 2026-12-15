@@ -1,0 +1,23 @@
+import { stepVehicle, stepPendulum } from '../assets/js/world-v164.js';
+let failed = 0;
+const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
+let flat = { s: 0, speed: 0.4, omega: 0, spin: 0 };
+for (let i = 0; i < 180; i++) stepVehicle(flat, 0, 0, true, 2.1, 1 / 30);
+ok(flat.speed > 1.6 && flat.speed < 2.4, 'motor holds the tub near 2.1 m/s on the flat, got ' + flat.speed.toFixed(2));
+let drop = { s: 0, speed: 1, omega: 0, spin: 0 };
+const before = drop.speed;
+for (let i = 0; i < 30; i++) stepVehicle(drop, -0.7, 0, false, 2.1, 1 / 30);
+ok(drop.speed > before + 1, 'freewheel speeds up on the drop, ' + before.toFixed(2) + ' -> ' + drop.speed.toFixed(2));
+let bend = { s: 0, speed: 2, omega: 0, spin: 0 };
+stepVehicle(bend, 0, 0.4, true, 2.1, 0.05);
+ok(Math.abs(bend.omega) > 0, 'trough curvature starts the tub spinning');
+let back = { s: 0, speed: 2, omega: 0, spin: 0 };
+stepVehicle(back, 0, -0.4, true, 2.1, 0.05);
+ok(back.omega * bend.omega < 0, 'spin reverses when the bend reverses');
+let ship = { th: 0.2, w: 0, L: 4.2, amp: 0 };
+let flipped = false;
+for (let i = 0; i < 90; i++) { stepPendulum(ship, 1 / 30); if (ship.th < 0) flipped = true; }
+ok(flipped, 'pendulum swings back through centre');
+const period = 2 * Math.PI * Math.sqrt(4.2 / 9.81);
+ok(period > 3.5 && period < 4.6, 'ship period is about 4.1 s, got ' + period.toFixed(2));
+if (failed) process.exit(1);

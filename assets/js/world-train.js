@@ -17,7 +17,8 @@ export function initTrain(o) {
   for (let i = 0; i < south.length; i++) { const k = south.findIndex((p, j) => j > i && p[0] === south[i][0] && p[1] === south[i][1]); if (k > 0) south.splice(i + 1, k - i); } // drop the Britannia Pier out-and-back spur
   const north = [[114, 2371], [112, 2123], [107, 1789]]; // North Drive (OSM) up to the seafront shelter
   const spur = []; if (G.harbour_spur) { const c = G.harbour_spur.coords; for (let i = 2; i < c.length; i += 2) spur.push([c[i], c[i + 1]]); }
-  let en = north.concat(south.reverse(), spur);
+  const v163 = window.IE_V163 !== false;
+  let en = north.concat(south.reverse(), v163 ? [] : spur); // v163: the land train turns at Pleasure Beach, it does not run out to the harbour mouth
   for (let it = 0; it < 3; it++) { const o2 = [en[0]]; for (let i = 0; i < en.length - 1; i++) { const a = en[i], b = en[i + 1]; o2.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o2.push(en[en.length - 1]); en = o2; } // v42: Chaikin-rounded corners (smooth ride)
   const path = en.map(([e, n]) => warp(e, n)), cum = [0];
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + path[i].distanceTo(path[i - 1]));
@@ -28,7 +29,15 @@ export function initTrain(o) {
     const f = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / l2)), px = a.x + vx * f, pz = a.z + vz * f, d = (px - x) ** 2 + (pz - z) ** 2; if (d < best) { best = d; bs = cum[i - 1] + Math.sqrt(l2) * f; } } return [bs, Math.sqrt(best)]; };
   const loc = (lat, lon) => ({ e: (lon - ORG.lon) * Math.cos(ORG.lat * Math.PI / 180) * 111320, n: (lat - ORG.lat) * 110540 });
   const tmp = {};
-  const stops = STOPS.map(([k, name, lat, lon]) => { const q = loc(lat, lon), w = warp(q.e, q.n), [s] = project(w.x, w.z); at(s, tmp);
+  const LIST = v163 ? [
+    ['north_drive', 'North Drive', 52.624514, 1.738397],
+    ['waterways', 'Venetian Waterways', 52.6162, 1.7372],
+    ['britannia_pier', 'Britannia Pier', 52.6081748, 1.7395651],
+    ['joyland', 'Joyland', 52.60793, 1.73672],
+    ['tower_complex', 'Tower', 52.604471, 1.736196],
+    ['wellington_pier', 'Wellington Pier', 52.5993089, 1.7366743],
+    ['pleasure_beach', 'Pleasure Beach', 52.5937437, 1.7355419]] : STOPS;
+  const stops = LIST.map(([k, name, lat, lon]) => { const q = loc(lat, lon), w = warp(q.e, q.n), [s] = project(w.x, w.z); at(s, tmp);
     // platform on the landward (west) side of the road
     if (k === 'north_drive') { const dx = w.x - tmp.x, dz = w.z - tmp.z, l = Math.hypot(dx, dz) || 1; // the real seafront shelter IS this stop: board on its road side
       return { k, name, s, x: w.x - dx / l * 4, z: w.z - dz / l * 4, rx: tmp.x, rz: tmp.z, nx: -dx / l, nz: -dz / l, real: true }; }
@@ -43,13 +52,13 @@ export function initTrain(o) {
     const lab = LBL('🚂 ' + st.name.toUpperCase(), '#00e5ff', LITE ? 1.6 : 1.8); lab.position.set(st.x, 5.6, st.z); S.add(lab); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sv, 3));
   const sMat = new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const shel = new T.LineSegments(sg, sMat); shel.raycast = () => {}; S.add(shel);
+  const shel = new T.LineSegments(sg, sMat); shel.name = 'seafront-train-stops'; shel.raycast = () => {}; S.add(shel);
   // ---- train (v42): engine + 3 open-sided carriages with canopy roofs, one dynamic LineSegments with vertex colours ----
   const SEGS = 52, NV = CARS.length * SEGS * 2, tp = new Float32Array(NV * 3), tc = new Float32Array(NV * 3);
   { let v = 0; for (const [, hex] of CARS) { const c = new T.Color(hex); for (let i = 0; i < SEGS * 2; i++, v++) { tc[v * 3] = c.r; tc[v * 3 + 1] = c.g; tc[v * 3 + 2] = c.b; } } }
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(tp, 3)); tg.setAttribute('color', new T.BufferAttribute(tc, 3));
   const tMat = new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-  const train = new T.LineSegments(tg, tMat); train.frustumCulled = false; train.raycast = () => {}; S.add(train);
+  const train = new T.LineSegments(tg, tMat); train.name = 'seafront-train-wire'; train.frustumCulled = false; train.raycast = () => {}; S.add(train);
   const hit = new T.Mesh(new T.BoxGeometry(CW + 2, CH + 2, 30), new T.MeshBasicMaterial({ visible: false })); S.add(hit);
   // v62: solid carriage floors (opaque decks under the wire frames, so riding never shows the road through your feet)
   const floorG = new T.Group(); floorG.name = 'train-floor'; S.add(floorG);
@@ -100,9 +109,10 @@ export function initTrain(o) {
   for (const el of [ui, menu]) el.addEventListener('pointerdown', e => e.stopPropagation());
   function renderMenu() { const ride = st.riding || canBoard(), [here] = nearestStop(P.pos.x, P.pos.z);
     menu.innerHTML = `<b>${st.riding ? 'SEAFRONT TRAIN · CHANGE DESTINATION' : ride ? 'SEAFRONT TRAIN · RIDE TO' : 'SEAFRONT TRAIN · JUMP TO STOP'}</b>` +
-      stops.map(s => `<button type="button" role="menuitem" data-stop="${s.k}" class="${!st.riding && ride && s === here ? 'here' : ''}">${ride ? '▶' : '⌖'} ${s.name}${st.target === s && st.riding ? ' ·  next' : ''}</button>`).join(''); }
+      stops.map(s => `<button type="button" role="menuitem" data-stop="${s.k}" class="${!st.riding && ride && s === here ? 'here' : ''}">${ride ? '▶' : '⌖'} ${s.name}${st.target === s && st.riding ? ' ·  next' : ''}</button>`).join('') +
+      ((window.__rideStops || []).length ? `<b>BUSES AND THE RAILWAY</b>` + window.__rideStops.map(s => `<button type="button" role="menuitem" data-ride="${s.k}">⌖ ${s.name}</button>`).join('') : ''); }
   bStops.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; bStops.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) renderMenu(); });
-  menu.addEventListener('click', e => { const b = e.target.closest('[data-stop]'); if (!b) return; e.stopPropagation(); const s = stops.find(x => x.k === b.dataset.stop); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false');
+  menu.addEventListener('click', e => { const rideTo = e.target.closest('[data-ride]'); if (rideTo) { e.stopPropagation(); const s = (window.__rideStops || []).find(x => x.k === rideTo.dataset.ride); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false'); if (s && s.go) s.go(); return; } const b = e.target.closest('[data-stop]'); if (!b) return; e.stopPropagation(); const s = stops.find(x => x.k === b.dataset.stop); menu.hidden = true; bStops.setAttribute('aria-expanded', 'false');
     if (st.riding) { setTarget(s); } else if (canBoard()) board(s); else walkTo(s); });
   bMain.addEventListener('click', e => { e.stopPropagation(); st.riding ? hopOff() : board(null); });
   function setTarget(s) { st.target = s; st.dir = s.s >= st.s ? 1 : -1; st.mode = 'run'; }
@@ -142,7 +152,7 @@ export function initTrain(o) {
     if (st.riding) { const rem = Math.abs(st.target.s - st.s), vmax = st.rideSpeed, acc = vmax / 6;
       st.v = Math.min(vmax, st.v + acc * dt, Math.sqrt(2 * acc * rem) + 1); st.s += st.dir * Math.min(rem, st.v * dt);
       if (rem - st.v * dt <= 0.05) { st.s = st.target.s; const s = st.target; drawTrain(); exitAt(s); }
-      else { place(dt, t); at(st.s + st.dir * 12, p0); at(st.s - st.dir * 6, p1); const hx = (p0.x - p1.x), hz = (p0.z - p1.z), h0 = Math.atan2(-hx, -hz), seaBias = (-Math.sin(h0 + 0.2) > -Math.sin(h0 - 0.2) ? 0.2 : -0.2), want = h0 + seaBias; /* look ahead along the road, a little toward the sea */ let d = want - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 2.0); CAM.position.copy(P.pos); CAM.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); /* v124: no roll / horizon tilt while riding */ } }
+      else { place(dt, t); CAM.position.copy(P.pos); CAM.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); /* drag to look. The ride no longer turns your head. */ } }
     else if (!RED) { // idle shuttle: end to end, dwelling at each stop
       if (st.mode === 'dwell') { st.wait -= dt; if (st.wait <= 0) { const i = stops.findIndex(s => Math.abs(s.s - st.s) < 1); let j = i + st.dir; if (j < 0 || j >= stops.length) { st.dir = -st.dir; j = i + st.dir; } if (i < 0) j = st.dir > 0 ? stops.findIndex(s => s.s > st.s) : stops.length - 1; st.target = stops[Math.max(0, Math.min(stops.length - 1, j))]; st.mode = 'run'; } }
       else { const rem = Math.abs(st.target.s - st.s), v = Math.min(st.idleSpeed, Math.sqrt(rem * 4) + 1); st.s += st.dir * Math.min(rem, v * dt); if (rem <= 0.05 + v * dt) { st.s = st.target.s; st.mode = 'dwell'; st.wait = 8; } } }

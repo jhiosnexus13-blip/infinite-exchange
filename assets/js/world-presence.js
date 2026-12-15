@@ -53,12 +53,12 @@ export function initPresence(o) {
   fx.presence = { others, count: 0, ok: false, sid };
   let fails = 0, timer = 0, busy = false;
   async function beat() { if (busy || document.hidden) return; busy = true;
-    try { const r = await fetch('/api/presence', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid, x: Math.round(P.pos.x), z: Math.round(P.pos.z), h: Math.round(P.yaw * 10) / 10 }), cache: 'no-store' });
+    try { const r = await fetch('/api/presence', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid, x: Math.round(P.pos.x), z: Math.round(P.pos.z), h: Math.round(P.yaw * 10) / 10, ...(window.__mhG ? { g: String(window.__mhG).slice(0, 8) } : {}) }), cache: 'no-store' });
       if (!r.ok) throw new Error(r.status); const d = await r.json(); fails = 0; fx.presence.ok = true; apply(d); }
     catch (e) { fails++; if (fails >= 2) { fx.presence.ok = false; render(); others.clear(); for (const m of meshes) m.count = 0; } if (fails >= 6) { clearInterval(timer); timer = 0; } } // function unavailable (local preview etc.): stay quiet
     finally { busy = false; } }
   function apply(d) { const now = performance.now(), list = Array.isArray(d.others) ? d.others.slice(0, MAX) : [];
-    for (const [x, z, h = 0, tag] of list) { const k = String(tag ?? (x + ':' + z)); const v = others.get(k); if (v) { v.tx = x; v.tz = z; v.th = h; v.seen = now; } else others.set(k, { x, z, h, tx: x, tz: z, th: h, seen: now }); }
+    for (const row of list) { const [x, z, h = 0, tag, g] = row; const k = String(tag ?? (x + ':' + z)); const v = others.get(k); if (v) { v.tx = x; v.tz = z; v.th = h; v.g = g || ''; v.seen = now; } else others.set(k, { x, z, h, g: g || '', tx: x, tz: z, th: h, seen: now }); }
     for (const [k, v] of others) if (now - v.seen > EVERY * 2.5) others.delete(k);
     const n = Math.min(MAX, d.count | 0); fx.presence.count = n; hud.hidden = false; render(); }
   // v43: all-time visitors (one count per browser, ever; production only; see netlify/functions/visitors.mjs)
@@ -79,6 +79,7 @@ export function initPresence(o) {
     const tn = tierNow(); if (tn !== DET) { for (const m of meshes) { m.count = 0; m.visible = false; } DET = tn; meshes = setFor(DET); mesh = meshes[0]; for (const m of meshes) m.visible = true; } const k = Math.min(1, dt * 1.6);
     const C = window.__collide;
     for (const [key, v] of others) { if (i >= MAX) break; v.x += (v.tx - v.x) * k; v.z += (v.tz - v.z) * k; let dh = v.th - v.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); v.h += dh * k;
+      if (window.__mhBlind && window.__mhBlind(v)) continue;
       if (C && C(v.x, v.z, 0.4)) { if (v.gx != null) { v.x = v.gx; v.z = v.gz; } else continue; } else { v.gx = v.x; v.gz = v.z; }
       v.y = groundY(v.x, v.z); o3.position.set(v.x, v.y, v.z); o3.rotation.set(0, v.h, 0); o3.updateMatrix();
       for (const m of meshes) { m.setMatrixAt(i, o3.matrix); if (m.instanceColor) m.setColorAt(i, col.setHex(v.c ?? (v.c = tint(key)))); } i++; }

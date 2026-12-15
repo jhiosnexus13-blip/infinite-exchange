@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const js = readFileSync(join(root, 'assets/js/world-v162.js'), 'utf8');
+const fx = readFileSync(join(root, 'assets/js/world-fx.js'), 'utf8');
+let failed = 0;
+const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
+ok(js.includes('IE_V162'), 'kill switch');
+ok(js.includes('AESTIMEMUR AGENDO'), 'mess mural motto');
+ok(js.includes('ENTER MINSTER'), 'minster door');
+ok(js.includes('1424'), 'marram stops halfway along the waterways');
+ok(js.includes("role !== 'soccer'"), 'stripes only on pitches');
+ok(fx.includes('world-v162.js'), 'wired');
+if (failed) process.exit(1);

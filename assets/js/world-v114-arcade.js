@@ -109,8 +109,8 @@ export function initV114Arcade(o) {
   const outdoorRaw = window.IE_V118_ARCADE_MORE === false ? [] : [
     ['bass', 255.0, 1.6, -507.0, -2.24],   /* britannia pier */
     ['stack', 255.0, 1.6, -515.0, -0.90],   /* britannia pier */
-    ['stack', 133.0, -0.5, 492.0, -2.24],   /* wellington pier */
-    ['memory', 133.0, -0.5, 484.0, -0.90],   /* wellington pier */
+    ['stack', 70.0, 1.6, 482.0, -2.24],   /* wellington pier: on OSM deck, west of v151 Bowl footprint */
+    ['memory', 70.0, 1.6, 472.0, -0.90],   /* wellington pier: on OSM deck, west of v151 Bowl footprint */
     ['bass', -62.0, 0.0, -2377.0, -2.21],   /* youth centre */
     ['runner', -83.0, 0.0, -2419.5, 0.00],   /* newtown park steps path (south side, clear of the flats) */
     ['orbit', -78.5, 0.0, -2419.5, 0.00],   /* newtown park steps path */

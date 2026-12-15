@@ -83,39 +83,47 @@ export function initV115Bridges(o) {
 
   /* ---------- Barnard Bridge on OSM Barnard Avenue × old railway ---------- */
   /* Avenue: (-93, 2133) → (112, 2121). Railway at e≈-63 (same as Jellicoe). */
-  const A = [-93, 2133], B = [112, 2121];
-  const BE = -63;
+  /* v181: the real bridge is OSM way 36856986 (bridge=yes, Barnard Avenue) from (-117.9, 2135.3) to (-92.7, 2132.7), over the
+     old railway footway 156142990 at e≈-101.5. The old e-63 siting was a guess ~40 m east. EA DTM 1 m: road ≈9.3–9.5 m AOD at
+     both ends, cutting floor ≈4.0 m → deck ≈5.4 m above the path (UNCERTAIN: DTM interpolates under the deck). */
+  const V181 = window.IE_V181 !== false;
+  const A = V181 ? [-117.9, 2135.3] : [-93, 2133], B = V181 ? [-92.7, 2132.7] : [112, 2121];
+  const BE = V181 ? -105.3 : -63;
   const Bt = (BE - A[0]) / (B[0] - A[0]);
-  const BN = A[1] + Bt * (B[1] - A[1]); /* ≈ 2131.24 */
-  const TH = Math.atan2(B[1] - A[1], B[0] - A[0]); /* heading east, ≈ -0.058 rad */
-  const RY = -TH; /* Three.js yaw so +X follows the road in (x, z=-n) */
+  const BN = A[1] + Bt * (B[1] - A[1]); /* ≈ 2131.24 (v181 ≈ 2134.0) */
+  const TH = Math.atan2(B[1] - A[1], B[0] - A[0]); /* heading east, ≈ -0.058 rad (v181 ≈ -0.103) */
+  const RY = V181 ? TH : -TH; /* v181: warp maps z=-n, so +X follows the road with yaw +TH (the old -TH mirrored it ~6°) */ /* Three.js yaw so +X follows the road in (x, z=-n) */
   const COS = Math.cos(TH), SIN = Math.sin(TH);
   const toW = (along, perp) => [BE + along * COS - perp * SIN, BN + along * SIN + perp * COS];
   const toL = (e, n) => {
     const de = e - BE, dn = n - BN;
     return [de * COS + dn * SIN, -de * SIN + dn * COS];
   };
-  const DT = 6.6, SPAN = 28, HALF = SPAN / 2, WID = 15.6, RAMP = 48, CW = 10.2;
+  const DT = V181 ? 5.5 : 6.6, SPAN = V181 ? 25.4 : 28, HALF = SPAN / 2, WID = 15.6, RAMP = 48, CW = 10.2;
+  window.__barnardV181 = V181 ? { BE, BN, DT, HALF, TH } : null;
   const bAt = (c, w, h, d, along, perp, y) => { const [e, n] = toW(along, perp); return box(c, w, h, d, e, n, y, RY); };
 
   /* canceller is already first; unshift the NEW deck so it wins on the avenue */
-  gp.unshift((x, z) => {
+  gp.unshift((x, z, y) => {
     const [al, pe] = toL(x, -z);
     if (Math.abs(pe) > WID / 2 + 0.5) return null;
     const a = Math.abs(al);
+    /* v181: under the span (eye below the deck soffit) the deck is not your floor — walk the old railway path underneath */
+    if (V181 && a <= HALF + 0.5 && y != null && y < DT - 0.5) return null;
     if (a <= HALF) return DT;
     if (a <= HALF + RAMP) return Math.max(0.06, DT * (1 - (a - HALF) / RAMP));
     return null;
   });
 
-  /* deck, road, pavements, centre line */
-  bAt(0x5a5f66, SPAN + 1.6, 0.85, WID, 0, 0, DT - 0.42);
+  /* deck, road, pavements, centre line (v181: thinner slab so the soffit sits ≈4.2 m over the path) */
+  if (V181) bAt(0x5a5f66, SPAN + 1.6, 0.6, WID, 0, 0, DT - 0.3); else bAt(0x5a5f66, SPAN + 1.6, 0.85, WID, 0, 0, DT - 0.42);
   bAt(0x2b2e33, SPAN + 1.2, 0.08, CW, 0, 0, DT + 0.04);
   for (const s of [-1, 1]) bAt(0xa9a49a, SPAN + 1.2, 0.1, 2.4, 0, s * (CW / 2 + 1.15), DT + 0.08);
   bAt(0xd9d9d0, SPAN + 1.0, 0.04, 0.18, 0, 0, DT + 0.1);
   /* steel girders under the span */
-  for (const p of [-WID / 2 + 1.2, -CW / 3, CW / 3, WID / 2 - 1.2]) bAt(0x2a2d32, SPAN - 0.6, 1.15, 0.45, 0, p, DT - 1.15);
-  for (let i = -4; i <= 4; i++) bAt(0x32363c, 0.4, 1.15, WID - 1.6, i * (SPAN / 9), 0, DT - 1.15);
+  const GH = V181 ? 0.7 : 1.15, GY = V181 ? DT - 0.6 - 0.35 : DT - 1.15;
+  for (const p of [-WID / 2 + 1.2, -CW / 3, CW / 3, WID / 2 - 1.2]) bAt(0x2a2d32, SPAN - 0.6, GH, 0.45, 0, p, GY);
+  for (let i = -4; i <= 4; i++) bAt(0x32363c, 0.4, GH, WID - 1.6, i * (SPAN / 9), 0, GY);
   /* parapets + rails */
   for (const s of [-1, 1]) {
     bAt(0xb7b2a8, SPAN + 2.2, 1.35, 0.42, 0, s * (WID / 2 - 0.15), DT + 0.7);
@@ -130,9 +138,25 @@ export function initV115Bridges(o) {
     for (const s of [-1, 1]) bAt(0x7a4e36, 8, DT * 0.55, 1.4, al + side * 4, s * (WID / 2 + 2.2), DT * 0.28);
     solid(...(() => { const [e, n] = toW(al, 0); return [e - 1.6, n - WID / 2 - 1, e + 1.6, n + WID / 2 + 1, -9, DT - 1.15]; })());
   }
+  if (V181) { /* v181: one smooth embankment ramp each side (no stepped slabs, no per-step parapet blocks) */
+    const L = Math.hypot(RAMP, DT), ang = Math.atan2(DT, RAMP);
+    const earth = M(0x56663c, { side: T.DoubleSide }), tarmac = M(0x4a4e55), pave = M(0xa9a49a), wall = M(0xb7b2a8);
+    for (const dir of [-1, 1]) {
+      const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(RAMP, 0); sh.lineTo(0, DT - 0.02); sh.closePath();
+      const g = new T.ExtrudeGeometry(sh, { depth: WID - 0.4, bevelEnabled: false }); g.translate(0, 0, -(WID - 0.4) / 2);
+      if (dir < 0) g.scale(-1, 1, 1);
+      const m = new T.Mesh(g, earth); const [e, n] = toW(dir * HALF, 0), p = warp(e, n);
+      m.position.set(p.x, 0, p.z); m.rotation.y = RY; m.name = 'v181-barnard-ramp'; grp.add(m);
+      const mid = dir * (HALF + RAMP / 2), yc = DT / 2;
+      const slab = (mat, w, h, d, perp, dy) => { const [e2, n2] = toW(mid, perp), q = warp(e2, n2); const s = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+        s.position.set(q.x, yc + dy, q.z); s.rotation.set(0, RY, 0); s.rotateZ(-dir * ang); grp.add(s); return s; };
+      slab(tarmac, L, 0.1, CW, 0, 0.03);
+      for (const s of [-1, 1]) { slab(pave, L, 0.1, 2.3, s * (CW / 2 + 1.15), 0.07); slab(wall, L, 0.9, 0.28, s * (WID / 2 - 0.2), 0.45); }
+    }
+  }
   /* ramps: stepped tarmac + pavements down to grade, both east and west */
   const steps = LITE ? 8 : 14;
-  for (const dir of [-1, 1]) {
+  if (!V181) for (const dir of [-1, 1]) {
     for (let k = 0; k < steps; k++) {
       const al0 = dir * (HALF + 1 + k * (RAMP / steps));
       const al1 = dir * (HALF + 1 + (k + 1) * (RAMP / steps));
@@ -145,22 +169,23 @@ export function initV115Bridges(o) {
     }
   }
   /* approach road — the “yellow road” from North Drive (e112) west through the bridge to e-93 */
-  const roadLen = Math.hypot(B[0] - A[0], B[1] - A[1]);
+  const RA = V181 ? [-93, 2133] : A, RB = V181 ? [112, 2121] : B; /* v181: approach stays on OSM Barnard Avenue 36856983 */
   const roadN = LITE ? 8 : 14;
   for (let i = 0; i < roadN; i++) {
     const t0 = i / roadN, t1 = (i + 1) / roadN;
-    const e0 = A[0] + (B[0] - A[0]) * t0, n0 = A[1] + (B[1] - A[1]) * t0;
-    const e1 = A[0] + (B[0] - A[0]) * t1, n1 = A[1] + (B[1] - A[1]) * t1;
+    const e0 = RA[0] + (RB[0] - RA[0]) * t0, n0 = RA[1] + (RB[1] - RA[1]) * t0;
+    const e1 = RA[0] + (RB[0] - RA[0]) * t1, n1 = RA[1] + (RB[1] - RA[1]) * t1;
     const midE = (e0 + e1) / 2, midN = (n0 + n1) / 2;
     const [al] = toL(midE, midN);
     if (Math.abs(al) < HALF + RAMP - 1) continue; /* deck and ramps already cover this */
     const len = Math.hypot(e1 - e0, n1 - n0) + 0.3;
-    box(0x3a3f45, len, 0.08, 11.4, midE, midN, 0.07, RY);
-    box(0xe6c84a, len, 0.03, 0.16, midE, midN, 0.12, RY); /* yellow centre line — reads as the yellow road */
-    for (const s of [-1, 1]) box(0xa9a49a, len, 0.07, 1.9, ...toW(al, s * 6.4), 0.1, RY);
+    const ry = V181 ? Math.atan2(RB[1] - RA[1], RB[0] - RA[0]) : RY, ux = (e1 - e0) / len, un = (n1 - n0) / len;
+    box(0x3a3f45, len, 0.08, 11.4, midE, midN, 0.07, ry);
+    box(0xe6c84a, len, 0.03, 0.16, midE, midN, 0.12, ry); /* yellow centre line — reads as the yellow road */
+    for (const s of [-1, 1]) box(0xa9a49a, len, 0.07, 1.9, ...(V181 ? [midE - un * s * 6.4, midN + ux * s * 6.4] : toW(al, s * 6.4)), 0.1, ry);
   }
   /* underpass: old railway path, N–S, walkable under the deck */
-  box(0x4a4d52, 7, 0.06, 90, BE, BN, 0.05, 0);
+  if (!V181) box(0x4a4d52, 7, 0.06, 90, BE, BN, 0.05, 0); /* v181: v131 lays the path along OSM 156142990 */
   /* lamps on the deck */
   for (const al of [-10, 0, 10]) for (const s of [-1, 1]) {
     const [e, n] = toW(al, s * (WID / 2 - 0.6));

@@ -68,7 +68,7 @@
   bar.className = 'player'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Audio player');
   bar.innerHTML = `<div class="ctl"><button type="button" data-a="prev" aria-label="Previous track">⏮</button><button type="button" class="main" data-a="toggle" aria-label="Play">▶</button><button type="button" data-a="next" aria-label="Next track">⏭</button></div>
   <div class="now"><b class="pt">Nothing playing</b><input type="range" min="0" max="1000" value="0" aria-label="Seek" class="seek"><div class="time"><small class="cur">0:00</small><small class="src"></small><small class="dur">0:00</small></div></div>
-  <div class="extra"><button type="button" data-a="ytexp" class="ytonly" aria-label="Expand video">⤢</button><button type="button" data-a="ytstop" class="ytonly" aria-label="Stop and close video">✕</button><button type="button" data-a="queue" aria-label="Show queue" aria-expanded="false">☰</button></div>`;
+  <div class="extra"><button type="button" data-a="ytexp" class="ytonly" aria-label="Expand video">⤢</button><button type="button" data-a="ytstop" class="ytonly" aria-label="Stop and close video">✕ STOP</button><button type="button" data-a="queue" aria-label="Show queue" aria-expanded="false">☰</button></div>`;
   const qbox = document.createElement('div'); qbox.className = 'queue'; qbox.hidden = true; qbox.setAttribute('aria-label', 'Queue');
   const ytbox = document.createElement('div'); ytbox.className = 'ytbox'; ytbox.hidden = true;
   ytbox.innerHTML = '<div class="ytmount"></div><button type="button" class="ytstopx" aria-label="Stop and close video">✕<span> CLOSE</span></button><span class="ytlabel">via YouTube</span><button type="button" class="ytclose" aria-label="Minimise video (keeps playing)">▾ MINIMISE</button><button type="button" class="ytexp" aria-label="Expand video">⤢</button><div class="ytvol"><button type="button" class="ytmute" aria-label="Mute video" aria-pressed="false">🔊</button><input type="range" min="0" max="100" step="1" value="100" aria-label="Video volume"><span class="ytvoln">100</span></div>';
@@ -92,7 +92,7 @@
      the same position under the bottom player, whose play/pause is then the only thing deciding whether it is heard. ⤢ brings the panel back. */
   const closeYT = () => { setMin(false); ytbox.classList.add('closed'); document.body.classList.add('yt-closed'); window.dispatchEvent(new CustomEvent('jx:ytclose')); render(); };
   const openYT = () => { ytbox.classList.remove('closed'); document.body.classList.remove('yt-closed'); };
-  const stopYT = () => { try { yt.stop(); } catch (_) {} if (src === yt) src = null; setMin(false); ytbox.hidden = true; document.body.classList.remove('yt-on'); bar.classList.remove('has-yt'); window.dispatchEvent(new CustomEvent('jx:ytclose')); render(); };
+  const stopYT = () => { try { yt.stop(); } catch (_) {} if (src === yt) { src = null; idx = -1; } setMin(false); ytbox.hidden = true; ytbox.classList.remove('closed'); document.body.classList.remove('yt-closed', 'yt-on'); bar.classList.remove('has-yt'); window.dispatchEvent(new CustomEvent('jx:ytclose')); render(); };
   ytbox.querySelector('.ytclose').addEventListener('click', e => { e.stopPropagation(); setMin(true); });
   /* v143: ✕ CLOSE stops the video and clears the panel (minimise stays separate and keeps playing) */
   ytbox.querySelector('.ytstopx').addEventListener('click', e => { e.stopPropagation(); stopYT(); });
