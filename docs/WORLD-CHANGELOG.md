@@ -3,10 +3,9 @@
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
 ## v186 (preview only, 17 Dec 2026; kill switch IE_V186) — DO NOT MERGE until Joseph says live
-- Not a separate Golden Mile. The town, its buildings, the wheel and v185 stay where they are. There is no second map to visit.
-- REAL graphics only. The mapped building skins were flat unlit paint. On REAL they now take the light, the way the Derby build models a street: the real footprint and the measured height stay, and the surface responds. Window panes catch the sky. NEON, LITE and SOLID are unchanged. IE_V186=false puts the flat paint back.
-- Streets and pavements (the mapped carriageways, not a new road) get a thin wet film. The sheen moves. The asphalt picture does not slide.
-- Not in this pass, because it would be a fake: a new wall texture of black with orange dots, and a photographed copy of every single building. The shapes are the OpenStreetMap buildings at the heights the town already uses. No Google 3D Tiles.
+- The whole built town, not a second map and not only the REAL button. LITE, SOLID and REAL: every solid surface that was flat unlit paint now takes the sun and the sky. That is the Derby way of modelling, on the buildings, piers, bridges and streets that are already here. NEON stays holographic.
+- Window panes on the mapped building skins catch the sky. Mapped streets and pavements get a thin wet film. The sheen moves. The road picture does not slide. The sky reflection (already used on REAL) is now on LITE and SOLID too.
+- Footprints and measured heights stay. No new walls, no black surfaces with orange dots, no Google 3D Tiles. This is not a photograph of every individual facade. IE_V186=false puts the flat paint back.
 
 ## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
 - Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.

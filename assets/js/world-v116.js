@@ -224,7 +224,7 @@ export function initV116(o) {
         const pmrem = new T.PMREMGenerator(R); pmrem.compileEquirectangularShader();
         envMap = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); pmrem.dispose();
         info.hdri = true;
-        if (window.__gfx === 'real') applyEnv(true);
+        if (window.IE_V186 === false ? window.__gfx === 'real' : window.__gfx !== 'neon') applyEnv(true);
       }, undefined, () => { info.hdri = false; });
     } catch (e) { info.hdriErr = String(e && e.message || e); }
   }
@@ -913,7 +913,7 @@ export function initV116(o) {
       if (o.userData && o.userData.realOnly) o.visible = (id === 'real' && grpStrip.visible);
     });
     /* lite: still show massing but skip some trim (hedges already cheap) */
-    applyEnv(id === 'real');
+    applyEnv(window.IE_V186 === false ? id === 'real' : id !== 'neon'); /* v186: sky reflections on the whole built town */
     applyFloatingCleanup(!neon);
     placeJellicoeScreen(!neon);
     tidyV115();

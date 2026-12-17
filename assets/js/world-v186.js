@@ -1,8 +1,8 @@
-/* v186: REAL graphics only. The Derby way of modelling, on the town that is already here.
-   Buildings keep their mapped footprints and measured heights. Nothing new is built and
-   no dotted stand-in walls are added. On REAL the existing facade skins take light
-   (they were flat unlit paint) and their windows catch the sky. Streets and pavements
-   get a thin moving wet film so the reflections shift. Other graphics levels are unchanged.
+/* v186: full lighting on the town that is already built. Not a new map.
+   LITE, SOLID and REAL: every solid unlit surface takes the sun and the sky,
+   the way the Derby street is modelled. Window panes catch the sky. Mapped
+   streets and pavements get a thin moving wet film. Footprints and heights
+   stay. No dotted stand-in walls. NEON stays the holographic look.
    Kill switch: window.IE_V186=false. Do not merge until Joseph says "live". */
 export function initV186({ T, S }) {
   const info = { on: false, lit: 0, wet: 0 };
@@ -33,35 +33,49 @@ export function initV186({ T, S }) {
     if (!mat || !mat.customProgramCacheKey) return false;
     try { return String(mat.customProgramCacheKey()).indexOf('facade69') >= 0; } catch (e) { return false; }
   };
+  function shouldLight(mat) {
+    if (!mat || mat.isShaderMaterial) return false;
+    if (!(mat.isMeshBasicMaterial || mat.isMeshLambertMaterial)) return false;
+    if (mat.userData && mat.userData.v186src) return false;
+    if (mat.toneMapped === false || mat.fog === false || mat.wireframe) return false;
+    if (mat.depthWrite === false) return false;
+    if (mat.blending && mat.blending !== T.NormalBlending) return false;
+    if (mat.transparent && mat.opacity < 0.9) return false;
+    return true;
+  }
   function litVersion(src) {
     if (litOf.has(src)) return litOf.get(src);
     const m = new T.MeshStandardMaterial({
       color: src.color ? src.color.clone() : new T.Color(0xffffff),
+      map: src.map || null,
       vertexColors: !!src.vertexColors,
-      side: src.side != null ? src.side : T.DoubleSide,
-      roughness: 0.78,
+      side: src.side != null ? src.side : T.FrontSide,
+      roughness: 0.8,
       metalness: 0.02,
-      envMapIntensity: 1,
+      envMapIntensity: 0.9,
+      transparent: !!src.transparent,
+      opacity: src.opacity != null ? src.opacity : 1,
     });
-    const prev = src.onBeforeCompile ? src.onBeforeCompile.bind(src) : null;
-    m.onBeforeCompile = (shader, renderer) => {
-      if (prev) prev(shader, renderer);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        { vec3 nn = normalize(cross(dFdx(vW69), dFdy(vW69)));
-          if (abs(nn.y) < 0.55) {
-            vec2 t = normalize(vec2(-nn.z, nn.x));
-            float s = dot(vW69.xz, t);
-            float fy = fract(vW69.y / 3.0);
-            float fs = fract(s / 3.4);
-            if (fy > 0.36 && fy < 0.82 && fs > 0.22 && fs < 0.72 && vW69.y > 0.4) roughnessFactor = min(roughnessFactor, 0.16);
-          } }`);
-    };
-    m.customProgramCacheKey = () => (src.customProgramCacheKey ? src.customProgramCacheKey() : 'facade') + '-v186';
+    if (isFacade(src) && src.onBeforeCompile) {
+      const prev = src.onBeforeCompile.bind(src);
+      m.onBeforeCompile = (shader, renderer) => {
+        prev(shader, renderer);
+        shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          { vec3 nn = normalize(cross(dFdx(vW69), dFdy(vW69)));
+            if (abs(nn.y) < 0.55) {
+              vec2 t = normalize(vec2(-nn.z, nn.x));
+              float s = dot(vW69.xz, t);
+              float fy = fract(vW69.y / 3.0);
+              float fs = fract(s / 3.4);
+              if (fy > 0.36 && fy < 0.82 && fs > 0.22 && fs < 0.72 && vW69.y > 0.4) roughnessFactor = min(roughnessFactor, 0.16);
+            } }`);
+      };
+      m.customProgramCacheKey = () => (src.customProgramCacheKey ? src.customProgramCacheKey() : 'facade') + '-v186';
+    }
     m.userData.v186src = src;
     litOf.set(src, m);
     return m;
   }
-
   function wetVersion(src) {
     const m = new T.MeshPhysicalMaterial({
       map: src.map || null,
@@ -84,48 +98,68 @@ export function initV186({ T, S }) {
     m.userData.v186wet = 1;
     return m;
   }
+  function isRoad(mesh) {
+    const n = mesh.name || '';
+    if (n === 'v121-dashes' || n === 'v69-marks') return false;
+    if (/v121-carriageway|v121-pavement|v69-roads|v69-pave|v116-road/.test(n)) return true;
+    return !!(mesh.parent && mesh.parent.name === 'v121-roads' && n !== 'v121-dashes');
+  }
+  function slots(mesh) {
+    return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  }
+  function put(mesh, next) {
+    mesh.material = Array.isArray(mesh.material) ? next : next[0];
+  }
 
-  const ROAD = ['v121-carriageway', 'v121-pavement', 'v69-roads', 'v69-pave'];
-
-  function apply(real) {
+  function apply(built) {
     let lit = 0, wet = 0;
     S.traverse(o => {
-      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
-      const mat = o.material;
-      if (real && isFacade(mat) && !mat.isMeshStandardMaterial) {
-        if (!o.geometry.getAttribute('normal')) o.geometry.computeVertexNormals();
-        o.material = litVersion(mat);
-        lit++;
-      } else if (!real && mat.userData && mat.userData.v186src && !mat.userData.v186wet) {
-        o.material = mat.userData.v186src;
+      if (!o.isMesh || !o.material) return;
+      const cur = slots(o);
+      if (!built) {
+        let changed = false;
+        const back = cur.map(mat => {
+          if (mat && mat.userData && mat.userData.v186src) { changed = true; return mat.userData.v186src; }
+          return mat;
+        });
+        if (changed) put(o, back);
+        return;
       }
-    });
-    for (const name of ROAD) {
-      const mesh = S.getObjectByName(name);
-      if (!mesh || !mesh.material || Array.isArray(mesh.material) || mesh.visible === false) continue;
-      const mat = mesh.material;
-      if (real) {
-        if (mat.userData && mat.userData.v186wet) { wet++; continue; }
-        if (mesh.userData.v186wetMat) { mesh.userData.v186wetMat.dispose(); mesh.userData.v186wetMat = null; }
-        mesh.userData.v186wetMat = wetVersion(mat);
-        mesh.material = mesh.userData.v186wetMat;
+      if (o.visible === false) return;
+      if (isRoad(o)) {
+        const mat = cur[0];
+        if (!mat || cur.length !== 1) return;
+        if (mat.userData && mat.userData.v186wet) { wet++; return; }
+        const src = (mat.userData && mat.userData.v186src) || mat;
+        if (!(o.userData.v186wetMat && o.userData.v186wetMat.userData.v186src === src)) {
+          if (o.userData.v186wetMat) o.userData.v186wetMat.dispose();
+          o.userData.v186wetMat = wetVersion(src);
+        }
+        o.material = o.userData.v186wetMat;
         wet++;
-      } else if (mat.userData && mat.userData.v186wet && mat.userData.v186src) {
-        mesh.material = mat.userData.v186src;
-        if (mesh.userData.v186wetMat) { mesh.userData.v186wetMat.dispose(); mesh.userData.v186wetMat = null; }
+        return;
       }
-    }
-    info.on = real; info.lit = lit; info.wet = wet;
+      let changed = false;
+      const next = cur.map(mat => {
+        if (!shouldLight(mat)) return mat;
+        if (!o.geometry.getAttribute('normal')) o.geometry.computeVertexNormals();
+        changed = true;
+        return litVersion(mat);
+      });
+      if (changed) { put(o, next); lit++; }
+    });
+    info.on = built; info.lit = lit; info.wet = wet;
   }
 
   let acc = 1;
   return {
     info,
     update(t, dt) {
-      const real = window.__gfx === 'real';
+      const neon = window.__gfx === 'neon' || window.IE_GFX === 'neon';
+      const built = !neon;
       acc += dt || 0;
-      if (acc > 0.5 || info.on !== real) { acc = 0; apply(real); }
-      if (real) { ripple.offset.y = (t * 0.035) % 1; ripple.offset.x = (t * 0.012) % 1; }
+      if (acc > 0.5 || info.on !== built) { acc = 0; apply(built); }
+      if (built) { ripple.offset.y = (t * 0.035) % 1; ripple.offset.x = (t * 0.012) % 1; }
     },
   };
 }
