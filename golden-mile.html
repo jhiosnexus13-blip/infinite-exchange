@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<title>Golden Mile Night | JHIOS // INFINITE EXCHANGE</title>
+<meta name="description" content="A night walk along Great Yarmouth's Golden Mile, from real street footprints. Preview only.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b10">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: #070b10; color: #f3ead8; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-family: Georgia, serif; }
+  .top, .bot { position: absolute; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 12px; }
+  .top { top: max(14px, env(safe-area-inset-top)); }
+  .bot { bottom: max(14px, env(safe-area-inset-bottom)); font: 11px ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #b7c0c8; }
+  .mark { letter-spacing: .18em; font-size: 11px; text-transform: uppercase; color: #e7c27a; }
+  .mark b { display: block; margin-top: 4px; font-weight: 500; letter-spacing: .04em; font-size: 22px; text-transform: none; color: #f6efe2; }
+  .place { text-align: right; font-size: 15px; text-shadow: 0 1px 8px #000; }
+  a.back { pointer-events: auto; color: #e7c27a; text-decoration: none; }
+  .gate { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(18,22,28,.2), rgba(5,7,10,.72)); pointer-events: auto; }
+  button { cursor: pointer; border: 1px solid rgba(231,194,122,.55); background: rgba(8,10,14,.72); color: #f6efe2; padding: 16px 28px; font: 20px Georgia, serif; }
+  .gate p { margin: 10px 0 0; text-align: center; font: 12px ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #c8b48a; }
+  .stick { display: none; position: absolute; left: 18px; bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px)); width: 112px; height: 112px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.28); pointer-events: auto; }
+  .stick i { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; left: 50%; top: 50%; border-radius: 50%; background: rgba(231,194,122,.85); }
+  @media (pointer: coarse) { .stick { display: block; } .keys { display: none; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+</head><body>
+<canvas id="scene" aria-label="Golden Mile at night. W forward, A turn left, D turn right, drag to look." tabindex="0"></canvas>
+<div class="hud">
+  <div class="top">
+    <div class="mark">Great Yarmouth <b>Golden Mile</b></div>
+    <div class="place" id="place"></div>
+  </div>
+  <div class="bot">
+    <span class="keys">W forward · A left · D right · drag look</span>
+    <a class="back" href="/world">Back to the town</a>
+  </div>
+  <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
+  <div class="gate" id="gate">
+    <div>
+      <button type="button" id="go" disabled>Loading the street</button>
+      <p>Preview only · OpenStreetMap footprints</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="/assets/js/golden-mile.js?v=186"></script>
+</body></html>

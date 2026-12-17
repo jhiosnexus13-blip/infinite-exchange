@@ -12,6 +12,10 @@
   to = "/world"
   status = 301
 [[redirects]]
+  from = "/golden-mile.html"
+  to = "/golden-mile"
+  status = 301
+[[redirects]]
   from = "/vault.html"
   to = "/vault"
   status = 301
