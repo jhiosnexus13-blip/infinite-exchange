@@ -2,6 +2,11 @@
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
+## v186 (preview only, 17 Dec 2026; kill switch IE_V186) — DO NOT MERGE until Joseph says live
+- The whole built town, not a second map and not only the REAL button. LITE, SOLID and REAL: every solid surface that was flat unlit paint now takes the sun and the sky. That is the Derby way of modelling, on the buildings, piers, bridges and streets that are already here. NEON stays holographic.
+- Window panes on the mapped building skins catch the sky. Mapped streets and pavements get a thin wet film. The sheen moves. The road picture does not slide. The sky reflection (already used on REAL) is now on LITE and SOLID too.
+- Footprints and measured heights stay. No new walls, no black surfaces with orange dots, no Google 3D Tiles. This is not a photograph of every individual facade. IE_V186=false puts the flat paint back.
+
 ## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
 - Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.
 - Stand by the boarding deck at the base (within 16 m of the hub) to get the prompt "RIDE THE GIANT WHEEL (F)", or "(tap)" on touch. Pressing F or tapping it seats you in the lowest cab.
