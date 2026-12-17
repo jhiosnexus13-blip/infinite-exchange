@@ -3,10 +3,10 @@
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
 ## v186 (preview only, 17 Dec 2026; kill switch IE_V186) — DO NOT MERGE until Joseph says live
-- A night walk of one Golden Mile strip (Marine Parade), from OpenStreetMap building footprints. 128 buildings. Public venue names only (Hippodrome, Showboat, Golden Nugget, The Flamingo, Royal Hotel and the rest). No private-home labels. No door numbers.
-- Wet promenade, sodium lamps, brick and lit windows, sea to the east. Page: /golden-mile. A GOLDEN MILE NIGHT button on the town world opens it. IE_V186=false removes that button. The town, the wheel and v185 are not replaced.
-- Heights are estimated from the kind of building. This strip is not the Environment Agency 1 m LIDAR the rest of the town already uses. The wet road is a shiny surface, not a mirror render. No Google 3D Tiles.
-- On this page, walking matches the town: W forward, S back, A turns left, D turns right, Q/E strafe, drag to look, shift to run.
+- Not a separate Golden Mile. The town, its buildings, the wheel and v185 stay where they are. There is no second map to visit.
+- REAL graphics only. The mapped building skins were flat unlit paint. On REAL they now take the light, the way the Derby build models a street: the real footprint and the measured height stay, and the surface responds. Window panes catch the sky. NEON, LITE and SOLID are unchanged. IE_V186=false puts the flat paint back.
+- Streets and pavements (the mapped carriageways, not a new road) get a thin wet film. The sheen moves. The asphalt picture does not slide.
+- Not in this pass, because it would be a fake: a new wall texture of black with orange dots, and a photographed copy of every single building. The shapes are the OpenStreetMap buildings at the heights the town already uses. No Google 3D Tiles.
 
 ## v185 (preview only, 15 Dec 2026, 1Bot V2; kill switch IE_V185)
 - Giant Wheel (Sea Life Centre Gardens): you can now ride it. The wheel, its 18 hanging v143 cabs, position, size and existing slow turn (0.08 rad/s, about 79 s per revolution) are unchanged.
