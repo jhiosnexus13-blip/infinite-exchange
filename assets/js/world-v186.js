@@ -55,6 +55,7 @@ export function initV186({ T, S }) {
       envMapIntensity: 0.9,
       transparent: !!src.transparent,
       opacity: src.opacity != null ? src.opacity : 1,
+      visible: src.visible !== false, /* v187b: keep invisible hit volumes (train boarding box, cabinet triggers) invisible */
     });
     if (isFacade(src) && src.onBeforeCompile) {
       const prev = src.onBeforeCompile.bind(src);
@@ -90,6 +91,7 @@ export function initV186({ T, S }) {
       clearcoatNormalScale: new T.Vector2(0.32, 0.32),
       envMapIntensity: 1.45,
       side: src.side != null ? src.side : T.DoubleSide,
+      visible: src.visible !== false, /* v187b */
       polygonOffset: true,
       polygonOffsetFactor: src.polygonOffsetFactor || -2,
       polygonOffsetUnits: src.polygonOffsetUnits || -2,

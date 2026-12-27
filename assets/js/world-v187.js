@@ -23,13 +23,14 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     sturdee_curve: [-136.5, 2446, -142.7, 2428.2],
     sturdee_ave: [-132.0, 2472, -131.6, 2512],
     iron_duke: [150, 2686, 124, 2692],
-    britannia_pier: [207, 520, 150, 516]
   };
+  /* v187b: Britannia Pier on the plank deck (world x 178..330, z -521..-501), facing seaward toward the pier head/sign.
+     Youth centre: north of the building (footprint e -95..-70, n 2403..2411; sign and windows on the north face) looking south at its front. */
   function fixJumps() {
     const PJ = fx.pj81 = fx.pj81 || {};
     for (const [k, [e, n, fe, fn]] of Object.entries(JUMP)) { const a = W(e, n), f = W(fe, fn); PJ[k] = [a[0], a[1], [f[0], f[1], 0.06]]; info.jumps[k] = [e, n]; }
-    /* youth centre: back on the Newtown path (-66, 2380) looking north up the path at the Centre, as v81 set it */
-    delete PJ.youth_centre; info.jumps.youth_centre = [-66, 2380];
+    PJ.britannia_pier = [250, -511, [330, -511, 0.05], true]; info.jumps.britannia_pier = [250, -511];
+    { const a = W(-88, 2423), f = W(-83, 2411); PJ.youth_centre = [a[0], a[1], [f[0], f[1], 0.04], true]; info.jumps.youth_centre = [-88, 2423]; }
   }
 
   /* floating song screens over Barnard field, and pale placeholder boxes by Newtown Park / community centre */
@@ -46,6 +47,31 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
       if (v.y > 12 && v.y < 34 && Math.abs(sx - 10) < 0.6 && Math.abs(sy - 5.6) < 0.6 && sz < 0.3 && v.x > -170 && v.x < 30 && -v.z > 2140 && -v.z < 2340) {
         const g = o.parent && o.parent.type === 'Group' && o.parent.parent === S ? o.parent : o; g.visible = false; g.userData.v187hide = true; screens++; return;
       }
+    });
+    /* v187b: the screens still floating are smaller planes (~4-7 m wide, 3.4-4.2 m tall) at y 10..26 in rings around e -134..-60, n 2310..2352 */
+    S.traverse(o => {
+      if (!(o.isMesh || o.isSprite) || o.userData.v187hide) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !m.map) return;
+      const v = new T.Vector3(); o.getWorldPosition(v);
+      if (v.y < 8 || v.y > 32 || v.x < -150 || v.x > -40 || -v.z < 2290 || -v.z > 2370) return;
+      if (!o.isSprite && o.geometry.type !== 'PlaneGeometry') return;
+      let vis = o.visible; o.traverseAncestors(a => { if (!a.visible) vis = false; }); if (!vis) return;
+      const g = o.parent && o.parent.type === 'Group' && o.parent.parent === S ? o.parent : o;
+      /* only hide a whole group if it is a screen cluster (all its meshes are floating planes/sprites) */
+      let cluster = g !== o; if (cluster) g.traverse(c => { if ((c.isMesh || c.isSprite)) { const cv = new T.Vector3(); c.getWorldPosition(cv); if (cv.y < 5) cluster = false; } });
+      const t = cluster ? g : o; t.visible = false; t.userData.v187hide = true; screens++;
+    });
+    /* v187b: the cluster groups are re-shown every frame by world-fx (distance check), so hiding the group never stuck.
+       Hide each screen inside the flagged clusters instead. */
+    for (const c of (fx.clusters || [])) {
+      if (!c.grp || !c.grp.userData.v187hide) continue;
+      c.grp.traverse(o => { if (o !== c.grp && o.visible) { o.visible = false; screens++; } });
+    }
+    /* v187b: arcade cabinets standing in Newtown Park / by the Youth & Community Centre read as grey placeholder boxes */
+    S.traverse(o => {
+      if (!/^v114-cab-/.test(o.name || '') || o.userData.v187hide) return;
+      const v = new T.Vector3(); o.getWorldPosition(v);
+      if (v.x > -110 && v.x < -50 && -v.z > 2390 && -v.z < 2445) { o.visible = false; o.userData.v187hide = true; boxes++; }
     });
     info.barnardScreens = screens; info.parkBoxes = boxes;
   }
@@ -72,15 +98,40 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
       const m = o.material; if (!m.color) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb) return;
       const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
-      if (sy > 1.5 || sx < 150 || sz < 150) return;
-      if (neon) { if (!o.userData.v187col) { o.userData.v187col = m.color.getHex(); } if (m.color.getHex() < 0x202020 || o.userData.v187neon) { m.color.setHex(0x0d2a2e); o.userData.v187neon = true; } }
+      if (sy > 1.5 || sx < 150 || sz < 150) { if (neon && /carriageway|pavement/i.test(o.name || '') && !o.userData.v187neonRoad) { o.userData.v187neonRoad = true; o.userData.v187roadCol = m.color.getHex(); m.color.setHex(/pavement/.test(o.name) ? 0x4a5258 : 0x3c444a); } else if (!neon && o.userData.v187neonRoad) { o.userData.v187neonRoad = false; m.color.setHex(o.userData.v187roadCol); } return; }
+      if (neon) { if (!o.userData.v187col) { o.userData.v187col = m.color.getHex(); } if (m.color.getHex() < 0x202020 || o.userData.v187neon) { m.color.setHex(0x2b3338); o.userData.v187neon = true; } } /* v187b: dark grey, not near-black */
       else if (o.userData.v187neon) { m.color.setHex(o.userData.v187col); o.userData.v187neon = false; }
     });
+  }
+  /* v187b ground fallback: a textured ground/road whose CC0 map has not loaded (or failed) draws black.
+     Give those materials a grey base colour and drop the empty map; put the map back once its image arrives. */
+  const GROUND = /v121-carriageway|v121-pavement|v69-roads|v69-pave|v116-road|ground|terrain|asphalt|pavement|path|green|grass/i;
+  function groundFallback() {
+    let fixed = 0;
+    S.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const nm = (o.name || '') + ' ' + (o.parent && o.parent.name || '');
+      for (const m of mats) {
+        if (!m || !m.color || m.isShaderMaterial) continue;
+        if (m.userData.v187mapOff) { const t = m.userData.v187mapOff; if (t.image && (t.image.width || t.image.videoWidth)) { m.map = t; m.userData.v187mapOff = null; if (m.userData.v187base != null) m.color.setHex(m.userData.v187base); m.needsUpdate = true; } continue; }
+        if (!GROUND.test(nm)) continue;
+        const img = m.map && m.map.image; const missing = m.map && !(img && (img.width || img.videoWidth));
+        const road = /carriageway|road|asphalt/i.test(nm);
+        if (missing) { m.userData.v187mapOff = m.map; m.userData.v187base = m.color.getHex(); m.map = null; m.color.setHex(road ? 0x5d6166 : 0x7d7a72); m.needsUpdate = true; fixed++; }
+        else if (!m.map && m.color.getHex() < 0x181818) { m.color.setHex(road ? 0x5d6166 : 0x6f6c66); fixed++; }
+        else if (m.map && m.color.getHex() === 0x000000) { m.color.setHex(0xb8b8b8); fixed++; }
+      }
+    });
+    info.groundFallback = (info.groundFallback || 0) + fixed;
   }
   function wet() {
     /* v186 wet film stays, but follows the live weather: full in rain/drizzle, faint sheen when dry */
     const E = fx.env && fx.env.state; const wetness = E ? Math.min(1, (E.rain || 0) + (E.drizzle || 0) * 0.8 + ((E.wx && /drizzle|rain|shower/i.test(E.wx)) ? 0.6 : 0)) : 0.3;
-    S.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && m.userData && m.userData.v186wet) { m.clearcoat = 0.12 + 0.6 * wetness; m.roughness = 0.75 - 0.55 * wetness; m.envMapIntensity = 0.7 + 0.75 * wetness; } });
+    S.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return;
+      if (m.userData && m.userData.v186wet) { m.clearcoat = 0.12 + 0.6 * wetness; m.roughness = 0.75 - 0.55 * wetness; m.envMapIntensity = 0.7 + 0.75 * wetness; return; }
+      if (gfx() === 'neon' || !/carriageway|pavement/i.test(o.name || '')) return;
+      if (m.isMeshStandardMaterial) { if (m.userData.v187rough == null) m.userData.v187rough = m.roughness; m.roughness = m.userData.v187rough * (1 - 0.6 * wetness); m.envMapIntensity = 0.8 + 0.8 * wetness; } });
     info.wetness = +wetness.toFixed(2);
   }
   function shadows() {
@@ -88,12 +139,31 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     const want = gfx() === 'real' && !phone;
     if (R.shadowMap.enabled !== want && gfx() !== 'real') { /* leave other levels as they were */ }
     if (gfx() === 'real') {
-      R.shadowMap.enabled = want;
+      R.shadowMap.enabled = want && info.autoDrop !== 'shadows off';
       if (want && !info.shadowSet) { info.shadowSet = true; let n = 0;
         S.traverse(o => { if (o.isDirectionalLight && !o.castShadow) { o.castShadow = true; o.shadow.mapSize.set(1024, 1024); o.shadow.camera.left = o.shadow.camera.bottom = -120; o.shadow.camera.right = o.shadow.camera.top = 120; o.shadow.camera.far = 600; } });
         S.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material.isMeshStandardMaterial && n < 4000) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (bb && bb.max.y - bb.min.y > 2.5 && bb.max.x - bb.min.x < 120) { o.castShadow = true; o.receiveShadow = true; n++; } } });
         info.shadowCasters = n; }
     } else if (info.shadowSet && R.shadowMap.enabled) { R.shadowMap.enabled = false; }
+  }
+  /* v187b: the sun's shadow camera sat at the world origin, so nothing near the player cast a visible shadow.
+     Keep a shadow frustum around the player, with the sun low enough in the south-west for long, readable shadows. */
+  const sunDir = new T.Vector3(-0.55, 0.62, 0.56).normalize();
+  function followSun() {
+    if (gfx() !== 'real' || phone) return; const R = fx.renderer; if (!R || !R.shadowMap.enabled) return;
+    const sun = S.getObjectByName('v114-sun'); if (!sun) return;
+    if (!sun.castShadow) { sun.castShadow = true; }
+    const px = P.pos.x, pz = P.pos.z, py = P.pos.y - 1.6;
+    if (!sun.target.parent) S.add(sun.target);
+    sun.target.position.set(px, py, pz); sun.target.updateMatrixWorld();
+    sun.position.set(px + sunDir.x * 180, py + sunDir.y * 180, pz + sunDir.z * 180);
+    const c = sun.shadow.camera; if (c.right !== 70) { c.left = c.bottom = -70; c.right = c.top = 70; c.near = 20; c.far = 420; c.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.needsUpdate = true; }
+    if (!info.groundRecv) { info.groundRecv = true; let n = 0;
+      S.traverse(o => { if (!o.isMesh || !o.material) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.isMeshLambertMaterial)) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb) return;
+        o.updateWorldMatrix(true, false); const wb = bb.clone().applyMatrix4(o.matrixWorld);
+        if (wb.max.y - wb.min.y < 1.2 && wb.max.y < 3) { o.receiveShadow = true; n++; } });
+      info.shadowReceivers = n; }
   }
 
   /* ---------------- 4. seafront land train ---------------- */
@@ -331,8 +401,51 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     walkers.meshes = [im, legs, head]; walkDone = true; info.walkers = cap;
   }
   const o3 = new T.Object3D();
+  /* v187b: the town-wide random walkers were spread over 2500 road rows, so almost none were within sight of a stop,
+     and the road rows are warped, which pushed them far off the streets. Keep a small pool walking the pavements
+     of the streets within ~90 m of the player: about 1-3 per street. Bodies are plain capsules, no tattoos. */
+  const unwarp = (x, z) => { const r = Math.hypot(x, z) || 1; const CORE_ = 3000, FAR_ = 1; return [x, -z]; };
+  let near = [], nearAt = -1e9, nearP = [1e9, 1e9];
+  function nearStreets() {
+    const roads = roadData(); if (!roads) return; const px = P.pos.x, pz = P.pos.z;
+    if (Math.hypot(px - nearP[0], pz - nearP[1]) < 25 && near.length) return; nearP = [px, pz];
+    const segs = [];
+    for (const row of roads) {
+      if (row[0] < 1) continue; const f = row[4]; if (!f || f.length < 4) continue;
+      let best = null;
+      for (let i = 2; i < f.length; i += 2) {
+        const a = W(f[i - 2], f[i - 1]), b = W(f[i], f[i + 1]);
+        const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1;
+        const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (pz - a[1]) * vz) / l2));
+        const qx = a[0] + vx * t, qz = a[1] + vz * t, d = Math.hypot(qx - px, qz - pz);
+        if (d < 90 && (!best || d < best.d)) best = { d, ax: a[0], az: a[1], bx: b[0], bz: b[1] };
+      }
+      if (best) segs.push(best);
+    }
+    segs.sort((a, b) => a.d - b.d);
+    near = segs.slice(0, 8);
+    const want = Math.min(walkers.length, near.length * 2 + (near.length ? 1 : 0));
+    walkers.forEach((w, i) => { w.local = i < want; if (w.local) { const sg = near[i % near.length]; w.sg = sg; w.t = ((i * 0.37) % 1); w.side = i % 2 ? 1 : -1; w.off = 3.6 + (i % 3) * 0.4; } });
+    info.nearStreets = near.length; info.localWalkers = want;
+  }
   function stepWalkers(t, dt) {
     if (!walkers.length) return; const [im, legs, head] = walkers.meshes; const px = P.pos.x, pz = P.pos.z;
+    nearStreets();
+    if (near.length) {
+      walkers.forEach((w, i) => {
+        if (!w.local || !w.sg) { o3.position.set(0, -50, 0); o3.scale.setScalar(0.001); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); legs.setMatrixAt(i, o3.matrix); head.setMatrixAt(i, o3.matrix); return; }
+        const g = w.sg; const L = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1;
+        w.t += w.dir * w.sp * dt / L; if (w.t > 1) { w.t = 1; w.dir = -1; } else if (w.t < 0) { w.t = 0; w.dir = 1; }
+        const dx = (g.bx - g.ax) / L, dz = (g.bz - g.az) / L;
+        const x = g.ax + (g.bx - g.ax) * w.t - dz * w.side * w.off, z = g.az + (g.bz - g.az) * w.t + dx * w.side * w.off;
+        const y = gAt(x, z) + 0.12; const yaw = Math.atan2(dx * w.dir, dz * w.dir);
+        o3.position.set(x, y, z); o3.rotation.set(0, yaw, 0); o3.scale.setScalar(1); o3.updateMatrix();
+        im.setMatrixAt(i, o3.matrix); head.setMatrixAt(i, o3.matrix);
+        o3.rotation.x = Math.sin(t * 6 + i) * 0.35; o3.updateMatrix(); legs.setMatrixAt(i, o3.matrix);
+      });
+      im.instanceMatrix.needsUpdate = legs.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
+      return;
+    }
     walkers.forEach((w, i) => {
       const f = w.f; let a = w.seg;
       let e0 = f[a], n0 = f[a + 1], e1 = f[a + 2], n1 = f[a + 3]; let L = Math.hypot(e1 - e0, n1 - n0) || 1;
@@ -382,7 +495,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 10. version tag + auto quality ---------------- */
   function tag() {
-    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v187 preview';
+    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v187b preview';
     el.style.cssText = 'position:fixed;z-index:40;right:6px;bottom:4px;font:600 10px ui-monospace,monospace;color:#bff8ff;background:rgba(0,10,14,.55);padding:2px 6px;border-radius:4px;pointer-events:none';
     document.body.appendChild(el);
   }
@@ -392,13 +505,36 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     if (fpsAcc < 3) return;
     const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; info.fps = Math.round(fps);
     if (fps < 22) lowFor += 3; else lowFor = 0;
-    if (lowFor >= 9) { lowFor = 0; const order = ['real', 'solid', 'lite']; const i = order.indexOf(gfx()); if (i >= 0 && i < 2) { const b = document.querySelector('[data-gfx="' + order[i + 1] + '"]'); if (b) { b.click(); info.autoDrop = order[i + 1]; } } }
+    /* v187b: never change the user's graphics mode. On slow frames only ease the cost inside the mode: shadows off, shorter draw distance. */
+    if (lowFor >= 9) { lowFor = 0; const R = fx.renderer;
+      if (R && R.shadowMap.enabled) { R.shadowMap.enabled = false; info.autoDrop = 'shadows off'; }
+      else if (CAM.far > 1600) { CAM.far = 1600; CAM.updateProjectionMatrix(); info.autoDrop = 'draw distance 1600'; } }
+  }
+
+  /* v187b: Manhunt rules card closes once you walk more than ~10 m from where it was opened */
+  let mhAt = null, mhWas = false;
+  function manhuntCard() {
+    const card = document.querySelector('.mh-card'); if (!card) return;
+    const openNow = !card.hidden;
+    if (openNow && !mhWas) mhAt = [P.pos.x, P.pos.z];
+    if (openNow && mhAt && Math.hypot(P.pos.x - mhAt[0], P.pos.z - mhAt[1]) > 10) { card.hidden = true; card.innerHTML = ''; info.manhuntClosed = (info.manhuntClosed || 0) + 1; }
+    mhWas = !card.hidden; if (card.hidden) mhAt = null;
+  }
+  /* v187b: anything whose source material was invisible stays invisible (hit volumes, triggers) */
+  function keepHidden() {
+    let n = 0;
+    /* v187b: arcade code re-shows its cabinets, so re-hide the flagged Newtown Park ones every frame */
+    S.traverse(o => { if (o.userData && o.userData.v187hide && /^v114-cab-/.test(o.name || '')) { if (o.visible) o.visible = false; if (!o.userData.v187hook) { o.userData.v187hook = true; o.onBeforeRender = () => { if (o.visible) o.visible = false; }; } } });
+    S.traverse(o => { if (!o.isMesh || !o.material) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { const src = m && m.userData && m.userData.v186src; if (src && src.visible === false && m.visible !== false) { m.visible = false; n++; } } });
+    if (n) info.rehidden = (info.rehidden || 0) + n;
   }
 
   /* jump check: every jump stop should land within 30 m of its intended spot and not inside a solid */
   function jumpCheck() {
     const out = {}; const PJ = fx.pj81 || {};
-    const want = { cunningham_ave: [-95.0, 2517], beatty_rd: [-221.7, 2400], sturdee_curve: [-136.5, 2446], sturdee_ave: [-132.0, 2472], iron_duke: [150, 2686], youth_centre: [-66, 2380], britannia_pier: [207, 520] };
+    const want = { cunningham_ave: [-95.0, 2517], beatty_rd: [-221.7, 2400], sturdee_curve: [-136.5, 2446], sturdee_ave: [-132.0, 2472], iron_duke: [150, 2686], youth_centre: [-88, 2423] };
+    { const j = PJ.britannia_pier; out.britannia_pier = j ? (Math.hypot(j[0] - 250, j[1] + 511) <= 30 ? 'ok ' : 'FAR ') + Math.hypot(j[0] - 250, j[1] + 511).toFixed(1) + ' m' : 'no override'; }
     for (const [k, [e, n]] of Object.entries(want)) { let j = PJ[k]; const [x, z] = W(e, n); if (!j && k === 'youth_centre') j = [-66, -2380]; if (!j) { out[k] = 'no override'; continue; } const d = Math.hypot(j[0] - x, j[1] - z); const solid = !!(window.__collide && window.__collide(j[0], j[1], 0.8)); out[k] = (d <= 30 ? 'ok ' : 'FAR ') + d.toFixed(1) + ' m' + (solid ? ' SOLID' : ''); }
     info.checks = out; window.__v187jumpCheck = out;
   }
@@ -406,7 +542,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   let t0 = 0, slow = 0, jumpsFixed = false;
   safe('sky', sky); safe('tag', tag);
   /* jumps + periodic work also run on timers, so they happen even if the frame hook is late */
-  const tick = () => { if (!jumpsFixed) { safe('jumps', fixJumps); jumpsFixed = true; } safe('cleanup', cleanup); safe('train', dressTrain); safe('props', props); safe('walkers', makeWalkers); safe('facades', facades); safe('roofs', roofs); safe('water', water); safe('neon', neonGround); safe('wet', wet); safe('shadows', shadows); safe('routemap', routeMap); safe('check', jumpCheck); };
+  const tick = () => { if (!jumpsFixed) { safe('jumps', fixJumps); jumpsFixed = true; } safe('cleanup', cleanup); safe('train', dressTrain); safe('props', props); safe('walkers', makeWalkers); safe('facades', facades); safe('roofs', roofs); safe('water', water); safe('neon', neonGround); safe('ground', groundFallback); safe('wet', wet); safe('shadows', shadows); safe('sun', followSun); safe('manhunt', manhuntCard); safe('hidden', keepHidden); safe('routemap', routeMap); safe('check', jumpCheck); };
   [6000, 12000, 20000, 32000].forEach(ms => setTimeout(tick, ms)); setInterval(() => { safe('cleanup', cleanup); safe('train', dressTrain); }, 4000);
   return { info, update(t, dt) {
     t0 += dt;
@@ -420,12 +556,18 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
       safe('roofs', roofs);
       safe('water', water);
       safe('neon', neonGround);
+      safe('ground', groundFallback);
       safe('wet', wet);
       safe('shadows', shadows);
+      safe('sun', followSun);
+      safe('manhunt', manhuntCard);
+      safe('hidden', keepHidden);
       safe('routemap', routeMap);
       if (jumpsFixed) safe('check', jumpCheck);
     }
     if (clouds) { clouds.position.set(CAM.position.x, -200, CAM.position.z); clouds.rotation.y = t * 0.002; const E = fx.env && fx.env.state; clouds.material.opacity = gfx() === 'neon' ? 0 : 0.55 + 0.4 * (E ? E.cloud || 0.5 : 0.5); clouds.visible = gfx() !== 'neon'; }
+    safe('sun', followSun);
+    safe('manhunt', manhuntCard); /* v187b: every frame, so the card closes promptly ~10 m away */
     safe('walk', () => stepWalkers(t, dt));
     safe('route', drawRoute);
     safe('blur', () => motionBlur(dt));
