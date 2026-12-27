@@ -10,7 +10,7 @@ export function initV168({ T, S, warp, fx, P }) {
   const ZONE = { e0: -1700, e1: 280, n0: -3900, n1: 3400 };
   const inside = (e, n) => e >= ZONE.e0 && e <= ZONE.e1 && n >= ZONE.n0 && n <= ZONE.n1;
   const HEAD = 60, PING = 90, ROUND = 8 * 60, TAG = 2.4;
-  let game = null, invite = null;
+  let game = null, invite = null, inviteMode = 'classic', inviteT0 = 0;
 
   const css = document.createElement('style');
   css.textContent = '.mh-btn{position:fixed;z-index:30;left:calc(.6rem + env(safe-area-inset-left));bottom:calc(64px + 1rem);padding:10px 14px;font:700 13px ui-monospace,monospace;color:#ffe9a8;background:#0b0e12;border:1px solid #ffcc66;border-radius:8px;cursor:pointer}.mh-card{position:fixed;z-index:31;left:50%;top:18%;transform:translateX(-50%);width:min(420px,92vw);background:rgba(8,10,14,.94);color:#f4efe4;border:1px solid #ffcc66;border-radius:12px;padding:14px 16px;font:14px/1.45 Georgia,serif}.mh-card button{margin:6px 6px 0 0;padding:8px 12px;font:700 13px ui-monospace,monospace;background:#14181c;color:#ffe9a8;border:1px solid #ffcc66;border-radius:6px;cursor:pointer}.mh-hud{position:fixed;z-index:30;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 12px;background:rgba(8,10,14,.88);color:#ffe9a8;border:1px solid #ffcc66;border-radius:8px;font:600 13px ui-monospace,monospace}';
@@ -68,6 +68,9 @@ export function initV168({ T, S, warp, fx, P }) {
   };
 
   function code() { return Math.random().toString(36).slice(2, 4); }
+  /* v187: round start as seconds mod 1000, base36, 2 chars, so joiners share the host clock */
+  const stamp = t0 => Math.round(((performance.timeOrigin || Date.now() - performance.now()) + t0) / 1000 % 1000).toString(36).padStart(2, '0');
+  const unstamp = (s2, t0) => { const v = parseInt(s2, 36); if (!(v >= 0)) return t0; const nowS = ((performance.timeOrigin || Date.now() - performance.now()) + performance.now()) / 1000; let d = (nowS % 1000) - v; if (d < -500) d += 1000; if (d > 500) d -= 1000; return performance.now() - Math.max(0, d) * 1000; };
   function host(mode) {
     hideCard();
     show('<b>Your role</b>', [
@@ -94,7 +97,8 @@ export function initV168({ T, S, warp, fx, P }) {
     while (r < wantR) { bots.push(mk('R', e0 + (r + 1) * 14, n0 + 10, 0x3a7d32)); r++; }
     }
     game = { id, mode: opt.mode, me: opt.role, host: !!opt.host, t0: performance.now(), bots, outSince: 0, pingAt: HEAD, over: false, log: [] };
-    window.__mhG = 'M' + id + opt.role;
+    game.tag = () => 'M' + game.id + game.me + (game.mode === 'infection' ? 'I' : 'C') + stamp(game.t0);
+    window.__mhG = game.tag();
     info.state = opt.role; info.mode = opt.mode;
   }
   function stop() {
@@ -172,7 +176,7 @@ export function initV168({ T, S, warp, fx, P }) {
 
   return { info, update(t, dt) {
     const p = player();
-    if (p && !info.listed && window.__rideStops) {
+    if (p && window.__rideStops && !window.__rideStops.some(s => s.k === 'manhunt')) {
       info.listed = true;
       window.__rideStops.push({ k: 'manhunt', name: 'Manhunt · Market Place  (then press F)', go() {
         const q = player(); if (!q) return; q.pos.set(MUSTER.e, gAt(MUSTER.e, -MUSTER.n) + 1.7, -MUSTER.n + 3); q.yaw = Math.PI; if (fx) fx.cullT = 0;
@@ -186,9 +190,10 @@ export function initV168({ T, S, warp, fx, P }) {
       const openInvite = othersIn().find(v => (v.g || '').length >= 4);
       if (openInvite && invite !== openInvite.g.slice(0, 3)) {
         invite = openInvite.g.slice(0, 3);
+        inviteMode = openInvite.g[4] === 'I' ? 'infection' : 'classic'; inviteT0 = openInvite.g.length >= 7 ? unstamp(openInvite.g.slice(5, 7), performance.now()) : performance.now(); /* v187 */
         show('<b>Manhunt</b><p>Someone here is hosting a round across the town. Join, or leave it.</p>', [
-          ['Join as hunter', () => { begin({ mode: 'classic', role: 'H', host: false }); game.id = invite.slice(1); window.__mhG = invite + 'H'; }],
-          ['Join as runner', () => { begin({ mode: 'classic', role: 'R', host: false }); game.id = invite.slice(1); window.__mhG = invite + 'R'; }],
+          ['Join as hunter', () => { begin({ mode: inviteMode, role: 'H', host: false }); game.id = invite.slice(1); game.t0 = inviteT0; window.__mhG = game.tag(); }],
+          ['Join as runner', () => { begin({ mode: inviteMode, role: 'R', host: false }); game.id = invite.slice(1); game.t0 = inviteT0; window.__mhG = game.tag(); }],
           ['Not this time', () => { invite = 'no'; hideCard(); }]
         ]);
       }
@@ -197,13 +202,15 @@ export function initV168({ T, S, warp, fx, P }) {
     if (!game || !p || game.over) return;
     const elapsed = (performance.now() - game.t0) / 1000;
     const [e, n] = enOf(p);
-    if (game.host && game.bots.length) { const oth = fx.presence && fx.presence.others; let human = false; if (oth) for (const v of oth.values()) if ((v.g || '').startsWith('M' + game.id)) human = true; if (human) { for (const b of game.bots) b.mesh.removeFromParent(); game.bots = []; info.bots = 'stood down, people joined'; } }
+    if (game.host && game.bots.length && (game.humanR || game.humanH)) { /* v187: a joining person replaces a bot of the same role; the other side keeps its bots */
+      for (const b of game.bots) { if (b.replaced) continue; if ((b.role === 'R' && game.humanR > 0) || (b.role === 'H' && game.humanH > 0)) { b.replaced = true; b.out = true; b.mesh.removeFromParent(); if (b.role === 'R') game.humanR--; else game.humanH--; } }
+      game.bots = game.bots.filter(b => !b.replaced); info.bots = 'people joined, same-role bots stood down'; }
     if (game.lockE == null) { game.lockE = e; game.lockN = n; }
     if (game.me === 'H' && elapsed < HEAD) {
       if (Math.hypot(e - game.lockE, n - game.lockN) > 12) { p.pos.x = game.lockE; p.pos.z = -game.lockN; }
     }
     if (!inside(e, n)) game.outSince += dt; else game.outSince = 0;
-    if (game.me === 'R' && game.outSince > 120) { game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = 'M' + game.id + (game.me === 'H' ? 'H' : 'O'); }
+    if (game.me === 'R' && game.outSince > 120) { game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = game.tag(); }
 
     for (const b of game.bots) {
       if (b.out) { b.mesh.visible = game.me !== 'R'; continue; }
@@ -230,7 +237,7 @@ export function initV168({ T, S, warp, fx, P }) {
       placePerson(b.mesh, b.e, b.n);
       if (elapsed > HEAD && game.me === 'H' && b.role === 'R' && Math.hypot(e - b.e, n - b.n) < TAG) tagRunner(b);
       if (elapsed > HEAD && game.me === 'R' && b.role === 'H' && Math.hypot(e - b.e, n - b.n) < TAG) {
-        game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = 'M' + game.id + (game.me === 'H' ? 'H' : 'O');
+        game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = game.tag();
       }
     }
     /* the zone edge only shows when you are standing on it */
@@ -250,12 +257,14 @@ export function initV168({ T, S, warp, fx, P }) {
     if (elapsed > HEAD && game.me === 'R') {
       const oth = (fx.presence && fx.presence.others) || new Map();
       for (const v of oth.values()) if ((v.g || '') === 'M' + game.id + 'H' && Math.hypot(e - v.x, n - (-v.z)) < TAG) {
-        game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = 'M' + game.id + (game.me === 'H' ? 'H' : 'O');
+        game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = game.tag();
       }
     }
     if (elapsed >= game.pingAt) { for (const b of game.bots) if (b.role === 'R') b.ping = [b.e, b.n]; ping(); game.pingAt += PING; }
 
-    const runnersLeft = (game.me === 'R' ? 1 : 0) + game.bots.filter(b => b.role === 'R' && !b.out).length;
+    let humanR = 0, humanH = 0; { const oth = (fx.presence && fx.presence.others) || new Map(); for (const v of oth.values()) { const g = v.g || ''; if (!g.startsWith('M' + game.id)) continue; if (g[3] === 'R') humanR++; else if (g[3] === 'H') humanH++; } }
+    game.humanR = humanR; game.humanH = humanH;
+    const runnersLeft = (game.me === 'R' ? 1 : 0) + humanR + game.bots.filter(b => b.role === 'R' && !b.out).length;
     if (game.me === 'O') { /* still watching */ }
     if (runnersLeft === 0 && elapsed > HEAD) return end(game.mode === 'infection' ? 'The hunters got everyone.' : 'Hunters win. Every runner was tagged.');
     if (elapsed > HEAD + ROUND && runnersLeft > 0) return end('Runners win. Time ran out with someone still free.');

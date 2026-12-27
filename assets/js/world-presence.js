@@ -71,7 +71,8 @@ export function initPresence(o) {
       const r = await fetch('/api/visitors', first ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vid }), cache: 'no-store' } : { cache: 'no-store' });
       if (!r.ok) return; const d = await r.json(); if (typeof d.total !== 'number') return; if (first && (d.counted === true || d.counted === false && !d.reason)) localStorage.setItem('jx_counted', '1');
       total = d.total; fx.presence.total = total; render(); } catch (_) {} })(); // unavailable: stay hidden
-  timer = setInterval(beat, EVERY); setTimeout(beat, 1500);
+  let every = EVERY; timer = setInterval(beat, EVERY); /* v187: about 1 s updates while a Manhunt round is on, for the 2.4 m tag */
+  setInterval(() => { const want = window.__mhG ? 1000 : EVERY; if (want !== every && timer) { every = want; clearInterval(timer); timer = setInterval(beat, every); } }, 1000); setTimeout(beat, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) beat(); });
   addEventListener('pagehide', () => { try { navigator.sendBeacon && navigator.sendBeacon('/api/presence', new Blob([JSON.stringify({ sid, x: 0, z: 0, bye: 1 })], { type: 'application/json' })); } catch (_) {} });
   const o3 = new T.Object3D();
