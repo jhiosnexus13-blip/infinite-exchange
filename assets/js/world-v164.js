@@ -99,13 +99,24 @@ export function initV164({ T, S, warp, P }) {
   let seat = null;
   const bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:144;display:none';
+  bar.id = 'v164-bar';
   const btn = document.createElement('button'); btn.type = 'button';
-  btn.style.cssText = 'padding:12px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:8px';
+  btn.style.cssText = 'min-height:44px;min-width:44px;padding:10px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:10px;cursor:pointer;touch-action:manipulation';
   bar.appendChild(btn); document.body.appendChild(bar);
+  ['pointerdown', 'touchstart'].forEach(ev => bar.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   const player = () => P || (window.__world && window.__world.player);
   const busy = () => window.__ieInside || (window.__fx163 && window.__fx163.seat);
-  btn.onclick = () => { if (seat) leave(); else if (info._near) sit(info._near); };
-  addEventListener('keydown', e => { if (e.code !== 'KeyF' || busy()) return; if (seat) { e.preventDefault(); leave(); } else if (info._near) { e.preventDefault(); sit(info._near); } }, true);
+  const hint164 = (a, fb) => (window.__ieInput && window.__ieInput.hint) ? window.__ieInput.hint(a) : fb;
+  btn.onclick = (e) => { if (e) e.stopPropagation(); if (seat) leave(); else if (info._near) sit(info._near); };
+  addEventListener('keydown', e => { if (busy()) return; const ae = document.activeElement; if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return;
+    if (e.code === 'Escape' && seat) { e.preventDefault(); leave(); return; }
+    if (e.code === 'KeyF') { if (seat) { e.preventDefault(); leave(); } else if (info._near) { e.preventDefault(); sit(info._near); } }
+  }, true);
+  const reg164 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v164', {
+    isActive: () => !!seat, exit: () => { if (!seat) return false; leave(); return true; },
+    interact: () => { if (seat) { leave(); return true; } if (info._near) { sit(info._near); return true; } return false; }
+  });
+  reg164(); setTimeout(reg164, 1200);
   function sit(n) { seat = n; info.seat = n.name; }
   function leave() { const p = player(); seat = null; info.seat = null; if (p) p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
 
@@ -130,7 +141,7 @@ export function initV164({ T, S, warp, P }) {
     if (seat) {
       window.__trainRiding = true;
       const q = seat.q; if (q) { p.pos.set(q.x, q.y + 1.15, q.z); }
-      btn.textContent = 'GET OFF  (F)'; bar.style.display = 'block'; info._near = null; return;
+      btn.textContent = 'GET OFF (' + hint164('back', 'F/Esc') + ')'; bar.style.display = 'block'; info._near = null; return;
     }
     let near = null;
     const consider = (list, name) => { for (const c of list) if (c.q && Math.hypot(c.q.x - p.pos.x, c.q.z - p.pos.z) < 2.4) near = Object.assign(c, { name }); };

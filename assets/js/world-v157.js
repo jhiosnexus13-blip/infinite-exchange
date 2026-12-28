@@ -119,6 +119,12 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     const L = legs[k]; info.state = 'takeoff';
     queue(L.takeoff, () => { if (how === 'tour') { info.state = 'tour'; queue([{ v: L.tourV, pts: TOUR }], land); nextLeg(); } else { info.state = 'free'; st.mode = 'free'; st.spd = k === 'heli' ? 25 : 40; st.vy = 0; } }); nextLeg(); }
   info.start = start; info.land = () => st.k && land();
+  const reg157 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v157', {
+    isActive: () => st.mode !== 'parked',
+    exit: () => { if (st.mode === 'parked') return false; if (info.state !== 'landing') land(); return true; },
+    interact: () => { if (st.mode === 'parked' && near && ui.style.display === 'block') { if (!menu) openMenu(); return true; } return false; }
+  });
+  reg157(); setTimeout(reg157, 1200);
 
   /* ---- UI: prompt, menu, flight pad ---- */
   const css = 'position:fixed;z-index:60;font:600 14px system-ui,sans-serif;color:#eafff5;background:rgba(6,20,18,.82);border:1px solid #2fe6b0;border-radius:12px;';
@@ -153,6 +159,7 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   addEventListener('pointerup', () => { dragSteer = 0; }, true);
   function flightSteer(K) {
     let s = (K.right ? 1 : 0) - (K.left ? 1 : 0);
+    if (!s && window.__ieFlyPad && Math.abs(window.__ieFlyPad.steer || 0) > 0.12) s = window.__ieFlyPad.steer;
     if (!s) { const lx = stickX('stickL'), rx = stickX('stickR'); s = Math.abs(lx) > 0.12 ? lx : (Math.abs(rx) > 0.12 ? rx : 0); }
     if (!s && dragSteer) { if (performance.now() - dragSeen > 220) dragSteer *= 0.8; if (Math.abs(dragSteer) < 0.02) dragSteer = 0; s = dragSteer; }
     return Math.max(-1, Math.min(1, s));
@@ -179,13 +186,13 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
       if (Math.hypot(tmp2.x, tmp2.z) > 0.2) { const ny = Math.atan2(-tmp2.x, -tmp2.z); let d = ny - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.bank = st.k === 'plane' && !L.low ? Math.max(-0.5, Math.min(0.5, d * 6)) : 0; st.yaw += d * Math.min(1, dt * (L.low && st.k === 'heli' ? 1.5 : 6)); }
       if (u >= 1) nextLeg(); }
     else if (st.mode === 'free') { const K = st.keys, heli = st.k === 'heli';
-      st.spd = Math.max(heli ? 0 : 25, Math.min(heli ? 45 : 70, st.spd + ((K.fast ? 1 : 0) - (K.slow ? 1 : 0)) * (heli ? 10 : 12) * dt));
+      const gpT = (window.__ieFlyPad && window.__ieFlyPad.throttle) || 0; st.spd = Math.max(heli ? 0 : 25, Math.min(heli ? 45 : 70, st.spd + (((K.fast ? 1 : 0) - (K.slow ? 1 : 0)) + gpT) * (heli ? 10 : 12) * dt));
       /* v188f: one steering value, +1 = full right, -1 = full left, shared by keyboard, flight pad, touch sticks and mouse drag.
          Yaw grows to the left, so a right input lowers yaw. Coordinated turn: the plane banks into the turn (right input = right wing down,
          which is negative rotation.z because the nose points to local -Z), bank follows the turn rate, and it rolls back level on release. */
       const steer = flightSteer(K); const turn = -steer * (heli ? 0.8 : 0.5); st.yaw += turn * dt;
       const wantBank = heli ? 0 : -steer * 0.62; st.bank = (st.bank || 0) + (wantBank - (st.bank || 0)) * Math.min(1, dt * (steer ? 3 : 2.2));
-      st.vy = ((K.up ? 1 : 0) - (K.down ? 1 : 0)) * (heli ? 8 : 12);
+      const gpC = (window.__ieFlyPad && window.__ieFlyPad.climb) || 0; st.vy = (((K.up ? 1 : 0) - (K.down ? 1 : 0)) + gpC) * (heli ? 8 : 12);
       st.x += -Math.sin(st.yaw) * st.spd * dt; st.z += -Math.cos(st.yaw) * st.spd * dt; st.y += st.vy * dt;
       const g = gAt(st.x, st.z); if (st.y < g + FLOOR) st.y += (g + FLOOR - st.y) * Math.min(1, dt * 4); if (st.y > CEIL) st.y += (CEIL - st.y) * Math.min(1, dt * 2);
       const out = st.x < -1500 || st.x > 600 || st.z < -4600 || st.z > 3500; if (out) { const [cx, cz] = W(-300, 1500); const want = Math.atan2(-(cx - st.x), -(cz - st.z)); let d = want - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.yaw += d * Math.min(1, dt * 1.2); }

@@ -26,6 +26,71 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     errs: []
   };
   window.__fx188 = info;
+
+  /* ---------------- 0. Universal Input-Action Layer (Touch / Mouse+Keyboard / Gamepad) ---------------- */
+  const ieVehicles = new Map();
+  const ieInput = {
+    kind: (document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches) ? 'touch' : 'key',
+    padStyle: 'xbox',
+    setInput(k, padId) {
+      this.kind = k || 'key';
+      if (padId) {
+        if (/playstation|dualsense|dualshock|054c|ps[345]/i.test(padId)) this.padStyle = 'ps';
+        else if (/nintendo|switch|pro controller|joy-con|057e/i.test(padId)) this.padStyle = 'switch';
+        else this.padStyle = 'xbox';
+      }
+      document.body.dataset.ieInput = this.kind;
+    },
+    hint(action) {
+      if (this.kind === 'touch') return 'Tap';
+      if (this.kind === 'pad') {
+        const ps = this.padStyle === 'ps', sw = this.padStyle === 'switch';
+        if (action === 'interact') return ps ? '✕' : sw ? 'Ⓑ' : 'Ⓐ';
+        if (action === 'back')     return ps ? '○' : sw ? 'Ⓐ' : 'Ⓑ';
+        if (action === 'bell')     return ps ? '□' : sw ? 'Ⓨ' : 'Ⓧ';
+        if (action === 'deck')     return ps ? '△' : sw ? 'Ⓧ' : 'Ⓨ';
+        return ps ? '✕' : 'Ⓐ';
+      }
+      if (action === 'back') return 'F/Esc';
+      if (action === 'bell') return 'B';
+      if (action === 'deck') return 'C';
+      return 'F';
+    },
+    registerVehicle(id, handlers) { ieVehicles.set(id, handlers); },
+    isRiding() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive()) return true; return false; },
+    exitVehicle() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.exit && h.exit()) return true; return false; },
+    interact() {
+      for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.interact && h.interact()) return true;
+      for (const h of ieVehicles.values()) if (h.interact && h.interact()) return true;
+      return false;
+    },
+    bell() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.bell && h.bell()) return true; return false; },
+    toggleDeck() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.toggleDeck && h.toggleDeck()) return true; return false; }
+  };
+  window.__ieInput = ieInput;
+  document.body.dataset.ieInput = ieInput.kind;
+  addEventListener('pointerdown', e => ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'), { capture: true, passive: true });
+  addEventListener('keydown', e => {
+    ieInput.setInput('key');
+    if (e.code === 'Escape') {
+      const ae = document.activeElement;
+      if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) {
+        ae.blur();
+        if (window.__chat && window.__chat.info && window.__chat.info.open) window.__chat.close();
+        return;
+      }
+      const mp = document.getElementById('v115panel');
+      if (mp && !mp.hidden) { const b = document.getElementById('v115btn'); if (b) b.click(); else mp.hidden = true; e.preventDefault(); return; }
+      if (window.__chat && window.__chat.info && window.__chat.info.open) { window.__chat.close(); e.preventDefault(); return; }
+      if (ieInput.exitVehicle()) { e.preventDefault(); }
+    }
+  }, { capture: true });
+  if (!document.getElementById('v188-uni-css')) {
+    const ucss = document.createElement('style'); ucss.id = 'v188-uni-css';
+    ucss.textContent = '#v163-bar button,#v164-bar button,.wtrain button,.wsoc button,#v188-amb-hud button,#v188-amb-menu button{min-height:44px;min-width:44px;touch-action:manipulation;cursor:pointer}
+#v163-bar button:focus-visible,#v164-bar button:focus-visible,#v188-amb-hud button:focus-visible,#v188-amb-menu button:focus-visible{outline:3px solid #ffe14a!important;outline-offset:2px!important}';
+    document.head.appendChild(ucss);
+  }
   if (window.IE_V188 === false) { info.off = true; return { info, update() {} }; }
 
   const safe = (name, fn) => { try { fn(); } catch (e) { info.errs.push(name + ': ' + (e && e.message || e)); } };

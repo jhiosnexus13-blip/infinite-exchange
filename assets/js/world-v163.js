@@ -235,13 +235,15 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   sign('GREAT YARMOUTH\nHIGH SCHOOL', -133, 1790, 0, 7, 1.5, 4);
   info.track = true;
 
-  /* ---------- UI ---------- */
-  const bar = document.createElement('div');
-  bar.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:143;display:none;gap:8px';
-  const btn = document.createElement('button'); btn.type = 'button';
-  btn.style.cssText = 'padding:12px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:8px';
-  const btn2 = document.createElement('button'); btn2.type = 'button'; btn2.style.cssText = btn.style.cssText;
-  bar.append(btn, btn2); document.body.appendChild(bar);
+  /* ---------- UI (v188 universal touch/key/gamepad) ---------- */
+  const bar = document.createElement('div'); bar.id = 'v163-bar';
+  bar.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:143;display:none;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)';
+  const btnCss = 'min-height:44px;min-width:44px;padding:10px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:10px;cursor:pointer;touch-action:manipulation';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.style.cssText = btnCss;
+  const btn2 = document.createElement('button'); btn2.type = 'button'; btn2.style.cssText = btnCss;
+  const btnDeck = document.createElement('button'); btnDeck.type = 'button'; btnDeck.style.cssText = btnCss; btnDeck.style.display = 'none';
+  bar.append(btn, btnDeck, btn2); document.body.appendChild(bar);
+  ['pointerdown', 'touchstart'].forEach(ev => bar.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   let seat = null, near = null;
   function bell() {
     try { const AC = window.AudioContext || window.webkitAudioContext; const ac = bell.ac || (bell.ac = new AC());
@@ -252,9 +254,26 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   function alight() { const p = player(); if (!seat || !p) return; const s = seat; seat = null; info.seat = null;
     if (s.bus) { s.bus.bell = false; const v = new T.Vector3(-2.1, 0, 1); s.bus.g.updateMatrixWorld(true); const w = s.bus.g.localToWorld(v); p.pos.set(w.x, gAt(w.x, w.z) + 1.7, w.z); }
     else p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
-  btn.onclick = () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
-  btn2.onclick = () => { if (seat) alight(); };
-  addEventListener('keydown', e => { if (e.code !== 'KeyF' && e.code !== 'KeyB') return; if (window.__ieInside) return; if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); e.preventDefault(); } else if (e.code === 'KeyF' && !seat && near) { board(near); e.preventDefault(); } else if (e.code === 'KeyF' && seat && !seat.bus) { alight(); e.preventDefault(); } }, true);
+  const isTyping = () => { const a = document.activeElement; return !!(a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)); };
+  const hint = (a, fb) => (window.__ieInput && window.__ieInput.hint) ? window.__ieInput.hint(a) : fb;
+  function toggleDeck() { if (!seat || !seat.bus || !seat.bus.route.deck) return false; seat.upper = !seat.upper; return true; }
+  btn.onclick = (e) => { if (e) e.stopPropagation(); if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
+  btn2.onclick = (e) => { if (e) e.stopPropagation(); if (seat) alight(); };
+  btnDeck.onclick = (e) => { if (e) e.stopPropagation(); toggleDeck(); };
+  addEventListener('keydown', e => { if (isTyping() || window.__ieInside) return;
+    if (e.code === 'Escape' && seat) { alight(); e.preventDefault(); e.stopPropagation(); return; }
+    if (e.code === 'KeyC' && seat && seat.bus && seat.bus.route.deck) { toggleDeck(); e.preventDefault(); return; }
+    if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; e.preventDefault(); return; }
+    if (e.code === 'KeyF') { if (!seat && near) { board(near); e.preventDefault(); } else if (seat) { alight(); e.preventDefault(); } }
+  }, true);
+  const reg163 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v163', {
+    isActive: () => !!seat,
+    exit: () => { if (!seat) return false; alight(); return true; },
+    interact: () => { if (seat) { alight(); return true; } if (near) { board(near); return true; } return false; },
+    bell: () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; return true; } return false; },
+    toggleDeck
+  });
+  reg163(); setTimeout(reg163, 1200);
   function along(path, x, z) { let best = 0, bd = 1e18; const step = Math.max(2, path.L / 90); for (let s = 0; s <= path.L; s += step) { const q = path.at(s), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = s; } } return best; }
   function board(n) { const p = player(); if (!p || seat) return; if (n.kind === 'bus' && n.snap != null) { n.bus.s = n.snap; n.bus.wait = 2; } seat = n.kind === 'bus' ? { bus: n.bus } : n.kind === 'rail' ? { rail: true } : { ride: n.ride }; info.seat = n.name; if (n.kind === 'rail') railBus.wait = 0; if (n.kind === 'bus') p.yaw = yawOf(n.bus.route.path.at(n.bus.s)); else if (n.kind === 'rail') p.yaw = yawOf(rail.at(railBus.s)); }
 
@@ -274,17 +293,19 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
-      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); p.pos.copy(b.g.localToWorld(v));
+      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); if (b.route.deck && seat.upper === false) v.y = Math.max(1.85, v.y - 1.55); p.pos.copy(b.g.localToWorld(v));
         if (seat.busYaw == null) seat.busYaw = b.g.rotation.y; const look = p.yaw - seat.busYaw; p.yaw = b.g.rotation.y + look; seat.busYaw = b.g.rotation.y; }
       else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 2.15, q.z); }
       else if (seat.ride === gallop) { const a = gallop.a, x = gallop.root.position.x + Math.cos(a) * 3.6, z = gallop.root.position.z + Math.sin(a) * 3.6; p.pos.set(x, gallop.root.position.y + 2.1, z); }
       else if (seat.ride && seat.ride.path) { const c = seat.ride; c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); p.pos.set(q.x, q.y + 1.5, q.z); }
       else if (seat.ride === drop) { p.pos.set(drop.x, drop.car.position.y + 0.8, drop.z); }
-      btn2.style.display = 'block'; btn2.textContent = 'GET OFF  (F)';
-      if (seat.bus) { btn.style.display = 'block'; btn.textContent = seat.bus.bell ? 'BELL RUNG' : 'BELL  (B)'; } else btn.style.display = 'none';
+      btn2.style.display = 'block'; btn2.textContent = 'GET OFF (' + hint('back', 'F/Esc') + ')';
+      if (seat.bus) { btn.style.display = 'block'; btn.textContent = seat.bus.bell ? 'BELL RUNG' : 'BELL (' + hint('bell', 'B') + ')';
+        if (seat.bus.route.deck) { btnDeck.style.display = 'block'; btnDeck.textContent = (seat.upper === false ? 'TOP DECK' : 'LOWER DECK') + ' (' + hint('deck', 'C') + ')'; } else btnDeck.style.display = 'none';
+      } else { btn.style.display = 'none'; btnDeck.style.display = 'none'; }
       bar.style.display = 'flex'; return;
     }
-    btn2.style.display = 'none'; window.__trainRiding = false; near = null;
+    btn2.style.display = 'none'; btnDeck.style.display = 'none'; window.__trainRiding = false; near = null;
     for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: b.route.name }; break; } }
     if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 9) {
       const b = buses.filter(x => x.route === s.r).sort((a, c) => Math.hypot(a.g.position.x - p.pos.x, a.g.position.z - p.pos.z) - Math.hypot(c.g.position.x - p.pos.x, c.g.position.z - p.pos.z))[0];
@@ -293,6 +314,6 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     if (!near) for (const c of cars) { const q = c.path.at(0); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 5 || Math.hypot(c.car.position.x - p.pos.x, c.car.position.z - p.pos.z) < 3) { near = { kind: 'ride', ride: c, name: c.name }; break; } }
     if (!near && Math.hypot(gallop.root.position.x - p.pos.x, gallop.root.position.z - p.pos.z) < 6) near = { kind: 'ride', ride: gallop, name: 'Gallopers' };
     if (!near && Math.hypot(drop.x - p.pos.x, drop.z - p.pos.z) < 4) near = { kind: 'ride', ride: drop, name: 'Sky Drop' };
-    if (near) { btn.style.display = 'block'; btn.textContent = 'RIDE  ' + near.name + '  (F)'; bar.style.display = 'flex'; } else bar.style.display = 'none';
+    if (near) { btn.style.display = 'block'; btn.textContent = 'RIDE ' + near.name + ' (' + hint('interact', 'F') + ')'; bar.style.display = 'flex'; } else bar.style.display = 'none';
   } };
 }

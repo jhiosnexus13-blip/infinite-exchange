@@ -495,7 +495,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 10. version tag + auto quality ---------------- */
   function tag() {
-    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v187b preview';
+    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v188';
     el.style.cssText = 'position:fixed;z-index:40;right:6px;bottom:4px;font:600 10px ui-monospace,monospace;color:#bff8ff;background:rgba(0,10,14,.55);padding:2px 6px;border-radius:4px;pointer-events:none';
     document.body.appendChild(el);
   }
