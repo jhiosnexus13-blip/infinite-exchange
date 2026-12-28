@@ -140,7 +140,7 @@ function update(t, dt) {
   if (S.background && E.bg0) S.background.copy(E.bg0).lerp(col('dayBg', gloom > 0.5 ? 0x45525a : 0x3a6a8a), dk * 0.85);
   if (fx.sky && fx.sky.uniforms.uDay) { fx.sky.uniforms.uDay.value = dk; fx.sky.uniforms.uGloom.value = gloom; } if (fx.sea && fx.sea.uniforms.uDay) fx.sea.uniforms.uDay.value = dk; // v45: daylight blue sea
   if (S.fog && E.fogC0) { S.fog.color.copy(E.fogC0).lerp(col('dayFog', 0x5d7a80), dk * 0.7); S.fog.density = E.fogD0 * E.fogK * (LITE ? 0.8 : 1); }
-  for (const a of E.amb) a.intensity = 1.2 + dk * 1.6;
+  if (!(fx.earth && fx.earth.info && fx.earth.info.sky)) { for (const a of E.amb) a.intensity = 1.2 + dk * 1.6; }
   if (fx.goldMat && fx.goldMat.uniforms.uGlow) fx.goldMat.uniforms.uGlow.value = 0.8 + night * 1.0;
   if (fx.lmMat) fx.lmMat.opacity = 0.6 + night * 0.4;
   if (fx.wheel) fx.wheel.traverse(o => { if (o.isLineSegments || o.isLineLoop) { o.material.color.setHex(night > 0.5 ? 0xff7ad9 : 0x00ff9d); } });
@@ -158,6 +158,6 @@ function update(t, dt) {
   }
   if (E.foam && !RED) { const sp = Math.max(0.22, Math.min(0.95, 1.8 / wp + w * 0.25)), ph = (t * sp) % 1; E.foam.position.x = -ph * (4.5 + wh * 2.5); E.foamMat.opacity = Math.min(0.85, (0.18 + wh * 0.22) * Math.sin(ph * Math.PI) + 0.12); }
   if (!RED) rainUpdate(dt);
-  if (E.storm && !RED) { E.nextFlash -= dt; if (E.nextFlash <= 0) { E.flash = 1; E.nextFlash = 4 + Math.random() * 12; } }
-  if (E.flash > 0) { E.flash = Math.max(0, E.flash - dt * 3.5); const f = E.flash > 0.6 || (E.flash > 0.2 && E.flash < 0.35) ? E.flash : 0; E.flashEl.style.opacity = (f * 0.55).toFixed(2); if (S.background) S.background.lerp(col('fl', 0xc8d4ff), f * 0.7); }
+  /* v190: disabled screen-wide white lightning flash overlay (caused continuous screen flashing) */
+  if (E.flashEl && E.flashEl.style.opacity !== '0') E.flashEl.style.opacity = '0';
 }

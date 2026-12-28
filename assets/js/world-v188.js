@@ -211,13 +211,112 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     return d * d * (3 - 2 * d);
   }
 
+  /* v190: Real Great Yarmouth Sun & phase-shaded Moon discs pinned inside far plane (zero grey-disc clipping at any CAM.far) */
+  let sunDisc = null, moonDisc = null, lastMoonPhase = -1;
+  function pinFarMat(mat) {
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999990;');
+    };
+    mat.customProgramCacheKey = () => 'v190-celestial-far';
+    return mat;
+  }
+  function makeSunTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grd.addColorStop(0.0, 'rgba(255,254,240,1.0)');
+    grd.addColorStop(0.18, 'rgba(255,246,205,0.95)');
+    grd.addColorStop(0.35, 'rgba(255,226,155,0.38)');
+    grd.addColorStop(0.7, 'rgba(255,205,120,0.08)');
+    grd.addColorStop(1.0, 'rgba(255,200,110,0.0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx;
+  }
+  const moonCanvas = document.createElement('canvas'); moonCanvas.width = 128; moonCanvas.height = 128;
+  const moonTex = new T.CanvasTexture(moonCanvas); moonTex.colorSpace = T.SRGBColorSpace;
+  function paintMoonPhase(phase) {
+    const g = moonCanvas.getContext('2d'); g.clearRect(0, 0, 128, 128);
+    const cx = 64, cy = 64, r = 34;
+    // Soft moonlight halo
+    const halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, 64);
+    halo.addColorStop(0, 'rgba(210,224,245,0.22)'); halo.addColorStop(1, 'rgba(210,224,245,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, 128, 128);
+    // Render illuminated fraction pixel-accurately in northern hemisphere orientation
+    const id = g.getImageData(0, 0, 128, 128);
+    const d = id.data;
+    const ang = phase * Math.PI * 2;
+    const sx = Math.sin(ang), sz = -Math.cos(ang); // phase=0.5 (full) -> sz=+1
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const nx = (x - cx) / r, ny = (y - cy) / r;
+        const rr = nx * nx + ny * ny;
+        if (rr > 1) continue;
+        const nz = Math.sqrt(Math.max(0, 1 - rr));
+        const lit = Math.max(0, Math.min(1, (nx * sx + nz * sz) * 3.2 + 0.12));
+        // Subtle lunar maria pattern
+        const maria = 0.84 + 0.14 * Math.sin(nx * 4.2 + ny * 2.1) * Math.cos(ny * 3.7 - nx * 1.9);
+        const br = (0.07 + 0.93 * lit) * maria;
+        const edge = Math.min(1, (1 - Math.sqrt(rr)) * 14);
+        const idx = (y * 128 + x) * 4;
+        d[idx] = Math.min(255, Math.round(244 * br));
+        d[idx + 1] = Math.min(255, Math.round(240 * br));
+        d[idx + 2] = Math.min(255, Math.round(226 * br));
+        d[idx + 3] = Math.min(255, Math.round(255 * edge * (0.18 + 0.82 * lit)));
+      }
+    }
+    g.putImageData(id, 0, 0);
+    moonTex.needsUpdate = true;
+  }
+  function ensureCelestials() {
+    if (sunDisc) return;
+    const sm = pinFarMat(new T.MeshBasicMaterial({ map: makeSunTexture(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+    sunDisc = new T.Mesh(new T.PlaneGeometry(220, 220), sm);
+    sunDisc.name = 'v190-sun-disc'; sunDisc.renderOrder = -9; sunDisc.frustumCulled = false;
+    root.add(sunDisc);
+    const mm = pinFarMat(new T.MeshBasicMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    moonDisc = new T.Mesh(new T.PlaneGeometry(115, 115), mm);
+    moonDisc.name = 'v190-moon-disc'; moonDisc.renderOrder = -9; moonDisc.frustumCulled = false;
+    root.add(moonDisc);
+  }
+  function updateCelestials() {
+    ensureCelestials();
+    const lvl = gfx();
+    const show = lvl !== 'neon' && !(window.__fx87 && window.__fx87.inside === 'viper');
+    if (!show || !CAM) { sunDisc.visible = false; moonDisc.visible = false; return; }
+    const E = fx.env && fx.env.state;
+    const cover = E && E.wx ? Math.min(1, Math.max(0, +E.cloud || 0)) : 0;
+    const sDir = fx.sunDir, mDir = fx.moonDir, astro = fx.astro;
+    if (sDir && sDir.y > -0.04) {
+      sunDisc.visible = true;
+      sunDisc.position.copy(CAM.position).addScaledVector(sDir, 1400);
+      sunDisc.quaternion.copy(CAM.quaternion);
+      const hor = Math.min(1, Math.max(0, (sDir.y + 0.04) / 0.14));
+      sunDisc.material.opacity = hor * (1 - 0.65 * cover);
+    } else {
+      sunDisc.visible = false;
+    }
+    if (mDir && mDir.y > -0.04) {
+      const ph = astro && typeof astro.moonPhase === 'number' ? astro.moonPhase : 0.5;
+      if (Math.abs(ph - lastMoonPhase) > 0.01) { lastMoonPhase = ph; paintMoonPhase(ph); }
+      moonDisc.visible = true;
+      moonDisc.position.copy(CAM.position).addScaledVector(mDir, 1400);
+      moonDisc.quaternion.copy(CAM.quaternion);
+      const hor = Math.min(1, Math.max(0, (mDir.y + 0.04) / 0.14));
+      const day = skyDay();
+      moonDisc.material.opacity = hor * (0.28 + 0.72 * (1 - day)) * (1 - 0.55 * cover);
+    } else {
+      moonDisc.visible = false;
+    }
+  }
+
+  let skyAppliedOnce = false;
   function applySky() {
     const lvl = gfx();
-    /* v188c: the HDRI dome stays up at night too; its shader blends it to a dark navy night sky from the real GY day value. */
+    /* v190: consistent environmentIntensity (eliminates the 2.0s 2.5x brightness flash between applySky and update) */
     const wantHdri = envTex && skyDome && (lvl === 'real' || lvl === 'solid');
     if (wantHdri) {
       if (S.environment !== envTex) S.environment = envTex;
-      if ('environmentIntensity' in S) S.environmentIntensity = (lvl === 'real' ? 1.05 : 0.85) * (0.07 + 0.93 * skyDay());
+      if ('environmentIntensity' in S) S.environmentIntensity = (lvl === 'real' ? 0.42 : 0.28) * (0.12 + 0.88 * skyDay());
       skyDome.visible = true;
       if (CAM && CAM.position) skyDome.position.copy(CAM.position);
       if (fx.skyMesh) fx.skyMesh.visible = false;
@@ -230,6 +329,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (fx.skyMesh) fx.skyMesh.visible = true;
       }
     }
+    skyAppliedOnce = true;
     lastGfx = lvl;
   }
 
@@ -357,7 +457,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     carsPlaced = true;
     const sedans = carProtos.filter(c => !c.van);
     const vans = carProtos.filter(c => c.van);
-    const cap = phone ? 55 : LITE ? 70 : 120;
+    /* v190: keep genuinely parked cars well-spaced, leaving room for circulating town traffic */
+    const cap = phone ? 30 : LITE ? 42 : 58;
     // Keep cars well spaced (>= 12 m apart) and away from road centrelines / junctions
     const chosen = [];
     const step = Math.max(1, Math.floor(spots.length / (cap * 2)));
@@ -379,6 +480,160 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       carGrp.add(clone);
     }
     info.cars = chosen.length;
+  }
+
+  /* ---------------- 3b. v190 Circulating Town Traffic (UK drive-on-left, OSM roads, bridge heights, near-player pool) ---------------- */
+  const trafficGrp = new T.Group(); trafficGrp.name = 'v190-traffic'; root.add(trafficGrp);
+  const trafficPool = [];
+  let trafficRoads = null;
+  let trafficReady = false;
+  const roadYCar = (x, z) => {
+    for (const f of window.__groundParts || []) {
+      try { const v = f(x, z, 14); if (v != null) return v; } catch (_) {}
+    }
+    return 0;
+  };
+  function buildTrafficRoads() {
+    if (trafficRoads) return trafficRoads;
+    const raw = fx.v121Data && fx.v121Data.roads;
+    if (!raw || !raw.length) return null;
+    const list = [];
+    for (const row of raw) {
+      const cls = row[0] | 0, flags = row[1] | 0, flat = row[4];
+      if (cls < 2 || !flat || flat.length < 4) continue;
+      const pts = [];
+      let len = 0;
+      for (let i = 0; i < flat.length; i += 2) {
+        const w = warp(flat[i], flat[i + 1]);
+        if (pts.length) len += Math.hypot(w.x - pts[pts.length - 1].x, w.z - pts[pts.length - 1].z);
+        pts.push({ x: w.x, z: w.z });
+      }
+      if (len < 42) continue;
+      // Precompute cumulative distances & midpoint for fast near-player lookup
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+      const mid = pts[pts.length >> 1];
+      const oneway = !!(flags & 2);
+      const speed = cls >= 5 ? 11.5 : cls === 4 ? 9.8 : cls === 3 ? 8.2 : 6.6;
+      list.push({ pts, cum, len, mx: mid.x, mz: mid.z, oneway, cls, speed });
+    }
+    trafficRoads = list;
+    return list;
+  }
+  function sampleRoad(r, s) {
+    s = Math.max(0, Math.min(r.len, s));
+    let lo = 0, hi = r.cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.cum[m] <= s) lo = m; else hi = m; }
+    const a = r.pts[lo], b = r.pts[hi], f = (s - r.cum[lo]) / ((r.cum[hi] - r.cum[lo]) || 1);
+    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+  }
+  function spawnTrafficCar(car, px, pz, seed) {
+    if (!trafficRoads || !trafficRoads.length) return false;
+    // Find drivable roads within 50..250 m of the player
+    const near = [];
+    for (let i = 0; i < trafficRoads.length; i++) {
+      const r = trafficRoads[i];
+      const d = Math.hypot(r.mx - px, r.mz - pz);
+      if (d > 28 && d < 260) near.push(r);
+    }
+    const pool = near.length ? near : trafficRoads;
+    const r = pool[Math.abs(Math.floor(seed * 9301 + 49297)) % pool.length];
+    const dir = r.oneway ? 1 : ((seed & 1) ? 1 : -1);
+    car.road = r;
+    car.dir = dir;
+    car.s = dir > 0 ? (r.len * (0.05 + ((seed * 17) % 60) / 100)) : (r.len * (0.95 - ((seed * 17) % 60) / 100));
+    car.speed = r.speed * (0.85 + ((seed * 13) % 30) / 100);
+    car.smYaw = null; car.smPitch = 0; car.smY = null;
+    return true;
+  }
+  function ensureTraffic() {
+    if (trafficReady || !carProtos || !carProtos.length) return;
+    if (!buildTrafficRoads() || !trafficRoads.length) return;
+    trafficReady = true;
+    const count = phone ? 16 : LITE ? 22 : 32;
+    const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
+    for (let i = 0; i < count; i++) {
+      const proto = carProtos[i % carProtos.length];
+      const mesh = proto.wrap.clone(true);
+      mesh.traverse(o => { if (o.isMesh) { o.castShadow = !phone; o.receiveShadow = true; } });
+      trafficGrp.add(mesh);
+      const car = { mesh, road: null, s: 0, dir: 1, speed: 8, smYaw: null, smPitch: 0, smY: null, x: 0, z: 0, seed: i + 1 };
+      spawnTrafficCar(car, px, pz, i * 7 + 3);
+      trafficPool.push(car);
+    }
+    info.traffic = trafficPool.length;
+  }
+  let trafficRespawnIdx = 0;
+  function stepTraffic(dt) {
+    if (!trafficReady) ensureTraffic();
+    if (!trafficPool.length) return;
+    const show = gfx() !== 'neon';
+    trafficGrp.visible = show;
+    if (!show) return;
+    const dtC = Math.min(dt, 0.06);
+    const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
+    const kYaw = 1 - Math.exp(-dtC * 7.0);
+    const kY = 1 - Math.exp(-dtC * 12.0);
+    for (let i = 0; i < trafficPool.length; i++) {
+      const c = trafficPool[i];
+      if (!c.road) continue;
+      // Simple headway check against other traffic cars to keep spacing natural
+      let slow = 1;
+      for (let j = 0; j < trafficPool.length; j++) {
+        if (i === j) continue;
+        const o = trafficPool[j];
+        const ddx = o.x - c.x, ddz = o.z - c.z;
+        const d2 = ddx * ddx + ddz * ddz;
+        if (d2 < 121 && c.smYaw != null) {
+          const fwd = ddx * Math.sin(c.smYaw) + ddz * Math.cos(c.smYaw);
+          if (fwd > 0 && fwd < 10.5) { slow = Math.min(slow, Math.max(0.15, (fwd - 4.5) / 6)); }
+        }
+      }
+      c.s += c.dir * c.speed * slow * dtC;
+      if (c.s < 2 || c.s > c.road.len - 2) {
+        // Turn around smoothly or recycle onto a road near the player
+        if (Math.hypot(c.x - px, c.z - pz) > 220) {
+          spawnTrafficCar(c, px, pz, ++trafficRespawnIdx * 11 + i);
+        } else if (!c.road.oneway) {
+          c.dir = -c.dir;
+          c.s = Math.max(2, Math.min(c.road.len - 2, c.s));
+        } else {
+          c.s = 2;
+        }
+      }
+      const pC = sampleRoad(c.road, c.s);
+      const pF = sampleRoad(c.road, c.s + c.dir * 2.4);
+      const pR = sampleRoad(c.road, c.s - c.dir * 2.4);
+      const dx = pF.x - pR.x, dz = pF.z - pR.z, dl = Math.hypot(dx, dz) || 1;
+      // UK drive on the LEFT: left of forward (dx, dz) in XZ (+X east, -Z north) is (dz/dl, -dx/dl)
+      const laneOff = c.road.oneway ? 0 : (c.road.cls >= 3 ? 1.65 : 1.35);
+      const lx = (dz / dl) * laneOff, lz = (-dx / dl) * laneOff;
+      const wx = pC.x + lx, wz = pC.z + lz;
+      c.x = wx; c.z = wz;
+      const distP = Math.hypot(wx - px, wz - pz);
+      if (distP > 290) {
+        spawnTrafficCar(c, px, pz, ++trafficRespawnIdx * 13 + i);
+        continue;
+      }
+      const yF = roadYCar(pF.x + lx, pF.z + lz);
+      const yR = roadYCar(pR.x + lx, pR.z + lz);
+      const yC = roadYCar(wx, wz);
+      const tY = Math.max(yC, (yF + yR) * 0.5);
+      const tYaw = Math.atan2(dx, dz);
+      const tPitch = Math.max(-0.22, Math.min(0.22, -Math.atan2(yF - yR, 4.8)));
+      if (c.smYaw == null) { c.smYaw = tYaw; c.smPitch = tPitch; c.smY = tY; }
+      else {
+        let dy = tYaw - c.smYaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        c.smYaw += dy * kYaw;
+        c.smPitch += (tPitch - c.smPitch) * kYaw;
+        c.smY += (tY - c.smY) * kY;
+      }
+      c.mesh.position.set(wx, c.smY, wz);
+      c.mesh.rotation.order = 'YXZ';
+      c.mesh.rotation.y = c.smYaw;
+      c.mesh.rotation.x = c.smPitch;
+    }
   }
 
   /* ---------------- 4. ONE People Layer: CC0 Quaternius Rigged Animated Humanoid GLBs ---------------- */
@@ -602,8 +857,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const idleAct = mixer.clipAction(fitClip((w.arch.elder || w.idx % 2 === 0) ? sharedClips.idleNeutral : sharedClips.idle));
     const chatAct = mixer.clipAction(fitClip((w.idx % 2 === 0 && sharedClips.interact) ? sharedClips.interact : sharedClips.idle));
 
-    const pace = w.isKid ? 1.28 : (w.arch.elder ? 0.78 : (0.88 + f1 * 0.24));
+    /* v190: match walk animation cadence to ground speed (w.sp) so feet never slide */
+    const baseSp = w.sp || (w.isKid ? 0.95 : 1.15);
+    const pace = w.isKid ? Math.max(0.85, Math.min(1.45, baseSp / 0.85)) : Math.max(0.65, Math.min(1.35, baseSp / 1.20));
     walkAct.timeScale = pace;
+    w.poseW = (w.kind === 'phone' || w.kind === 'chat') ? 1 : 0;
     walkAct.time = (w.idx * 0.47) % (sharedClips.walk.duration || 1);
     idleAct.time = (w.idx * 0.61) % (sharedClips.idle.duration || 1);
     chatAct.timeScale = 0.85;
@@ -785,13 +1043,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           if (w.state === 'walk') {
             w.state = (i % 3 === 0) ? 'idle_phone' : 'idle_stand';
             w.stateT = 4.0 + (i % 4) * 1.4;
-            w.walkAct.fadeOut(0.35);
-            w.idleAct.reset().fadeIn(0.35).play();
+            w.idleAct.reset().setEffectiveWeight(1).play();
+            w.walkAct.crossFadeTo(w.idleAct, 0.4, false);
           } else {
             w.state = 'walk';
             w.stateT = 10.0 + (i % 6) * 3.0;
-            w.idleAct.fadeOut(0.35);
-            w.walkAct.reset().fadeIn(0.35).play();
+            w.walkAct.reset().setEffectiveWeight(1).play();
+            w.idleAct.crossFadeTo(w.walkAct, 0.4, false);
           }
         }
         const L = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1;
@@ -802,8 +1060,15 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
         x = w.ax + (w.bx - w.ax) * w.t;
         z = w.az + (w.bz - w.az) * w.t;
-        yaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
-        w.curX = x; w.curZ = z; w.curYaw = yaw;
+        const targetYaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
+        if (w.curYaw == null) w.curYaw = targetYaw;
+        else {
+          let dy = targetYaw - w.curYaw;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          w.curYaw += dy * (1 - Math.exp(-dStep * 6.5));
+        }
+        yaw = w.curYaw;
+        w.curX = x; w.curZ = z;
       } else if (w.kind === 'kid' && w.parent) {
         const p = w.parent;
         yaw = p.curYaw || 0;
@@ -846,14 +1111,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           head.rotation.x += Math.sin(walkClock * 0.4 + w.ph * 1.7) * 0.04;
         }
       }
-      if (uArmR && fArmR) {
+      /* v190: smoothly damped anatomical arm pose so limbs never snap or clip into torso */
+      const wantPose = (w.state === 'phone' || w.state === 'idle_phone' || w.state === 'chat') ? 1 : 0;
+      w.poseW = (w.poseW || 0) + (wantPose - (w.poseW || 0)) * (1 - Math.exp(-dStep * 5.0));
+      if (uArmR && fArmR && w.poseW > 0.01) {
         if (w.state === 'phone' || w.state === 'idle_phone') {
-          uArmR.rotation.x += -0.85;
-          fArmR.rotation.x += -1.05;
+          uArmR.rotation.x += -0.52 * w.poseW;
+          fArmR.rotation.x += -0.72 * w.poseW;
         } else if (w.state === 'chat') {
-          const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph));
-          uArmR.rotation.x += -0.35 * gest;
-          fArmR.rotation.x += -0.50 * gest;
+          const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph)) * w.poseW;
+          uArmR.rotation.x += -0.28 * gest;
+          fArmR.rotation.x += -0.40 * gest;
         }
       }
     }
@@ -912,8 +1180,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
     const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
-    if (el && !/v188/.test(el.textContent || '')) {
-      el.textContent = (el.textContent || '').replace(/v187b?/i, 'v188') || 'v188';
+    if (el && !/v190/.test(el.textContent || '')) {
+      el.textContent = (el.textContent || '').replace(/v18[78]b?/i, 'v190') || 'v190';
     }
   }
 
@@ -1676,11 +1944,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (S.environment === envTex && 'environmentIntensity' in S) S.environmentIntensity = (lvl2 === 'real' ? 0.42 : 0.28) * (0.12 + 0.88 * day);
         info.skyNight = +skyNightU.value.toFixed(3);
       }
+      safe('celestials', updateCelestials);
+      safe('traffic', () => stepTraffic(dt));
       safe('walkers', () => stepWalkers(dt));
       safe('evanstree', () => updateEvansTree(dt));
       safe('ambient', () => updateAmbient(dt));
       acc += dt;
-      if (acc >= 2.0 || gfx() !== lastGfx) {
+      if (gfx() !== lastGfx) {
+        acc = 0;
+        safe('sky', applySky);
+        periodic();
+      } else if (acc >= 4.0) {
         acc = 0;
         periodic();
       }

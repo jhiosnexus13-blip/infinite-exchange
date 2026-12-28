@@ -189,7 +189,8 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     const N = ROUTE.length, dense = []; for (let i = 0; i < N; i++) { const p0 = ROUTE[(i + N - 1) % N], p1 = ROUTE[i], p2 = ROUTE[(i + 1) % N], p3 = ROUTE[(i + 2) % N], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), SEG = Math.max(2, Math.ceil(L / 1.5)); for (let k = 0; k < SEG; k++) dense.push(cr(p0, p1, p2, p3, k / SEG)); }
     const pts = dense.concat([dense[0]]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const TOT = cum[cum.length - 1];
     const at = s => { s = ((s % TOT) + TOT) % TOT; let lo = 1, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m + 1; else hi = m; } const i = lo, f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
-    const buses = []; const NB = (window.IE_V188 !== false) ? 0 : (LITE ? 2 : 3);
+    /* v190: old Market Gates block buses removed at source; real 3D buses on real routes serve Market Gates */
+    const buses = []; const NB = 0;
     for (let k = 0; k < NB; k++) { const b = new T.Group(); const body = new T.Mesh(new T.BoxGeometry(2.5, 2.5, 11.4), M(0x5b2a86)); body.position.y = 1.65; b.add(body);
       const win = new T.Mesh(new T.BoxGeometry(2.54, 0.85, 10.6), B(0x1b2733)); win.position.y = 2.15; b.add(win); const roof = new T.Mesh(new T.BoxGeometry(2.3, 0.15, 11), M(0xe8e8ea)); roof.position.y = 2.95; b.add(roof);
       const skirt = new T.Mesh(new T.BoxGeometry(2.52, 0.5, 11.4), M(0x2a2030)); skirt.position.y = 0.55; b.add(skirt);

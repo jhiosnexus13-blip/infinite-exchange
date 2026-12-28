@@ -184,7 +184,9 @@ function staticBuses(T, S, warp, info) {
   const mkProc = deck => { const g = new T.Group(), M = c => new T.MeshLambertMaterial({ color: c });
     const add = (c, w, h, d, y) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c)); m.position.y = y; g.add(m); };
     add(0x5b2a86, 2.55, deck ? 3.9 : 2.6, 11.0, deck ? 2.25 : 1.6); add(0x1b2430, 2.6, 0.85, 10.2, 2.15); if (deck) add(0x1b2430, 2.6, 0.85, 10.2, 3.6); return g; };
-  const placed = spots.map(s => { const g = new T.Group(), proc = mkProc(s.e === -494.5); if (window.IE_V188 === false) g.add(proc); else { proc.visible = false; g.visible = false; } const p = warp(s.e, s.n); g.position.set(p.x, 0, p.z); g.rotation.y = s.ry; grp.add(g); return { g, proc, s }; });
+  /* v190: exclude Market Gates stationary parked buses (-494.5 / -490.5, 452) so only real circulating 3D buses use the station */
+  const filteredSpots = spots.filter(s => !(Math.abs(s.n - 452) < 12 && s.e > -505 && s.e < -480));
+  const placed = filteredSpots.map(s => { const g = new T.Group(), proc = mkProc(s.e === -494.5); if (window.IE_V188 === false) g.add(proc); else { proc.visible = false; g.visible = false; } const p = warp(s.e, s.n); g.position.set(p.x, 0, p.z); g.rotation.y = s.ry; grp.add(g); return { g, proc, s }; });
   out.placed = placed.length;
   import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load('/assets/models/city-bus.glb', gl => {
     const src = gl.scene; let n = 0; src.traverse(c => { if (c.isMesh) n++; }); const L = new T.Box3().setFromObject(src).getSize(new V()).length();

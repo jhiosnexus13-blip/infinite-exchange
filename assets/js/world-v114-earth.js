@@ -176,48 +176,135 @@ export function initV114Earth(o) {
 
   const viperOn = () => !!(window.__fx87 && window.__fx87.inside === 'viper');
 
+  /* v190: Real astronomical Sun & Moon ephemeris for Great Yarmouth (52.6078 N, 1.7302 E).
+     World coordinates: +X = East, -Z = North, +Y = Up. */
+  const GY_LAT = 52.6078 * Math.PI / 180, GY_LON = 1.7302 * Math.PI / 180;
+  const RAD = Math.PI / 180, OBL = 23.4393 * RAD;
+  const moonVec = new T.Vector3(0, 0.5, -0.8);
+  const lightDir = new T.Vector3(0, 0.6, 0.8);
+  const fogDayClear = new T.Color(0xb7c8d4), fogDayGloom = new T.Color(0x8a97a0), fogNight = new T.Color(0x1a2430), fogTmp = new T.Color();
+  const sunCol = new T.Color(), moonCol = new T.Color(0x9ab4d8);
+  let lastAstroMs = -1e9;
+  const astro = { sunAlt: 0.4, sunAz: Math.PI, moonAlt: 0.3, moonAz: 0, moonPhase: 0.5, moonIllum: 0.5, live: true };
+
+  function azAltToWorld(az, alt, out) {
+    const ca = Math.cos(alt);
+    return out.set(ca * Math.sin(az), Math.sin(alt), -ca * Math.cos(az)).normalize();
+  }
+  function computeGYAstro(date) {
+    const d = date.getTime() / 86400000 - 10957.5;
+    const lw = -GY_LON;
+    const sid = (280.16 + 360.9856235 * d) * RAD - lw;
+    const M = (357.5291 + 0.98560028 * d) * RAD;
+    const C = (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) * RAD;
+    const Lsun = M + C + 102.9372 * RAD + Math.PI;
+    const sDec = Math.asin(Math.sin(Lsun) * Math.sin(OBL));
+    const sRa = Math.atan2(Math.sin(Lsun) * Math.cos(OBL), Math.cos(Lsun));
+    const sH = sid - sRa;
+    const sunAlt = Math.asin(Math.sin(GY_LAT) * Math.sin(sDec) + Math.cos(GY_LAT) * Math.cos(sDec) * Math.cos(sH));
+    const sunAz = Math.atan2(Math.sin(sH), Math.cos(sH) * Math.sin(GY_LAT) - Math.tan(sDec) * Math.cos(GY_LAT)) + Math.PI;
+    const Lm = (218.316 + 13.176396 * d) * RAD;
+    const Mm = (134.963 + 13.064993 * d) * RAD;
+    const Fm = (93.272 + 13.229350 * d) * RAD;
+    const mLon = Lm + 6.289 * RAD * Math.sin(Mm);
+    const mLat = 5.128 * RAD * Math.sin(Fm);
+    const mRa = Math.atan2(Math.sin(mLon) * Math.cos(OBL) - Math.tan(mLat) * Math.sin(OBL), Math.cos(mLon));
+    const mDec = Math.asin(Math.sin(mLat) * Math.cos(OBL) + Math.cos(mLat) * Math.sin(OBL) * Math.sin(mLon));
+    const mH = sid - mRa;
+    const moonAlt = Math.asin(Math.sin(GY_LAT) * Math.sin(mDec) + Math.cos(GY_LAT) * Math.cos(mDec) * Math.cos(mH));
+    const moonAz = Math.atan2(Math.sin(mH), Math.cos(mH) * Math.sin(GY_LAT) - Math.tan(mDec) * Math.cos(GY_LAT)) + Math.PI;
+    const synodic = 29.530588853;
+    const phase = ((((date.getTime() / 86400000 - 10962.76) % synodic) + synodic) % synodic) / synodic;
+    const illum = 0.5 * (1 - Math.cos(phase * Math.PI * 2));
+    astro.sunAlt = sunAlt; astro.sunAz = sunAz;
+    astro.moonAlt = moonAlt; astro.moonAz = moonAz;
+    astro.moonPhase = phase; astro.moonIllum = illum;
+    astro.sunAltDeg = +(sunAlt / RAD).toFixed(2);
+    astro.sunAzDeg = +(((sunAz / RAD) % 360 + 360) % 360).toFixed(1);
+    astro.moonAltDeg = +(moonAlt / RAD).toFixed(2);
+    astro.moonAzDeg = +(((moonAz / RAD) % 360 + 360) % 360).toFixed(1);
+  }
+
+  const skyOverride = (location.search.match(/[?&]sky=(day|night)/) || [])[1] || '';
+
   function update(/* t, dt */) {
     const E = fx.env && fx.env.state;
     const vip = viperOn();
-    if (sky) sky.visible = !vip;
+    const hdriSky = S.getObjectByName('v188-hdri-sky');
+    if (sky) sky.visible = !vip && !(hdriSky && hdriSky.visible);
     if (sunLight) sunLight.visible = !vip;
     if (hemi) hemi.visible = !vip;
     if (fx.skyMesh && window.IE_V114_SKY !== false) fx.skyMesh.visible = false;
     if (vip) return;
     if (sky) sky.position.copy(CAM.position);
-    const phase = E ? E.phase : 0.3;
-    const sunEl = Math.sin((phase - 0.05) * Math.PI * 2); /* >0 day; noon ~phase 0.30 */
-    const elevation = sunEl * 1.05; /* radians, ~60° at noon */
-    const azimuth = (phase - 0.3) * Math.PI * 2 + Math.PI; /* noon = south (−z) */
-    const phi = Math.PI / 2 - elevation;
-    sun.setFromSphericalCoords(1, phi, azimuth);
+
+    const nowMs = performance.now();
+    if (nowMs - lastAstroMs > 1000) {
+      lastAstroMs = nowMs;
+      computeGYAstro(new Date());
+    }
+
+    const manual = !!skyOverride || (E && !E.holdPhase);
+    let day;
+    if (!manual) {
+      azAltToWorld(astro.sunAz, astro.sunAlt, sun);
+      azAltToWorld(astro.moonAz, astro.moonAlt, moonVec);
+      const deg = astro.sunAlt / RAD;
+      const u = Math.min(1, Math.max(0, (deg + 6) / 16));
+      day = u * u * (3 - 2 * u);
+      if (E) E.day = day;
+      astro.live = true;
+    } else {
+      const phase = E ? E.phase : 0.3;
+      const sunEl = Math.sin((phase - 0.05) * Math.PI * 2);
+      const elevation = sunEl * 0.85;
+      const azimuth = (phase - 0.3) * Math.PI * 2 + Math.PI;
+      azAltToWorld(azimuth, elevation, sun);
+      azAltToWorld(azimuth + Math.PI, Math.max(0.25, -elevation * 0.7 + 0.3), moonVec);
+      day = Math.min(1, Math.max(0, sunEl * 2.2 + 0.5));
+      astro.live = false;
+    }
+    fx.sunDir = sun;
+    fx.moonDir = moonVec;
+    fx.astro = astro;
+
     if (sky && sky.material.uniforms.sunPosition) sky.material.uniforms.sunPosition.value.copy(sun);
-    const day = Math.min(1, Math.max(0, sunEl * 2.2 + 0.5));
     const gloom = E ? Math.min(1, (E.cloud || 0) * 0.6 + (E.rain || 0) * 0.4) : 0;
+
+    if (day > 0.08) {
+      lightDir.copy(sun);
+      if (lightDir.y < 0.22) { lightDir.y = 0.22; lightDir.normalize(); }
+    } else {
+      lightDir.copy(moonVec);
+      if (lightDir.y < 0.25) { lightDir.y = 0.25; lightDir.normalize(); }
+    }
+    fx.lightDir = lightDir;
+
     if (sunLight) {
       const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
       sunLight.target.position.set(px, 0, pz);
-      sunLight.position.copy(sun).multiplyScalar(280).add(sunLight.target.position);
-      /* v135: never let the sun drop so low that MeshStandard ground/roads read as black */
-      sunLight.intensity = Math.max(0.45, day * (2.35 - gloom * 1.15));
-      sunLight.color.setHSL(0.09 + day * 0.04, 0.32, 0.93 - (1 - day) * 0.15);
+      sunLight.position.copy(lightDir).multiplyScalar(220).add(sunLight.target.position);
+      const dayInt = day * (2.15 - gloom * 0.95);
+      const moonInt = (1 - day) * (0.38 + 0.22 * (astro.moonIllum || 0.5));
+      sunLight.intensity = Math.max(0.38, dayInt + moonInt);
+      sunCol.setHSL(0.08 + day * 0.04, 0.30 - day * 0.06, 0.88 + day * 0.07);
+      sunLight.color.copy(moonCol).lerp(sunCol, day);
     }
-    if (hemi) hemi.intensity = 0.55 + day * 0.35 * (1 - gloom * 0.4);
-    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.78 + day * (lite ? 0.35 : 0.45);
+    if (hemi) hemi.intensity = 0.42 + day * 0.38 * (1 - gloom * 0.35);
+    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.84 + day * (lite ? 0.22 : 0.28) * (1 - gloom * 0.18);
     if (sky) {
-      sky.material.uniforms.turbidity.value = 2.8 + gloom * 8 + (1 - day) * 2;
-      sky.material.uniforms.rayleigh.value = 0.6 + (1 - gloom) * 1.5 * day + (1 - day) * 0.2;
+      sky.material.uniforms.turbidity.value = 3.0 + gloom * 8 + (1 - day) * 2;
+      sky.material.uniforms.rayleigh.value = 0.5 + (1 - gloom) * 1.4 * day + (1 - day) * 0.2;
     }
     if (S.fog) {
-      S.fog.color.setHex(day > 0.35 ? (gloom > 0.5 ? 0x8a97a0 : 0xb7c8d4) : 0x1a2430);
+      fogTmp.copy(fogDayClear).lerp(fogDayGloom, gloom);
+      S.fog.color.copy(fogNight).lerp(fogTmp, day);
       const k = E && E.fogK ? E.fogK : 1;
-      /* v135: slightly heavier haze so the west-edge cutoff fades instead of a hard black plain */
       S.fog.density = (lite ? 0.00034 : 0.00025) * k;
       if (E) { E.fogD0 = lite ? 0.00115 : 0.0009; if (E.fogC0) E.fogC0.set(S.fog.color); }
     }
-    if (E && E.amb) for (const a of E.amb) a.intensity = 0.16 + day * 0.22;
+    if (E && E.amb) for (const a of E.amb) a.intensity = 0.18 + day * 0.20;
     if (window.IE_V114_OLDSEA === false && fx.sea && fx.sea.visible) { fx.sea.visible = false; info.oldSeaHidden = true; }
-    /* plaza neon PointLight — keep a little glow, don't wash the aerial */
     if (!info.dimmedPlaza) {
       S.traverse(obj => { if (obj.isPointLight && obj.color && obj.color.getHex() === 0x00ff9d) { obj.intensity = Math.min(obj.intensity, 8); obj.distance = obj.distance || 40; } });
       info.dimmedPlaza = true;

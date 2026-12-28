@@ -9,7 +9,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   if (window.IE_V163 === false) { info.off = true; return { info, update() {} }; }
   const grp = new T.Group(); grp.name = 'v163'; S.add(grp);
   const gAt = (x, z, yRef = 2) => { for (const f of window.__groundParts || []) { try { const v = f(x, z, yRef); if (v != null) return v; } catch (e) {} } return 0; };
-  const roadY = (x, z, mode = 0) => gAt(x, z, mode === 1 ? 12 : mode === -1 ? 0.2 : 1.5);
+  /* v190: use yRef=14 except underpasses (mode===-1) so buses ALWAYS sit on Haven/Herring/Breydon/Jellicoe bridge decks */
+  const roadY = (x, z, mode = 0) => gAt(x, z, mode === -1 ? 0.2 : 14);
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const BX = new T.BoxGeometry(1, 1, 1);
   const mat = c => new T.MeshBasicMaterial({ color: c });
@@ -42,7 +43,29 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z, mode }; };
     return { L, at };
   }
-  const enPath = (pts, modes) => fromWorld(pts.map(([e, n, y], idx) => { const [x, z] = W(e, n); const mode = modes ? (modes[idx] || 0) : 0; return { x, z, y: y == null ? roadY(x, z, mode) : y, mode }; }));
+  /* v190: insert smooth Catmull-Rom sub-samples at polyline corners so buses turn smoothly around bends & junctions */
+  const enPath = (pts, modes) => {
+    const raw = pts.map(([e, n, y], idx) => { const [x, z] = W(e, n); const mode = modes ? (modes[idx] || 0) : 0; return { x, z, y: y == null ? roadY(x, z, mode) : y, mode }; });
+    if (raw.length < 4) return fromWorld(raw);
+    const out = [raw[0]];
+    const N = raw.length;
+    for (let i = 0; i < N - 1; i++) {
+      const p0 = raw[Math.max(0, i - 1)], p1 = raw[i], p2 = raw[i + 1], p3 = raw[Math.min(N - 1, i + 2)];
+      const segL = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+      const v1x = p1.x - p0.x, v1z = p1.z - p0.z, v2x = p2.x - p1.x, v2z = p2.z - p1.z;
+      const l1 = Math.hypot(v1x, v1z), l2 = segL;
+      const sharp = (l1 > 0.5 && l2 > 0.5) ? ((v1x * v2x + v1z * v2z) / (l1 * l2) < 0.96) : false;
+      const steps = sharp ? Math.min(6, Math.max(2, Math.ceil(segL / 4))) : (segL > 18 ? Math.min(4, Math.ceil(segL / 12)) : 1);
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+        const z = 0.5 * ((2 * p1.z) + (-p0.z + p2.z) * t + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3);
+        const mode = (p1.mode === -1 || p2.mode === -1) ? -1 : (p1.mode === 1 || p2.mode === 1) ? 1 : 0;
+        out.push({ x, z, y: roadY(x, z, mode), mode });
+      }
+    }
+    return fromWorld(out);
+  };
   function loopPath(e, n, rx, rn, base, amp) {
     const [cx, cz] = W(e, n), pts = [];
     for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rn;
@@ -290,7 +313,35 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     cars.forEach(c => { if (!(seat && seat.ride === c)) c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); c.car.rotation.y = yawOf(q); });
     const rq = rail.at(railBus.s); dmu.position.set(rq.x, rq.y + 0.2, rq.z); dmu.rotation.y = yawOf(rq);
     if (railBus.wait > 0) railBus.wait -= dt; else railBus.s += dt * 9;
-    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const qF = b.route.path.at(b.s + 4.5); const qR = b.route.path.at(b.s - 4.5); const dx = qF.x - qR.x, dz = qF.z - qR.z, dl = Math.hypot(dx, dz) || 1; const off = q.mode === -1 ? 0 : 1.5; const lx = (dz / dl) * off, lz = (-dx / dl) * off; const yF = roadY(qF.x + lx, qF.z + lz, qF.mode), yR = roadY(qR.x + lx, qR.z + lz, qR.mode); b.g.position.set(q.x + lx, (yF + yR) * 0.5, q.z + lz); b.g.rotation.order = 'YXZ'; b.g.rotation.y = Math.atan2(dx, dz); b.g.rotation.x = -Math.atan2(yF - yR, 9); b.since += dt;
+    buses.forEach(b => {
+      const dtC = Math.min(dt, 0.08);
+      if (b.wait > 0) b.wait -= dtC; else b.s += dtC * b.route.speed;
+      const q = b.route.path.at(b.s);
+      const qF = b.route.path.at(b.s + 4.5);
+      const qR = b.route.path.at(b.s - 4.5);
+      const dx = qF.x - qR.x, dz = qF.z - qR.z, dl = Math.hypot(dx, dz) || 1;
+      const off = q.mode === -1 ? 0 : 1.5;
+      const lx = (dz / dl) * off, lz = (-dx / dl) * off;
+      const yF = roadY(qF.x + lx, qF.z + lz, qF.mode);
+      const yC = roadY(q.x + lx, q.z + lz, q.mode);
+      const yR = roadY(qR.x + lx, qR.z + lz, qR.mode);
+      const targetY = Math.max(yC, (yF + yR) * 0.5);
+      const targetYaw = Math.atan2(dx, dz);
+      const targetPitch = Math.max(-0.22, Math.min(0.22, -Math.atan2(yF - yR, 9)));
+      const kSmooth = 1 - Math.exp(-dtC * 7.5);
+      if (b.smYaw == null) { b.smYaw = targetYaw; b.smPitch = targetPitch; b.smY = targetY; }
+      else {
+        let dy = targetYaw - b.smYaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        b.smYaw += dy * kSmooth;
+        b.smPitch += (targetPitch - b.smPitch) * kSmooth;
+        b.smY += (targetY - b.smY) * Math.min(1, 1 - Math.exp(-dtC * 12));
+      }
+      b.g.position.set(q.x + lx, b.smY, q.z + lz);
+      b.g.rotation.order = 'YXZ';
+      b.g.rotation.y = b.smYaw;
+      b.g.rotation.x = b.smPitch;
+      b.since += dtC;
       if (b.wait <= 0) { const hit = b.route.worldStops.find(s => Math.hypot(s.x - q.x, s.z - q.z) < 7); if (hit && b.since > 12) { b.wait = 4; b.since = 0; b.at = hit.name; if (seat && seat.bus === b && b.bell) { b.bell = false; alight(); } } } });
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {

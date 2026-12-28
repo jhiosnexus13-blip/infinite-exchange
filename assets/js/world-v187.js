@@ -126,9 +126,12 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     });
     info.groundFallback = (info.groundFallback || 0) + fixed;
   }
+  let lastWet = -1;
   function wet() {
-    /* v186 wet film stays, but follows the live weather: full in rain/drizzle, faint sheen when dry */
-    const E = fx.env && fx.env.state; const wetness = E ? Math.min(1, (E.rain || 0) + (E.drizzle || 0) * 0.8 + ((E.wx && /drizzle|rain|shower/i.test(E.wx)) ? 0.6 : 0)) : 0.3;
+    /* v190: only traverse materials when wetness actually changes (eliminates 2.5s lighting/envMap stutter) */
+    const E = fx.env && fx.env.state; const wetness = E ? Math.min(1, (E.rain || 0) + (E.drizzle || 0) * 0.8 + ((E.wx && typeof E.wx === 'string' && /drizzle|rain|shower/i.test(E.wx)) ? 0.6 : 0)) : 0.15;
+    if (Math.abs(wetness - lastWet) < 0.03) return;
+    lastWet = wetness;
     S.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return;
       if (m.userData && m.userData.v186wet) { m.clearcoat = 0.02 + 0.45 * wetness; m.roughness = 0.90 - 0.52 * wetness; m.envMapIntensity = 0.16 + 0.65 * wetness; return; }
       if (gfx() === 'neon' || !/carriageway|pavement/i.test(o.name || '')) return;
@@ -154,10 +157,11 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     if (gfx() !== 'real' || phone) return; const R = fx.renderer; if (!R || !R.shadowMap.enabled) return;
     const sun = S.getObjectByName('v114-sun'); if (!sun) return;
     if (!sun.castShadow) { sun.castShadow = true; }
+    const dir = (fx.lightDir && fx.lightDir.lengthSq() > 0.1) ? fx.lightDir : sunDir;
     const px = P.pos.x, pz = P.pos.z, py = P.pos.y - 1.6;
     if (!sun.target.parent) S.add(sun.target);
     sun.target.position.set(px, py, pz); sun.target.updateMatrixWorld();
-    sun.position.set(px + sunDir.x * 180, py + sunDir.y * 180, pz + sunDir.z * 180);
+    sun.position.set(px + dir.x * 180, py + dir.y * 180, pz + dir.z * 180);
     const c = sun.shadow.camera; if (c.right !== 70) { c.left = c.bottom = -70; c.right = c.top = 70; c.near = 20; c.far = 420; c.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.needsUpdate = true; }
     if (!info.groundRecv) { info.groundRecv = true; let n = 0;
       S.traverse(o => { if (!o.isMesh || !o.material) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.isMeshLambertMaterial)) return;
@@ -481,7 +485,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 10. version tag + auto quality ---------------- */
   function tag() {
-    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v188';
+    const el = document.createElement('div'); el.id = 'v187-tag'; el.textContent = 'v190';
     el.style.cssText = 'position:fixed;z-index:62;right:10px;bottom:calc(var(--player-h,64px) + 22px);font:600 11px ui-monospace,monospace;color:#bff8ff;background:rgba(0,10,14,.78);border:1px solid #00e5ff44;padding:3px 8px;border-radius:6px;pointer-events:none';
     document.body.appendChild(el);
   }

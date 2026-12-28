@@ -169,7 +169,7 @@ export function initTrain(o) {
     const day = fx.env && fx.env.state ? fx.env.state.day : 0.5; tMat.opacity = 0.75 + (1 - day) * 0.25; sMat.opacity = (0.45 + (1 - day) * 0.5) * (0.85 + 0.15 * Math.sin(t * 2));
     if (t - uiT > 0.25) { uiT = t; const ns = st.riding ? nextStop() : null, lbl = st.riding ? (st.hop ? '🔔 STOP REQUESTED' : '🔔 REQUEST STOP') : canBoard() ? '🚂 BOARD TRAIN' : '';
       const nx = st.riding ? 'NEXT STOP: ' + ((st.hop ? st.target : ns || st.target) || { name: '—' }).name.toUpperCase() : ''; if (nx !== bNext.textContent) { bNext.textContent = nx; bNext.hidden = !nx; }
-      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); if (bExit) bExit.hidden = !st.riding; }
+      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); /* v190: removed undeclared bExit ReferenceError */ }
       const nearRoute = st.riding || canBoard() || nearestStop(P.pos.x, P.pos.z)[1] < 180 || trainDist() < 180; floorG.visible = true; ui.style.display = (window.__mapOpen || !nearRoute) ? 'none' : ''; }
   }
   drawTrain();
