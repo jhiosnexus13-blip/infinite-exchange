@@ -231,7 +231,9 @@ export function initV193Interiors({ T, S, warp, fx, P, LITE }) {
     for (let r = 0; r < rows; r++) {
       const rz = -3.8 + r * 1.85;
       const ry = r * 0.32;
-      box(0x24161d, 16.4, ry + 0.25, 1.8, 0, (ry + 0.25) * 0.5 - 0.1, rz);
+      /* Keep central aisle (x -1.4..+1.4) flat so viewer has a clear sightline to the cinema screen */
+      box(0x24161d, 6.8, ry + 0.25, 1.8, -5.0, (ry + 0.25) * 0.5 - 0.1, rz);
+      box(0x24161d, 6.8, ry + 0.25, 1.8,  5.0, (ry + 0.25) * 0.5 - 0.1, rz);
       for (const side of [-1, 1]) {
         for (let c = 0; c < perSide; c++) {
           const sx = side * (2.0 + c * 1.15);
