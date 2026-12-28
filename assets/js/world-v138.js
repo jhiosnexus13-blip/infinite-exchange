@@ -130,7 +130,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
         const pmesh = pm.build(); if (pmesh) { pmesh.material.polygonOffset = true; pmesh.material.polygonOffsetFactor = -3; pmesh.material.polygonOffsetUnits = -3; g.add(pmesh); }
         /* trees: OSM nodes first (type 0), then the scatter, capped for phones */
         const nT = Math.round(P.trees.length * k), tr = new Inst(trunkG, M(0x5a4332), nT), cr = new Inst(crownG, M(0xffffff), nT), GR = [0x3f6b34, 0x4a7a3a, 0x37602f, 0x5a8442, 0x6a8a3c, 0x7a5a2a];
-        P.trees.slice(0, nT).forEach(([e, n, t], i) => { if (key === 'bure' && Math.hypot(e - (-789), n - 2838) < 22) return; const r = ((Math.sin(i * 12.9898 + e * 0.37) * 43758.5453) % 1 + 1) % 1, s = (t ? 1.35 : 1.6) + r * 0.9; tr.add(e, n, 1.2, 0); cr.add(e, n, 2.6 + s * 0.9, r * 6, s, s * (1.0 + r * 0.25), s, GR[Math.floor(r * 5.99)]); });
+        P.trees.slice(0, nT).forEach(([e, n, t], i) => { if (key === 'bure' && Math.hypot(e - (-789), n - 2838) < 22) return; const r = ((Math.sin(i * 12.9898 + e * 0.37) * 43758.5453) % 1 + 1) % 1, s = (t ? 1.35 : 1.6) + r * 0.9; tr.add(e, n, 1.2, 0); cr.add(e, n, 1.95 + s * 0.65, r * 6, s, s * (1.0 + r * 0.25), s, GR[Math.floor(r * 5.99)]); });
         tr.build(g); cr.build(g); info.trees += nT;
         /* benches, bins, lamps */
         const seat = new Inst(unit, M(0x7a5a3a), 20), back = new Inst(unit, M(0x6a4c30), 20), leg = new Inst(unit, M(0x2b2f33), 20), bin = new Inst(new T.CylinderGeometry(0.28, 0.25, 0.95, 8), M(0x20352a), 20), lid = new Inst(new T.CylinderGeometry(0.3, 0.3, 0.08, 8), M(0x15221b), 20),

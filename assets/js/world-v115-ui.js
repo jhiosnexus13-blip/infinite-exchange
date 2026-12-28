@@ -16,7 +16,7 @@ export function initV115UI() {
   css.id = 'v115-ui';
   css.textContent = `
 /* sticks always on top of chrome, below full-screen map / welcome / office modal */
-body.touch .stick{z-index:90!important;pointer-events:auto!important;width:108px;height:108px;border:2px solid rgba(0,255,157,.78)!important;background:rgba(0,14,12,.58)!important;box-shadow:0 0 16px rgba(0,255,157,.3)!important}
+body.touch .stick{z-index:90!important;pointer-events:auto!important;width:108px;height:108px;bottom:calc(var(--player-h,72px) + 1.25rem + env(safe-area-inset-bottom))!important;border:2px solid rgba(0,255,157,.78)!important;background:rgba(0,14,12,.58)!important;box-shadow:0 0 16px rgba(0,255,157,.3)!important}
 body.touch .stick .knob{width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(0,255,157,.78)!important;border:2px solid #eafff5!important;box-shadow:0 0 10px rgba(0,255,157,.55)!important}
 body.touch .stick span{color:#eafff5!important;font-weight:700!important;font-size:11px!important;letter-spacing:.14em!important;text-shadow:0 1px 4px #000!important;opacity:1!important}
 /* Touch target minimums (>=44px) for Back to home, player controls, minimiser, MANHUNT, chat */

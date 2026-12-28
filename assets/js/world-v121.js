@@ -79,7 +79,7 @@ export function initV121(o) {
       if (any) info.roads++; }
     const mk = (Vv, I, mat, name, ro) => { if (!Vv.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Vv, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
       const m = new T.Mesh(g, mat); m.name = name; m.renderOrder = ro; m.receiveShadow = true; m.raycast = () => {}; grp.add(m); return m; };
-    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x36393e, roughness: 0.92, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-carriageway', 2);
+    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.90, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-carriageway', 2);
     mk(KV, KI, new T.MeshStandardMaterial({ color: 0xb2afa6, roughness: 0.95, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'v121-kerbs', 2);
     paveM = mk(PV, PI, new T.MeshStandardMaterial({ color: 0x8b877e, roughness: 0.96, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'v121-pavement', 1);
     dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'v121-dashes', 3);
