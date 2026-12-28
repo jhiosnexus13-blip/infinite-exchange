@@ -1,11 +1,14 @@
 /* JHIOS world v189 — CYBER-ROBOTIC JHIOS HQ (preview).
    Replaces the v117 synthwave trading-city interior of the underground JHIOS office
    (world-v109-office.js keeps the hatch, password gate, enter/exit and containment).
+   v191 adds wing rooms (approval, memory, world lab, music, screening, hangar, lookout, guest).
    Inspired by the FunHouse / NeuroForge shared-space layout: central lounge, war room,
    sound & media lab, archive, glass bot pods, panoramic night window with the real
    moon phase, plus an in-office HQ HUD (zone switcher + HQ comms).
    Lean: MeshBasic / additive only, no lights, shared box/cylinder geometry, a handful
    of cached materials, canvas textures, merged static geometry per material. */
+
+import { buildHqWings, DOOR_CUTS, officeRole } from './world-v191-hq-wings.js?v=193';
 
 export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CAM }) {
   const H = 7.2;                       /* ceiling height (office scale, not the old 24 m hangar) */
@@ -160,27 +163,73 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   });
   wallTex.tex.wrapS = wallTex.tex.wrapT = T.RepeatWrapping;
   const wallMat = new T.MeshBasicMaterial({ map: wallTex.tex, fog: false });
-  const wallDefs = [
-    [0, -D / 2, W, 0], [0, D / 2, W, Math.PI], [-W / 2, 0, D, Math.PI / 2], [W / 2, 0, D, -Math.PI / 2],
+  const OPEN = 6.2;
+  function wallSpans(lo, hi, cuts) {
+    const gaps = cuts.map(c => [Math.max(c.a, lo), Math.min(c.b, hi)]).filter(g => g[1] - g[0] > 0.2).sort((p, q) => p[0] - q[0]);
+    const solid = [];
+    let c = lo;
+    for (const [a, b] of gaps) {
+      if (a - c > 0.08) solid.push([c, a]);
+      c = Math.max(c, b);
+    }
+    if (hi - c > 0.08) solid.push([c, hi]);
+    return { solid, gaps };
+  }
+  const wallRuns = [
+    { x: 0, z: -D / 2, ry: 0, horiz: true, lo: -W / 2, hi: W / 2, at: -D / 2, axis: 'x' },
+    { x: 0, z: D / 2, ry: Math.PI, horiz: true, lo: -W / 2, hi: W / 2, at: D / 2, axis: 'x' },
+    { x: -W / 2, z: 0, ry: Math.PI / 2, horiz: false, lo: -D / 2, hi: D / 2, at: -W / 2, axis: 'z' },
+    { x: W / 2, z: 0, ry: -Math.PI / 2, horiz: false, lo: -D / 2, hi: D / 2, at: W / 2, axis: 'z' },
   ];
-  for (const [x, z, len, ry] of wallDefs) {
-    const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, H / 4);
-    const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
-    const inx = x === 0 ? 0 : (x < 0 ? 0.11 : -0.11), inz = z === 0 ? 0 : (z < 0 ? 0.11 : -0.11);
-    m.position.set(x + inx, H / 2, z + inz); m.rotation.y = ry; m.scale.set(len, H, 1); root.add(m);
-    /* solid wall body behind (containment look) */
-    put(BOX, mat(C.wallLo), x, H / 2, z, z === 0 ? 0.2 : W + 0.2, H, z === 0 ? D + 0.2 : 0.2);
+  for (const run of wallRuns) {
+    const cuts = DOOR_CUTS.filter(c => c.axis === run.axis && Math.abs(c.at - run.at) < 0.2);
+    const { solid, gaps } = wallSpans(run.lo, run.hi, cuts);
+    const inx = run.x === 0 ? 0 : (run.x < 0 ? 0.11 : -0.11);
+    const inz = run.z === 0 ? 0 : (run.z < 0 ? 0.11 : -0.11);
+    const place = (along0, along1, y, sy) => {
+      const mid = (along0 + along1) / 2;
+      const len = along1 - along0;
+      if (run.horiz) put(BOX, mat(C.wallLo), mid, y, run.z, len, sy, 0.2);
+      else put(BOX, mat(C.wallLo), run.x, y, mid, 0.2, sy, len);
+    };
+    for (const [a, b] of solid) {
+      const len = b - a, mid = (a + b) / 2;
+      const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, H / 4);
+      const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
+      m.position.set(run.horiz ? mid + inx : run.x + inx, H / 2, run.horiz ? run.z + inz : mid + inz);
+      m.rotation.y = run.ry; m.scale.set(len, H, 1); root.add(m);
+      place(a, b, H / 2, H);
+      const sk = run.x === 0 ? 0 : (run.x < 0 ? 0.16 : -0.16);
+      const szk = run.z === 0 ? 0 : (run.z < 0 ? 0.16 : -0.16);
+      if (run.horiz) {
+        put(BOX, mat(C.steel), mid + sk, 0.12, run.z + szk, len, 0.24, 0.08);
+        put(BOX, mat(C.cyan), mid, 0.32, run.z + szk * 1.3, Math.max(0.2, len - 0.2), 0.05, 0.05);
+      } else {
+        put(BOX, mat(C.steel), run.x + sk, 0.12, mid + szk, 0.08, 0.24, len);
+        put(BOX, mat(C.cyan), run.x + sk * 1.3, 0.32, mid, 0.05, 0.05, Math.max(0.2, len - 0.2));
+      }
+    }
+    for (const [a, b] of gaps) {
+      const mid = (a + b) / 2, len = b - a, hy = (OPEN + H) / 2, hs = H - OPEN;
+      const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, hs / 4);
+      const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
+      m.position.set(run.horiz ? mid + inx : run.x + inx, hy, run.horiz ? run.z + inz : mid + inz);
+      m.rotation.y = run.ry; m.scale.set(len, hs, 1); root.add(m);
+      place(a, b, hy, hs);
+      if (run.horiz) {
+        put(BOX, mat(C.cyan), a, OPEN / 2, run.z, 0.1, OPEN, 0.22);
+        put(BOX, mat(C.cyan), b, OPEN / 2, run.z, 0.1, OPEN, 0.22);
+      } else {
+        put(BOX, mat(C.cyan), run.x, OPEN / 2, a, 0.22, OPEN, 0.1);
+        put(BOX, mat(C.cyan), run.x, OPEN / 2, b, 0.22, OPEN, 0.1);
+      }
+    }
+    const skP = run.x === 0 ? 0 : (run.x < 0 ? 0.2 : -0.2);
+    const szP = run.z === 0 ? 0 : (run.z < 0 ? 0.2 : -0.2);
+    if (run.horiz) put(BOX, mat(C.purple), run.x + skP, H - 0.55, run.z + szP, (run.hi - run.lo) - 0.4, 0.06, 0.05);
+    else put(BOX, mat(C.purple), run.x + skP, H - 0.55, run.z + szP, 0.05, 0.06, (run.hi - run.lo) - 0.4);
   }
   put(BOX, mat(C.ceil), 0, H + 0.1, 0, W + 0.2, 0.2, D + 0.2);
-  /* skirting + ceiling trim */
-  for (const [x, z, len, ry] of wallDefs) {
-    const horiz = z !== 0;
-    const inx = x === 0 ? 0 : (x < 0 ? 0.16 : -0.16), inz = z === 0 ? 0 : (z < 0 ? 0.16 : -0.16);
-    put(BOX, mat(C.steel), x + inx, 0.12, z + inz, horiz ? len : 0.08, 0.24, horiz ? 0.08 : len);
-    /* recessed LED strips: cyan low band, purple upper band, amber accent */
-    put(BOX, mat(C.cyan), x + inx * 1.3, 0.32, z + inz * 1.3, horiz ? len - 0.4 : 0.05, 0.05, horiz ? 0.05 : len - 0.4);
-    put(BOX, mat(C.purple), x + inx * 1.3, H - 0.55, z + inz * 1.3, horiz ? len - 0.4 : 0.05, 0.06, horiz ? 0.05 : len - 0.4);
-  }
   /* ceiling light coves */
   for (const zz of [-12, -4, 4, 12]) {
     put(BOX, mat(0x1a2130), 0, H - 0.08, zz, W - 3, 0.16, 1.0);
@@ -480,7 +529,8 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   planter(7.8, -5.2, 0.9);
 
   /* framed picture with warm string lights (echo of the ref) */
-  sign([{ t: 'SCR3WFAC3', s: 64, c: '#ffb15a' }, { t: 'JHIOS  ·  INFINITE EXCHANGE', s: 26, c: '#cfd8ff' }], 3.6, 1.8, 3.4, 4.3, 8.0 - 0.0, Math.PI, { border: '#ffb15a', bg: '#1a1430' });
+  put(BOX, mat(C.steel), 2.1, 6.2, 8.0, 0.07, 2.0, 0.07); put(BOX, mat(C.steel), 4.7, 6.2, 8.0, 0.07, 2.0, 0.07);
+  sign([{ t: 'SCR3WFAC3', s: 64, c: '#ffb15a' }, { t: 'JHIOS  ·  INFINITE EXCHANGE', s: 26, c: '#cfd8ff' }], 3.6, 1.8, 3.4, 4.3, 8.0, Math.PI, { border: '#ffb15a', bg: '#1a1430' });
   const bulbs = [];
   for (let i = 0; i < 22; i++) {
     const x = -8 + i * 0.78, y = 5.75 + Math.sin(i * 0.9) * 0.12;
@@ -558,7 +608,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   screen('status', 3.2, 1.9, -23.7, 3.6, 0, Math.PI / 2, { title: 'WAR ROOM · FLEET', lines: [['Social drafts', 'DRAFT ONLY'], ['World', 'PREVIEW PR', '#ffb15a'], ['Hub', '1BOT V2'], ['Scouts', 'STANDBY', '#cfd8ff'], ['Approvals', 'JOE ONLY', '#ff7a59']] });
   screen('tele', 2.6, 1.6, -23.7, 3.5, -4.0, Math.PI / 2, { title: 'SIGNAL', accent: '#a66bff' });
   screen('code', 2.6, 1.6, -23.7, 3.5, 4.0, Math.PI / 2, { title: 'SYSTEMS', accent: '#3dffb0' });
-  zoneSign('02 · WAR ROOM', 'TACTICAL HOLO-TABLE', -16.5, 5.9, -7.6, 0, '#a66bff');
+  zoneSign('02 · WAR ROOM', 'TACTICAL HOLO-TABLE', -23.82, 5.4, 0, Math.PI / 2, '#a66bff');
   put(BOX, mat(C.purple), -16.5, 6.45, -7.62, 3.6, 0.04, 0.04);
 
   /* ================================================================
@@ -595,7 +645,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   for (const x of [13.2, 19.6]) { put(BOX, mat(0x232b3a), x, 1.9, 0.3, 0.6, 0.9, 0.5); put(CYL, mat(C.steel), x, 2.05, 0.02, 0.18, 0.18, 0.04, 0, Math.PI / 2); put(CYL, mat(C.coral), x, 1.62, 0.02, 0.08, 0.08, 0.04, 0, Math.PI / 2); }
   /* big visualiser wall on south side of lab */
   screen('wave', 6.0, 2.0, 16.5, 3.6, -7.7, 0, { title: 'SCR3WFAC3  //  JHIOS SOUNDTRACKS  //  SPECTRUM', accent: '#ffb15a', cw: 768, ch: 256 });
-  zoneSign('03 · SOUND & MEDIA LAB', 'PRODUCTION · SERVERS · VISUALS', 16.5, 5.9, 7.6, Math.PI, '#ff7a59');
+  zoneSign('03 · SOUND & MEDIA LAB', 'PRODUCTION · SERVERS · VISUALS', 23.82, 5.4, -3.2, -Math.PI / 2, '#ff7a59');
 
   /* ================================================================
      04 · THE ARCHIVE (north-west)  x -23..-8, z 9..19
@@ -708,18 +758,23 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     bots.push({ bot, head, body, halo, ph: i * 0.8, name: b.name });
   });
   for (const gp of glassList) root.add(gp);
-  zoneSign('05 · BOT PODS', 'JHIOS AGENT WORKSTATIONS', 15.4, 5.6, 9.2, 0, '#3dffb0');
+  zoneSign('05 · BOT PODS', 'JHIOS AGENT WORKSTATIONS', 23.82, 5.4, 12.9, -Math.PI / 2, '#3dffb0');
 
   /* lounge title */
-  zoneSign('01 · THE CYBER LOUNGE', 'SHARED SPACE · JHIOS HQ', -6.6, 5.6, -7.9, 0, '#35e6ff');
+  zoneSign('01 · THE CYBER LOUNGE', 'SHARED SPACE · JHIOS HQ', -6.6, 4.6, -19.82, 0, '#35e6ff');
 
   /* ---------- south entry: EXIT pad (kept at the v109 exit spot z -12.4) ---------- */
   const exitPad = new T.Mesh(PLN, new T.MeshBasicMaterial({ color: 0x3dffb0, transparent: true, opacity: 0.35, fog: false }));
   exitPad.rotation.x = -Math.PI / 2; exitPad.position.set(0, 0.03, -12.4); exitPad.scale.set(2.6, 2.2, 1); root.add(exitPad);
+  put(BOX, mat(C.steel), -0.9, 0.55, -12.44, 0.08, 1.1, 0.08); put(BOX, mat(C.steel), 0.9, 0.55, -12.44, 0.08, 1.1, 0.08);
   sign([{ t: 'EXIT  ↑  HATCH', s: 40, c: '#3dffb0' }], 2.2, 0.45, 0, 1.15, -12.4, 0, { cw: 400, ch: 90, border: '#3dffb0' });
   sign([{ t: 'JHIOS HQ', s: 60, c: '#35e6ff' }, { t: 'CYBER-ROBOTIC OFFICE', s: 28, c: '#ffb15a' }], 5.0, 1.2, 0, 4.6, -D / 2 + 0.16, 0, { border: '#35e6ff' });
 
   flush();
+
+  let hqWings = { zones: {}, rects: [], update() {} };
+  try { hqWings = buildHqWings({ T, root, LITE, info, P, OX, OZ }); }
+  catch (e) { console.warn('[IE] v191 wings failed', e); }
 
   /* ================================================================
      HQ HUD — zone switcher (left) + HQ comms (right)
@@ -730,6 +785,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     sound: { label: 'Sound Lab', x: 16.4, z: -6.6, yaw: Math.PI },
     archive: { label: 'The Archive', x: -15.5, z: 10.2, yaw: Math.PI },
     pods: { label: 'Bot Pods', x: 15.4, z: 12.9, yaw: Math.PI, pitch: 0.2 },
+    ...hqWings.zones,
   };
   const css = document.createElement('style');
   css.id = 'v189css';
@@ -738,6 +794,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     '#v189hud.on{display:block}',
     '#v189hud .pnl{pointer-events:auto;position:absolute;background:rgba(9,12,24,.86);border:1px solid rgba(53,230,255,.45);border-radius:12px;color:#dfe8ff;box-shadow:0 0 18px rgba(53,230,255,.12);backdrop-filter:blur(4px)}',
     '#v189zones{left:calc(.6rem + env(safe-area-inset-left));top:calc(13rem + env(safe-area-inset-top));width:150px;padding:8px}',
+    '#v189zones .body{max-height:46vh;overflow:auto}',
     '#v189zones .hd,#v189comms .hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:#35e6ff;margin-bottom:6px}',
     '#v189hud button{font:600 12px ui-monospace,Menlo,monospace;cursor:pointer;border-radius:8px}',
     '#v189zones button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 9px;background:#121a2e;color:#dfe8ff;border:1px solid #2a3a5c}',
@@ -796,12 +853,26 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     while (feed.children.length > 40) feed.removeChild(feed.firstChild);
     feed.scrollTop = feed.scrollHeight;
   }
-  post('HQ', 'Welcome to JHIOS HQ. Pick a zone on the left, or sync the bots.', '#35e6ff');
+  post('HQ', 'SIMULATION. Local only. Nothing here is posted or sent.', '#35e6ff');
+
+  const roleNow = () => officeRole(typeof location !== 'undefined' ? location.search : '', (() => { try { return sessionStorage.getItem('ie_office_role'); } catch (_) { return null; } })());
+  const isGuest = () => roleNow() === 'guest';
+  function applyOfficeRole() {
+    const g = isGuest();
+    for (const id of ['approval', 'memory']) {
+      const b = hud.querySelector('[data-z="' + id + '"]');
+      if (b) b.hidden = g;
+    }
+    const comms = hud.querySelector('#v189comms');
+    if (comms) comms.hidden = g;
+  }
+  applyOfficeRole();
 
   let exitFn = null, curZone = 'lounge', pulseT = -10;
   const isInside = () => !!(info && info.inside === 'jhios-office');
   function goZone(k) {
     const z = ZONES[k]; if (!z || !isInside()) return false;
+    if (isGuest() && (k === 'approval' || k === 'memory')) return false;
     P.pos.set(OX + z.x, FY + 1.7, OZ + z.z); P.yaw = z.yaw; P.pitch = z.pitch ?? 0.02;
     curZone = k;
     hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === k));
@@ -857,7 +928,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     if (b.classList.contains('x') && b.closest('#v189card')) { card.classList.remove('on'); return; }
     if (b.dataset.z) goZone(b.dataset.z);
     else if (b.hasAttribute('data-exit')) { if (exitFn) exitFn(); }
-    else if (b.id === 'v189rel') releaseBots();
+    else if (b.id === 'v189rel') { if (!isGuest()) releaseBots(); }
     else if (b.dataset.col) { (b.dataset.col === 'z' ? hud.querySelector('#v189zones') : hud.querySelector('#v189comms')).classList.toggle('col'); }
   });
   /* v189d: real private HQ chat via /api/hq (per-user channels, paired devices only) */
@@ -1003,7 +1074,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   info.crow = crowFly;
   const flyUI = document.createElement('div'); flyUI.id = 'v189fly';
   flyUI.style.cssText = 'position:fixed;z-index:150;left:50%;top:calc(4.6rem + env(safe-area-inset-top));transform:translateX(-50%);display:none;gap:8px;align-items:center;font:600 12px ui-monospace,Menlo,monospace';
-  flyUI.innerHTML = '<span style="padding:7px 10px;background:#070d18dd;color:#dfe8ff;border:1px solid #35e6ff;border-radius:8px">🐦 Crow flight · W/S fly · A/D turn · R/F up/down · drag to look</span>' +
+  flyUI.innerHTML = '<span style="padding:7px 10px;background:#070d18dd;color:#dfe8ff;border:1px solid #35e6ff;border-radius:8px">🐦 Crow flight · W/S fly · Shift boost · A/D turn · R/F up/down · drag to look</span>' +
     '<button type="button" data-up style="padding:9px 12px;border-radius:8px;border:1px solid #35e6ff;background:#070d18ee;color:#35e6ff">▲ Up</button>' +
     '<button type="button" data-dn style="padding:9px 12px;border-radius:8px;border:1px solid #35e6ff;background:#070d18ee;color:#35e6ff">▼ Down</button>' +
     '<button type="button" data-land style="padding:9px 12px;border-radius:8px;border:1px solid #ffb15a;background:#1a120aee;color:#ffb15a">Exit crow · back to office</button>';
@@ -1012,7 +1083,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
   hold('[data-up]', 'up'); hold('[data-dn]', 'dn');
   flyUI.querySelector('[data-land]').addEventListener('click', (e) => { e.stopPropagation(); stopCrow(); });
-  const FK = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'up', KeyF: 'dn' };
+  const FK = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'up', KeyF: 'dn', ShiftLeft: 'boost', ShiftRight: 'boost' };
   addEventListener('keydown', (e) => { if (!crowFly.on) return; if (e.code === 'Escape') { stopCrow(); return; } if (FK[e.code]) { crowFly[FK[e.code]] = 1; if (e.code === 'KeyF') { e.stopImmediatePropagation(); } } }, true);
   addEventListener('keyup', (e) => { if (FK[e.code]) crowFly[FK[e.code]] = 0; }, true);
   let lookDrag = null;
@@ -1030,7 +1101,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     g.visible = false;
     if (fx0clear()) { /* keep collisions off while flying */ }
     const start = hatchXZ || [P.pos.x, P.pos.z];
-    crowFly.yaw = 0; crowFly.pitch = -0.8; crowFly.spd = 0;
+    crowFly.yaw = 0; crowFly.pitch = -0.42; crowFly.spd = 0;
     P.pos.set(crowFly.hx ?? 0, 95, (crowFly.hz ?? 0) + 40); P.yaw = crowFly.yaw; P.pitch = crowFly.pitch;
     window.__trainRiding = true;
     flyUI.style.display = 'flex'; hud.classList.remove('on');
@@ -1052,10 +1123,11 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     const now = performance.now(); const dt = Math.min(0.05, (now - lastFlyT) / 1000); lastFlyT = now;
     let fwd = (crowFly.fwd ? 1 : 0) - (crowFly.back ? 1 : 0), turn = (crowFly.right ? 1 : 0) - (crowFly.left ? 1 : 0);
     const [lx, ly] = stickY('stickL'); if (!fwd && Math.abs(ly) > 0.15) fwd = -ly; if (!turn && Math.abs(lx) > 0.15) turn = lx;
-    crowFly.yaw -= turn * 1.4 * dt;
-    const spd = 42;
-    P.pos.x += -Math.sin(crowFly.yaw) * fwd * spd * dt; P.pos.z += -Math.cos(crowFly.yaw) * fwd * spd * dt;
-    P.pos.y += ((crowFly.up ? 1 : 0) - (crowFly.dn ? 1 : 0)) * 22 * dt;
+    crowFly.yaw -= turn * 1.6 * dt;
+    const targetSpd = fwd * (crowFly.boost ? 220 : 110);
+    crowFly.spd += (targetSpd - crowFly.spd) * Math.min(1, dt * 6);
+    P.pos.x += -Math.sin(crowFly.yaw) * crowFly.spd * dt; P.pos.z += -Math.cos(crowFly.yaw) * crowFly.spd * dt;
+    P.pos.y += ((crowFly.up ? 1 : 0) - (crowFly.dn ? 1 : 0)) * 55 * dt;
     P.pos.y = Math.max(12, Math.min(420, P.pos.y));
     P.pos.x = Math.max(-1900, Math.min(900, P.pos.x)); P.pos.z = Math.max(-4900, Math.min(3800, P.pos.z));
     P.yaw = crowFly.yaw; P.pitch = crowFly.pitch;
@@ -1066,10 +1138,11 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
   function update(t, inside) {
     if (inside !== shown) {
       shown = inside; hud.classList.toggle('on', inside);
-      if (inside) { hqInit(); curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
+      if (inside) { hqInit(); applyOfficeRole(); curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
     }
     if (crowFly.on) { flyStep(); return; }
-    if (!inside) { useBtn.classList.remove('on'); card.classList.remove('on'); reopenEl.classList.remove('on'); return; }
+    if (!inside) { try { hqWings.update(0, false); } catch (_) {} useBtn.classList.remove('on'); card.classList.remove('on'); reopenEl.classList.remove('on'); return; }
+    try { hqWings.update(t, true); } catch (_) {}
     reopenEl.classList.toggle('on', !!menuState.hidden);
     { /* nearest interactive spot */
       let best = null, bd = 3.4;
@@ -1080,6 +1153,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
       else useBtn.classList.remove('on');
     }
     const now = performance.now() / 1000;
+    try { hqWings.update(now, true); } catch (e) { console.warn('[IE] v191 update', e); hqWings.update = () => {}; }
     /* screens */
     if (now - lastScreen > (LITE ? 0.33 : 0.16)) { lastScreen = now; for (const s of screens) paintScreen(s, now); }
     /* twinkling stars: subtle brightness shimmer on the window */
@@ -1125,5 +1199,5 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CA
     if (Math.floor(now) % 30 === 0) clockTick();
   }
 
-  return { update, goZone, releaseBots, setExit(fn) { exitFn = fn; }, hud };
+  return { update, goZone, releaseBots, setExit(fn) { exitFn = fn; }, hud, get rects() { return hqWings.rects; } };
 }
