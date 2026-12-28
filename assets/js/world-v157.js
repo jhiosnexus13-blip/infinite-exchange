@@ -141,6 +141,24 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     if (st.mode === 'parked' && near && e.code === 'KeyF' && ui.style.display === 'block') { e.preventDefault(); e.stopImmediatePropagation(); if (!menu) openMenu(); } }, true);
   addEventListener('keyup', e => { if (KM[e.code]) st.keys[KM[e.code]] = 0; });
 
+  /* v188f: steering inputs. Touch sticks: read the knob offset (left = negative). Mouse / touch drag on the canvas: horizontal drag steers while held. */
+  const stickX = (id) => { const el = document.getElementById(id); const k = el && el.querySelector('.knob'); const m = k && /translate\(([-\d.]+)px/.exec(k.style.transform || ''); return m ? Math.max(-1, Math.min(1, parseFloat(m[1]) / 34)) : 0; };
+  let dragSteer = 0, dragSeen = 0;
+  addEventListener('pointermove', (e) => {
+    if (st.mode !== 'free' || !e.target || e.target.tagName !== 'CANVAS') return;
+    if (e.pointerType === 'mouse' && !(e.buttons & 1) && !document.pointerLockElement) return;
+    const dx = e.movementX || 0; if (!dx) return;
+    dragSteer = Math.max(-1, Math.min(1, dragSteer + dx / 90)); dragSeen = performance.now();
+  }, true);
+  addEventListener('pointerup', () => { dragSteer = 0; }, true);
+  function flightSteer(K) {
+    let s = (K.right ? 1 : 0) - (K.left ? 1 : 0);
+    if (!s) { const lx = stickX('stickL'), rx = stickX('stickR'); s = Math.abs(lx) > 0.12 ? lx : (Math.abs(rx) > 0.12 ? rx : 0); }
+    if (!s && dragSteer) { if (performance.now() - dragSeen > 220) dragSteer *= 0.8; if (Math.abs(dragSteer) < 0.02) dragSteer = 0; s = dragSteer; }
+    return Math.max(-1, Math.min(1, s));
+  }
+  info.steer = () => flightSteer(st.keys);
+
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
   function placeCraft(dt, t) { const c = craft[st.k]; if (!c) return; c.position.set(st.x, st.y, st.z); const pitch = Math.max(-0.35, Math.min(0.35, (st.vy || 0) / Math.max(10, st.spd || 10)));
     c.rotation.set(0, st.yaw, 0, 'YXZ'); c.rotation.x = st.k === 'plane' ? pitch : -Math.min(0.15, (st.spd || 0) / 300); c.rotation.z = st.bank || 0;
@@ -158,11 +176,15 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     if (st.mode === 'auto') { if (!st.leg && !nextLeg()) return; const L = st.leg; const spd = L.v; st.s += spd * dt; let u = Math.min(1, st.s / L.L);
       L.c.getPointAt(u, tmp); L.c.getTangentAt(u, tmp2); const g = gAt(tmp.x, tmp.z), want = g + (st.k === 'plane' ? 0.1 : 0.1) + tmp.y; const prevY = st.y;
       st.x = tmp.x; st.z = tmp.z; st.y = L.low ? want : Math.max(want, g + FLOOR); st.vy = (st.y - prevY) / dt; st.spd = spd;
-      if (Math.hypot(tmp2.x, tmp2.z) > 0.2) { const ny = Math.atan2(-tmp2.x, -tmp2.z); let d = ny - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.bank = st.k === 'plane' && !L.low ? Math.max(-0.5, Math.min(0.5, -d * 6)) : 0; st.yaw += d * Math.min(1, dt * (L.low && st.k === 'heli' ? 1.5 : 6)); }
+      if (Math.hypot(tmp2.x, tmp2.z) > 0.2) { const ny = Math.atan2(-tmp2.x, -tmp2.z); let d = ny - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.bank = st.k === 'plane' && !L.low ? Math.max(-0.5, Math.min(0.5, d * 6)) : 0; st.yaw += d * Math.min(1, dt * (L.low && st.k === 'heli' ? 1.5 : 6)); }
       if (u >= 1) nextLeg(); }
     else if (st.mode === 'free') { const K = st.keys, heli = st.k === 'heli';
       st.spd = Math.max(heli ? 0 : 25, Math.min(heli ? 45 : 70, st.spd + ((K.fast ? 1 : 0) - (K.slow ? 1 : 0)) * (heli ? 10 : 12) * dt));
-      const turn = ((K.left ? 1 : 0) - (K.right ? 1 : 0)) * (heli ? 0.8 : 0.5); st.yaw += turn * dt; st.bank = heli ? 0 : (st.bank || 0) + ((-turn * 0.9) - (st.bank || 0)) * Math.min(1, dt * 3);
+      /* v188f: one steering value, +1 = full right, -1 = full left, shared by keyboard, flight pad, touch sticks and mouse drag.
+         Yaw grows to the left, so a right input lowers yaw. Coordinated turn: the plane banks into the turn (right input = right wing down,
+         which is negative rotation.z because the nose points to local -Z), bank follows the turn rate, and it rolls back level on release. */
+      const steer = flightSteer(K); const turn = -steer * (heli ? 0.8 : 0.5); st.yaw += turn * dt;
+      const wantBank = heli ? 0 : -steer * 0.62; st.bank = (st.bank || 0) + (wantBank - (st.bank || 0)) * Math.min(1, dt * (steer ? 3 : 2.2));
       st.vy = ((K.up ? 1 : 0) - (K.down ? 1 : 0)) * (heli ? 8 : 12);
       st.x += -Math.sin(st.yaw) * st.spd * dt; st.z += -Math.cos(st.yaw) * st.spd * dt; st.y += st.vy * dt;
       const g = gAt(st.x, st.z); if (st.y < g + FLOOR) st.y += (g + FLOOR - st.y) * Math.min(1, dt * 4); if (st.y > CEIL) st.y += (CEIL - st.y) * Math.min(1, dt * 2);
