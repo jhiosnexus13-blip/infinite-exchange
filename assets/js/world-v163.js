@@ -153,7 +153,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     for (const s of spec) {
       const road = paths && paths[s.id];
       if (!road || !road.path || road.path.length < 2) continue;
-      const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road.stops };
+      const r = { id: s.id, name: s.name, open: s.open, deck: !!(s.open || s.id === '1' || s.id === '1A' || s.id === '8' || s.id === 'X1'), speed: s.speed, stops: road.stops };
       const chain = road.path.concat(road.path.slice(1, -1).reverse());
       const mArr = Array.isArray(road.modes) ? road.modes.concat(road.modes.slice(1, -1).reverse()) : null;
       r.path = enPath(chain, mArr);
@@ -266,14 +266,16 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; e.preventDefault(); return; }
     if (e.code === 'KeyF') { if (!seat && near) { board(near); e.preventDefault(); } else if (seat) { alight(); e.preventDefault(); } }
   }, true);
-  const reg163 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v163', {
+  const h163 = {
     isActive: () => !!seat,
+    isNear: () => !!near,
     exit: () => { if (!seat) return false; alight(); return true; },
     interact: () => { if (seat) { alight(); return true; } if (near) { board(near); return true; } return false; },
     bell: () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; return true; } return false; },
     toggleDeck
-  });
-  reg163(); setTimeout(reg163, 1200);
+  };
+  (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['v163', h163]);
+  if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('v163', h163);
   function along(path, x, z) { let best = 0, bd = 1e18; const step = Math.max(2, path.L / 90); for (let s = 0; s <= path.L; s += step) { const q = path.at(s), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = s; } } return best; }
   function board(n) { const p = player(); if (!p || seat) return; if (n.kind === 'bus' && n.snap != null) { n.bus.s = n.snap; n.bus.wait = 2; } seat = n.kind === 'bus' ? { bus: n.bus } : n.kind === 'rail' ? { rail: true } : { ride: n.ride }; info.seat = n.name; if (n.kind === 'rail') railBus.wait = 0; if (n.kind === 'bus') p.yaw = yawOf(n.bus.route.path.at(n.bus.s)); else if (n.kind === 'rail') p.yaw = yawOf(rail.at(railBus.s)); }
 
@@ -293,7 +295,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
-      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); if (b.route.deck && seat.upper === false) v.y = Math.max(1.85, v.y - 1.55); p.pos.copy(b.g.localToWorld(v));
+      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); if (b.route.deck) v.y = seat.upper === false ? 1.65 : 3.25; p.pos.copy(b.g.localToWorld(v));
         if (seat.busYaw == null) seat.busYaw = b.g.rotation.y; const look = p.yaw - seat.busYaw; p.yaw = b.g.rotation.y + look; seat.busYaw = b.g.rotation.y; }
       else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 2.15, q.z); }
       else if (seat.ride === gallop) { const a = gallop.a, x = gallop.root.position.x + Math.cos(a) * 3.6, z = gallop.root.position.z + Math.sin(a) * 3.6; p.pos.set(x, gallop.root.position.y + 2.1, z); }

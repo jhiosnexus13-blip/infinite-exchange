@@ -119,12 +119,14 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     const L = legs[k]; info.state = 'takeoff';
     queue(L.takeoff, () => { if (how === 'tour') { info.state = 'tour'; queue([{ v: L.tourV, pts: TOUR }], land); nextLeg(); } else { info.state = 'free'; st.mode = 'free'; st.spd = k === 'heli' ? 25 : 40; st.vy = 0; } }); nextLeg(); }
   info.start = start; info.land = () => st.k && land();
-  const reg157 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v157', {
+  const h157 = {
     isActive: () => st.mode !== 'parked',
+    isNear: () => !!(st.mode === 'parked' && near && ui.style.display === 'block'),
     exit: () => { if (st.mode === 'parked') return false; if (info.state !== 'landing') land(); return true; },
     interact: () => { if (st.mode === 'parked' && near && ui.style.display === 'block') { if (!menu) openMenu(); return true; } return false; }
-  });
-  reg157(); setTimeout(reg157, 1200);
+  };
+  (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['v157', h157]);
+  if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('v157', h157);
 
   /* ---- UI: prompt, menu, flight pad ---- */
   const css = 'position:fixed;z-index:60;font:600 14px system-ui,sans-serif;color:#eafff5;background:rgba(6,20,18,.82);border:1px solid #2fe6b0;border-radius:12px;';

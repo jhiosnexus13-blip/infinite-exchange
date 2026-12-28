@@ -59,7 +59,7 @@ export function initV86({ T, S, LBL, LITE, warp, fx }) {
 
   run('jumps', () => { const lg = () => { if (!PJ.lodge) return setTimeout(lg, 1000); const keep = PJ.lodge; jump('lodge', 'Royal Assembly Rooms (Lodge)', 0, 0, 0, 0, 0, 'tower_complex'); PJ.lodge = keep; }; lg(); // v81 eye-level spot kept; v86 restores the map button
     const g = () => { const w = fx.wheelGrp; if (!w) return setTimeout(g, 1000); const p = w.position, f = warp(-30, -278); PJ.giant_wheel = [f.x, f.z, [p.x, p.z, 0.35]];
-      jump('giant_wheel', 'Sea Life Centre Gardens (Giant Wheel)', -30, -278, 16, -278, 0.35, 'pleasure_beach'); }; g(); });
+      jump('giant_wheel', 'Sea Life Centre Gardens (Giant Wheel)', 6, -278, 16, -278, 0.35, 'pleasure_beach'); }; g(); });
   run('barnard', () => { if (window.IE_V86_BARNARD === false) return; const BE = -60, BN = 2236, TOP = 3.7, H = 8, RL = 14; // deck n 2228..2244 at y~3.7
     const ramps = []; for (const s of [-1, 1]) { const n0 = BN + s * H, n1 = n0 + s * RL, mid = (n0 + n1) / 2, ang = Math.atan2(TOP, RL), L = Math.hypot(TOP, RL);
       const m = box(0x5f8a3e, 9.4, 0.6, L, BE, mid, TOP / 2 - 0.3); m.rotation.set(-ang * s, 0, 0); ramps.push([n0, n1]); info.ramps++; }

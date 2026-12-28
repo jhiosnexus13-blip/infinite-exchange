@@ -25,7 +25,7 @@ export function initGamepad(api) {
       + `<tr><td colspan="2">In menus and the map: stick / D-pad move, ${g.A} select, ${g.B} back; map: triggers zoom.</td></tr></table></details>`
       + `<button type="button" class="wgp-x" style="margin-top:8px;width:100%;padding:8px;background:transparent;color:#c8ffe8;border:1px solid #2f6a55;border-radius:8px;cursor:pointer">Got it (${g.B})</button>`;
     ov.querySelector('.wgp-x').onclick = () => { ov.remove(); ov = null; }; for (const ev of ['pointerdown', 'wheel']) ov.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(ov); };
-  addEventListener('gamepadconnected', e => { st.connected = true; overlay(e.gamepad); });
+  addEventListener('gamepadconnected', e => { st.connected = true; st.padId = e.gamepad && e.gamepad.id; });
   addEventListener('gamepaddisconnected', () => { const any = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean); st.connected = any; if (!any) { st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; ui.showMode(null, false); } });
   const volStep = d => { const r = q('.ytbox .ytvol input'); if (!r) return; r.value = Math.max(0, Math.min(100, (+r.value || 0) + d)); r.dispatchEvent(new Event('input', { bubbles: true })); };
   const backWalk = () => { if (window.__ieInput && window.__ieInput.exitVehicle()) return; const mp = q('#v115panel'); if (mp && !mp.hidden) { const b = q('#v115btn'); if (b) b.click(); else mp.hidden = true; return; } if (ui.isOpen('chat')) return ui.close('chat'); if (ui.isOpen('video')) return ui.close('video'); api.openPanel(false); }; // no window has focus: close the docked panels
@@ -47,7 +47,7 @@ export function initGamepad(api) {
     const now = performance.now(), dt = Math.min(0.1, (now - (st.t || now)) / 1000); st.t = now;
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; let p = null; for (const g of pads) if (g && g.connected !== false) { p = g; break; }
     if (!p) { st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; return st; }
-    if (!st.connected) { st.connected = true; overlay(p); } st.padId = p.id;
+    if (!st.connected) { st.connected = true; st.padId = p && p.id; const t = document.createElement('div'); t.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:70;padding:8px 14px;border-radius:12px;background:rgba(6,14,16,.9);border:1px solid #00ff9d;color:#c8ffe8;font:600 12px ui-monospace,monospace;pointer-events:none'; const g = G(); t.textContent = '🎮 Controller: ' + g.A + ' interact/board · ' + g.B + ' back/exit · ' + g.S + ' menu'; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); } st.padId = p.id;
     if ((p.buttons || []).some(b => b && (b.pressed || b.value > 0.5)) || (p.axes || []).some(a => Math.abs(a) > 0.3)) setKind('pad'); // some browsers only expose the pad after a press, without the event
     const ax = p.axes || [], BV = i => { const b = p.buttons && p.buttons[i]; return !b ? 0 : typeof b === 'object' ? (b.pressed ? Math.max(b.value || 0, 1) : b.value || 0) : b; }, B = i => BV(i) > 0.5;
     const now16 = []; for (let i = 0; i < 17; i++) now16[i] = B(i); const edge = i => now16[i] && !st.prev[i];

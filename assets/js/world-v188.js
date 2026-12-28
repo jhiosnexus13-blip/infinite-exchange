@@ -58,6 +58,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     },
     registerVehicle(id, handlers) { ieVehicles.set(id, handlers); },
     isRiding() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive()) return true; return false; },
+    hasNearVehicle() { for (const h of ieVehicles.values()) if (h.isNear && h.isNear()) return true; return false; },
+    listVehicles() { return [...ieVehicles.keys()]; },
     exitVehicle() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.exit && h.exit()) return true; return false; },
     interact() {
       for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.interact && h.interact()) return true;
@@ -68,6 +70,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     toggleDeck() { for (const h of ieVehicles.values()) if (h.isActive && h.isActive() && h.toggleDeck && h.toggleDeck()) return true; return false; }
   };
   window.__ieInput = ieInput;
+  if (Array.isArray(window.__iePendingVehicles)) { for (const [vid, vh] of window.__iePendingVehicles) ieVehicles.set(vid, vh); window.__iePendingVehicles.length = 0; }
   document.body.dataset.ieInput = ieInput.kind;
   addEventListener('pointerdown', e => ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'), { capture: true, passive: true });
   addEventListener('keydown', e => {
@@ -565,10 +568,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       }
     });
 
+    const nodeNames = new Set();
+    clone.traverse(o => { if (o.name) nodeNames.add(o.name); });
+    const fitClip = (clip) => {
+      if (!clip) return clip;
+      const tracks = clip.tracks.filter(tr => nodeNames.has(tr.name.split('.')[0]));
+      return tracks.length === clip.tracks.length ? clip : new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+    };
     const mixer = new T.AnimationMixer(clone);
-    const walkAct = mixer.clipAction(sharedClips.walk);
-    const idleAct = mixer.clipAction((w.arch.elder || w.idx % 2 === 0) ? sharedClips.idleNeutral : sharedClips.idle);
-    const chatAct = mixer.clipAction((w.idx % 2 === 0 && sharedClips.interact) ? sharedClips.interact : sharedClips.idle);
+    const walkAct = mixer.clipAction(fitClip(sharedClips.walk));
+    const idleAct = mixer.clipAction(fitClip((w.arch.elder || w.idx % 2 === 0) ? sharedClips.idleNeutral : sharedClips.idle));
+    const chatAct = mixer.clipAction(fitClip((w.idx % 2 === 0 && sharedClips.interact) ? sharedClips.interact : sharedClips.idle));
 
     const pace = w.isKid ? 1.28 : (w.arch.elder ? 0.78 : (0.88 + f1 * 0.24));
     walkAct.timeScale = pace;

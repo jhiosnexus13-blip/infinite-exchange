@@ -87,6 +87,14 @@ export function initV185({ T, S, fx }) {
     P0.pos.copy(v);
   };
 
+  const h185 = {
+    isActive: () => !!info.riding,
+    isNear: () => nearBase(),
+    exit: () => { if (!info.riding) return false; exitRide(); return true; },
+    interact: () => { if (info.riding) { exitRide(); return true; } if (nearBase()) { boardRide(); return true; } return false; }
+  };
+  (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['wheel', h185]);
+  if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('wheel', h185);
   let uiDone = false;
   return { info, update() {
     if (!uiDone) { setupUI(); uiDone = true; }

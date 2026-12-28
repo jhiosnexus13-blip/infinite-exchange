@@ -21,7 +21,6 @@ body.touch .stick .knob{width:44px;height:44px;margin:-22px 0 0 -22px}
 /* SECONDARY CONTROLS: hidden on the free canvas; they live inside #v115panel */
 body.touch #wlite,
 body.touch .wchips,
-body.touch .wtrain,
 body.touch #v66op,
 body.touch .wsoc,
 body.touch #wxhud,
@@ -127,7 +126,7 @@ body.touch #v147gfx{display:block}
     const anchors = new Map();
     const gather = () => {
       if (!isTouch()) return;
-      const ids = ['#wlite', '.wchips', '#v66op', '.wtrain', '.wsoc', '#wxhud', '.wpresence'];
+      const ids = ['#wlite', '.wchips', '#v66op', '.wsoc', '#wxhud', '.wpresence'];
       ids.forEach(sel => {
         const el = document.querySelector(sel);
         if (el && el.closest('#v115panel') !== panel) {
@@ -140,7 +139,7 @@ body.touch #v147gfx{display:block}
       anchors.forEach((mk, el) => { if (mk.parentNode) { mk.parentNode.insertBefore(el, mk); mk.remove(); } });
       anchors.clear();
       /* widgets swapped in place while inside the menu (e.g. v116 re-creates #wlite) go back to the page */
-      body.querySelectorAll('#wlite,.wchips,#v66op,.wtrain,.wsoc,#wxhud,.wpresence').forEach(el => document.body.appendChild(el));
+      body.querySelectorAll('#wlite,.wchips,#v66op,.wsoc,#wxhud,.wpresence').forEach(el => document.body.appendChild(el));
     };
     /* v118: desktop layout for the GRAPHICS switcher — compact, top-left under PLAYLISTS, so it no longer
        covers the operator chip / STOPS along the bottom-left */

@@ -112,11 +112,12 @@ export function initV164({ T, S, warp, P }) {
     if (e.code === 'Escape' && seat) { e.preventDefault(); leave(); return; }
     if (e.code === 'KeyF') { if (seat) { e.preventDefault(); leave(); } else if (info._near) { e.preventDefault(); sit(info._near); } }
   }, true);
-  const reg164 = () => window.__ieInput && window.__ieInput.registerVehicle && window.__ieInput.registerVehicle('v164', {
-    isActive: () => !!seat, exit: () => { if (!seat) return false; leave(); return true; },
+  const h164 = {
+    isActive: () => !!seat, isNear: () => !!info._near, exit: () => { if (!seat) return false; leave(); return true; },
     interact: () => { if (seat) { leave(); return true; } if (info._near) { sit(info._near); return true; } return false; }
-  });
-  reg164(); setTimeout(reg164, 1200);
+  };
+  (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['v164', h164]);
+  if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('v164', h164);
   function sit(n) { seat = n; info.seat = n.name; }
   function leave() { const p = player(); seat = null; info.seat = null; if (p) p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
 
