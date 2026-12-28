@@ -200,7 +200,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       sign(f.name + '\n' + f.ids.join('  '), f.e + 5, f.n, 0.3, 4.2, 1.5, 2.8);
       box(grp, 0xd71920, 0.15, 2.6, 0.15, x, gAt(x, z) + 1.3, z);
     }
-    info.buses = buses.length; info.busRoads = ROUTES.map(r => r.id).join(',');
+    info.buses = buses.length; info.busList = buses; info.busRoads = ROUTES.map(r => r.id).join(',');
   }
   fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => layBuses(FALLBACK, d)).catch(() => { info.busRoads = 'missing'; });
 

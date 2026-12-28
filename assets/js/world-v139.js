@@ -118,263 +118,332 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
       D.terr.forEach(h => house(h));
       info.minsterSetting = { trees: D.ytrees.length + D.gtrees.length, terraces: D.terr.length, signals: D.sig.length, crossings: D.cro.length };
     });
-    /* ================= 2. Town Hall (v190 accurate Grade II* Queen Anne Revival rebuild) =================
-       Refs: Oliv3r drone (03-town-centre-town-hall.png), Hall Quay Street View (hall-quay.png),
-       FB group 1893 elevation & night drone (01/02/09-town-hall.png).
-       Features: rusticated terracotta plinth, warm red brick, paired pilasters, pierced balustrade parapet,
-       round-arched multi-pane Assembly Room windows, cylindrical conical-roofed stair turret,
-       clock tower with Roman-numeral dials + open arched belfry + recessed lantern + ogee lead/copper cupola + weathervane,
-       asymmetric shaped Dutch gables, clustered terracotta chimneys, entrance portico & balcony,
-       and Hall Quay forecourt (two tall white flagpoles, raised flowerbed, barrel planters, bus shelter, railings). */
+    /* ================= 2. Town Hall (v190b accurate Grade II* Queen Anne Revival rebuild) =================
+       Refs: Hall Quay Street View (hall-quay.png), 1893 elevation (02-town-hall.png),
+       Oliv3r night drone (09/11-drone-town-hall.png, 03-town-centre-town-hall.png).
+       Warm Norfolk red-orange brick with buff-terracotta stone dressings, polygon-exact slate roof
+       (zero overhang), integrated ornate gabled clock tower + open belfry + lantern + ogee cupola,
+       cylindrical conical stair turret, properly scaled multi-pane Queen Anne windows, and
+       full Hall Quay forecourt (large planted island, fountain, barrels, flagpoles, bus shelter, trees, railings). */
     run('townhall', () => {
       const P = [[-798, 282], [-798, 285], [-790, 289], [-789, 288], [-773, 298], [-750, 275], [-785, 253], [-803, 279]];
-      const BR = 0x944331, BR_DARK = 0x763425, TERRA = 0xb16549, SLATE = 0x3b4048, LEAD = 0x5c6a66;
-      const a = [-785, 253], b = [-803, 279], EAVE = 13.8;
+      const BR = 0xc46342, BR_PLINTH = 0xa65035, STONE = 0xd8ad84, TERRA = 0xc7815a, SLATE = 0x4b525c, LEAD = 0x5d726c;
+      const EAVE = 13.6;
 
-      // Ground-floor rusticated dark-terracotta plinth (0..4.5 m) + main red-brick body (4.5..13.8 m)
-      walls(P, 0, 4.5, BR_DARK);
-      walls(P, 4.5, EAVE, BR);
+      // Exact OSM footprint walls: rusticated plinth (0..4.4 m) + warm red-orange brick body (4.4..13.6 m)
+      walls(P, 0, 4.4, BR_PLINTH);
+      walls(P, 4.4, EAVE, BR);
+      // Polygon-exact flat slate base cap so zero roof ever overhangs outside P
+      cap(P, EAVE, SLATE);
 
-      // Steep dark-slate hipped roof with flat ridge crown
-      const ob = obbMin(P);
-      { const [cx, cy, u, v, an] = ob, ca = Math.cos(an), sa = Math.sin(an);
-        const R = (x, y, h) => W(cx + x * ca - y * sa, cy + x * sa + y * ca, h);
-        const rim = [[-u / 2, -v / 2], [u / 2, -v / 2], [u / 2, v / 2], [-u / 2, v / 2]];
-        const base = rim.map(([x, y]) => R(x, y, EAVE)), crown = rim.map(([x, y]) => R(x * 0.62, y * 0.30, 19.6));
-        for (let j = 0; j < 4; j++) { const k = (j + 1) % 4; ms.quad(base[j], base[k], crown[k], crown[j], SLATE); }
-        ms.quad(...crown, SLATE);
-      }
+      // Two strictly inset pitched hipped slate roofs inside P (Main SW block + NE North Wing)
+      const insetHip = (c0, c1, c2, c3, y0, y1, sx = 0.58, sy = 0.28) => {
+        const cx = (c0[0] + c1[0] + c2[0] + c3[0]) * 0.25, cy = (c0[1] + c1[1] + c2[1] + c3[1]) * 0.25;
+        const B4 = [c0, c1, c2, c3].map(p => W(p[0], p[1], y0));
+        const T4 = [c0, c1, c2, c3].map(p => W(cx + (p[0] - cx) * sx, cy + (p[1] - cy) * sy, y1));
+        for (let j = 0; j < 4; j++) { const k = (j + 1) % 4; ms.quad(B4[j], B4[k], T4[k], T4[j], SLATE); }
+        ms.quad(T4[0], T4[1], T4[2], T4[3], SLATE);
+      };
+      // Main SW Assembly Room block roof (strictly inside P)
+      insetHip([-801.0, 278.0], [-785.0, 255.0], [-771.0, 264.5], [-787.0, 287.5], EAVE, 18.8, 0.55, 0.24);
+      // NE North Wing roof (strictly inside P)
+      insetHip([-787.0, 287.5], [-772.5, 296.5], [-752.5, 276.0], [-769.0, 265.5], EAVE, 17.6, 0.52, 0.26);
 
-      // Reusable crisp multi-pane Queen Anne window texture (white glazing bars over deep dark glass)
-      const winTex = (() => {
-        const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+      // Reusable crisp multi-pane Queen Anne window textures (rectangular & arched)
+      const makeWinTex = (arched) => {
+        const c = document.createElement('canvas'); c.width = 96; c.height = 160;
         const g = c.getContext('2d');
-        g.fillStyle = '#1b242d'; g.fillRect(0, 0, 64, 128);
-        g.fillStyle = '#25323e'; g.fillRect(4, 4, 56, 56);
-        g.strokeStyle = '#efe9dc'; g.lineWidth = 4; g.strokeRect(2, 2, 60, 124);
-        g.lineWidth = 3;
-        g.beginPath(); g.moveTo(0, 44); g.lineTo(64, 44); g.moveTo(32, 0); g.lineTo(32, 128); g.stroke();
-        g.lineWidth = 1.6;
-        for (const y of [22, 66, 88, 108]) { g.beginPath(); g.moveTo(2, y); g.lineTo(62, y); g.stroke(); }
-        for (const x of [16, 48]) { g.beginPath(); g.moveTo(x, 2); g.lineTo(x, 126); g.stroke(); }
+        // Warm buff-stone surround frame
+        g.fillStyle = '#d8ad84'; g.fillRect(0, 0, 96, 160);
+        // Dark slate-blue glass opening
+        g.fillStyle = '#1b2633';
+        if (arched) {
+          g.beginPath(); g.moveTo(8, 152); g.lineTo(8, 44); g.quadraticCurveTo(8, 10, 48, 10); g.quadraticCurveTo(88, 10, 88, 44); g.lineTo(88, 152); g.closePath(); g.fill();
+          g.fillStyle = '#263648';
+          g.beginPath(); g.moveTo(12, 74); g.lineTo(12, 44); g.quadraticCurveTo(12, 16, 48, 16); g.quadraticCurveTo(84, 16, 84, 44); g.lineTo(84, 74); g.closePath(); g.fill();
+        } else {
+          g.fillRect(8, 8, 80, 144);
+          g.fillStyle = '#263648'; g.fillRect(12, 12, 72, 62);
+        }
+        // Crisp white glazing bars (mullions & transoms)
+        g.strokeStyle = '#f3eee2'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(48, 10); g.lineTo(48, 152); g.moveTo(8, 54); g.lineTo(88, 54); g.stroke();
+        g.lineWidth = 2;
+        for (const y of [32, 78, 102, 126]) { g.beginPath(); g.moveTo(10, y); g.lineTo(86, y); g.stroke(); }
+        for (const x of [28, 68]) { g.beginPath(); g.moveTo(x, 16); g.lineTo(x, 150); g.stroke(); }
         const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx;
-      })();
-      const winMat = new T.MeshStandardMaterial({ map: winTex, roughness: 0.25, metalness: 0.15 });
+      };
+      const rectWinMat = new T.MeshStandardMaterial({ map: makeWinTex(false), roughness: 0.32, metalness: 0.08 });
+      const archWinMat = new T.MeshStandardMaterial({ map: makeWinTex(true), roughness: 0.30, metalness: 0.08 });
+
+      // High-contrast 256x256 Roman-numeral clock dial texture (crisp day & soft warm night glow)
       const clockTex = (() => {
-        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = '#f5f0e0'; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = '#c8a24a'; g.lineWidth = 7; g.stroke();
-        g.strokeStyle = '#22201d'; g.lineWidth = 2.5;
+        g.clearRect(0, 0, 256, 256);
+        g.fillStyle = '#faf5e6'; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#4a3a22'; g.lineWidth = 14; g.stroke();
+        g.strokeStyle = '#b98f46'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 108, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = '#181614'; g.fillStyle = '#181614';
         for (let i = 0; i < 12; i++) {
           const an = i * Math.PI / 6;
-          g.beginPath(); g.moveTo(64 + Math.cos(an) * 43, 64 + Math.sin(an) * 43);
-          g.lineTo(64 + Math.cos(an) * 53, 64 + Math.sin(an) * 53); g.stroke();
+          g.lineWidth = (i % 3 === 0) ? 8 : 5;
+          g.beginPath(); g.moveTo(128 + Math.cos(an) * 78, 128 + Math.sin(an) * 78);
+          g.lineTo(128 + Math.cos(an) * 100, 128 + Math.sin(an) * 100); g.stroke();
         }
-        g.lineWidth = 4.5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 28); g.stroke();
-        g.lineWidth = 3.5; g.beginPath(); g.moveTo(64, 64); g.lineTo(90, 64); g.stroke();
-        g.fillStyle = '#22201d'; g.beginPath(); g.arc(64, 64, 4, 0, Math.PI * 2); g.fill();
+        // Bold hour & minute hands (10:10 classic readable pose)
+        g.lineCap = 'round';
+        g.lineWidth = 11; g.beginPath(); g.moveTo(128, 128); g.lineTo(86, 94); g.stroke();
+        g.lineWidth = 8; g.beginPath(); g.moveTo(128, 128); g.lineTo(176, 80); g.stroke();
+        g.beginPath(); g.arc(128, 128, 10, 0, Math.PI * 2); g.fill();
         const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx;
       })();
-      const clockMat = new T.MeshStandardMaterial({ map: clockTex, roughness: 0.45, emissive: 0xffe8b0, emissiveIntensity: 0.25 });
+      const clockMat = new T.MeshStandardMaterial({
+        map: clockTex, emissiveMap: clockTex, emissive: 0xffe6b0, emissiveIntensity: 0.35,
+        roughness: 0.42, metalness: 0.05, transparent: true
+      });
 
-      // All elevations: rustication bands, terracotta stringcourses, entablature cornice, pierced balustrade parapet, pilasters & multi-pane windows
+      const addBox = (e, n, y, ry, sx, sy, sz, hex) => I.tint.add(e, n, y, ry, sx, sy, sz, hex);
+      const addWin = (e, n, y, ry, wd, ht, arched) => {
+        const m = new T.Mesh(new T.PlaneGeometry(wd, ht), arched ? archWinMat : rectWinMat);
+        const w = warp(e, n); m.position.set(w.x, y, w.z); m.rotation.y = ry; root.add(m);
+      };
+
+      // Dress all perimeter edges with rusticated stone bands, cornices, pierced balustrade, paired pilasters & properly scaled windows
       for (let i = 0; i < P.length; i++) {
         const p0 = P[i], p1 = P[(i + 1) % P.length], Le = len(p0, p1);
         if (Le < 3.5) continue;
-        const nn = outN(P, p0, p1), r2 = ryN(nn[0], nn[1]), m = at(p0, p1, 0.5, 0.16, nn);
-        // Rusticated ground-floor courses + main stringcourse + heavy cornice + pierced parapet
-        for (const [y, h, col] of [[1.3, 0.14, TERRA], [2.7, 0.14, TERRA], [4.55, 0.42, TERRA], [12.7, 0.45, TERRA], [13.55, 0.55, TERRA]]) {
-          I.tint.add(m[0], m[1], y, r2, Le + 0.35, h, 0.38, col);
+        const nn = outN(P, p0, p1), r2 = ryN(nn[0], nn[1]), m = at(p0, p1, 0.5, 0.14, nn);
+        // Plinth water-table & rusticated horizontal courses + main stone stringcourse + entablature cornice
+        addBox(m[0], m[1], 0.55, r2, Le + 0.25, 0.45, 0.28, STONE);
+        addBox(m[0], m[1], 2.25, r2, Le + 0.18, 0.16, 0.20, STONE);
+        addBox(m[0], m[1], 4.45, r2, Le + 0.32, 0.42, 0.34, STONE);
+        addBox(m[0], m[1], 11.9, r2, Le + 0.34, 0.36, 0.38, TERRA);
+        addBox(m[0], m[1], 13.35, r2, Le + 0.55, 0.55, 0.58, STONE);
+        // Pierced balustrade parapet (y = 13.6..14.65 m)
+        addBox(m[0], m[1], 14.62, r2, Le + 0.30, 0.20, 0.30, STONE);
+        const nBal = Math.max(4, Math.floor(Le / 1.45));
+        for (let k = 0; k <= nBal; k++) {
+          const bq = at(p0, p1, k / nBal, 0.15, nn);
+          addBox(bq[0], bq[1], 14.1, r2, (k % 3 === 0) ? 0.34 : 0.14, 0.92, 0.24, STONE);
         }
-        // Parapet balustrade coping along eave
-        I.tint.add(m[0], m[1], EAVE + 0.85, r2, Le + 0.2, 0.24, 0.30, TERRA);
-        const nb = Math.max(2, Math.floor(Le / 1.1));
-        for (let k = 0; k <= nb; k++) {
-          const bq = at(p0, p1, k / nb, 0.14, nn);
-          I.tint.add(bq[0], bq[1], EAVE + 0.42, r2, 0.18, 0.72, 0.18, TERRA);
-        }
-        const river = p0 === a;
-        const bays = river ? 8 : Math.max(2, Math.round(Le / 3.4));
-        for (let k = 0; k < bays; k++) {
-          const t = (k + 0.5) / bays;
-          // Ground floor sash window
-          const gq = at(p0, p1, t, 0.18, nn), gw = warp(gq[0], gq[1]);
-          const wm0 = new T.Mesh(new T.PlaneGeometry(1.35, 2.2), winMat);
-          wm0.position.set(gw.x, 2.45, gw.z); wm0.rotation.y = r2; root.add(wm0);
-          I.tint.add(gq[0], gq[1], 3.7, r2, 1.65, 0.28, 0.24, TERRA);
-          // First floor tall Assembly Room round-arched window + keystone & pedimented hood
-          const uq = at(p0, p1, t, 0.18, nn), uw = warp(uq[0], uq[1]);
-          const wm1 = new T.Mesh(new T.PlaneGeometry(1.45, 4.1), winMat);
-          wm1.position.set(uw.x, 8.35, uw.z); wm1.rotation.y = r2; root.add(wm1);
-          I.archS.add(uq[0], uq[1], 6.4, r2, 1.85, 4.5, 0.32);
-          I.tint.add(uq[0], uq[1], 11.2, r2, 2.0, 0.32, 0.32, TERRA);
-          // Paired brick/terracotta pilasters between bays
-          if (k < bays - 1) {
-            const pq = at(p0, p1, (k + 1) / bays, 0.18, nn);
-            I.tint.add(pq[0], pq[1], 8.6, r2, 0.52, 8.2, 0.28, TERRA);
+
+        const isSW = (i === 6);   // SW River / Hall Quay facade (31.6 m, 6 bays)
+        const isNWMain = (i === 1); // NW Entrance & Clock Tower block (8.9 m)
+        const isNWWing = (i === 3); // NW North Wing (18.9 m, 4 bays)
+        const nBays = isSW ? 6 : isNWMain ? 2 : isNWWing ? 4 : Math.max(2, Math.round(Le / 5.2));
+        for (let k = 0; k < nBays; k++) {
+          const t = (k + 0.5) / nBays;
+          const q = at(p0, p1, t, 0.22, nn);
+          // Skip ground-floor window right at the NW main entrance portico
+          if (!(isNWMain && k === 0)) {
+            addWin(q[0], q[1], 2.35, r2, 1.55, 2.25, false);
           }
+          // First-floor tall Assembly Room windows (arched on SW & NW main, pedimented rectangular on NE wing)
+          const arched = isSW || isNWMain;
+          addWin(q[0], q[1], 8.2, r2, 1.95, 4.1, arched);
+          // Pediment cap above each first-floor window
+          addBox(q[0], q[1], 10.55, r2, 2.35, 0.26, 0.32, STONE);
+        }
+        // Paired buff-stone pilasters between bays
+        for (let k = 0; k <= nBays; k++) {
+          const pq = at(p0, p1, k / nBays, 0.22, nn);
+          addBox(pq[0], pq[1], 8.8, r2, 0.58, 8.6, 0.34, STONE);
+          addBox(pq[0], pq[1], 13.0, r2, 0.76, 0.38, 0.44, STONE);
+        }
+      }
+
+      // ===== NW PRINCIPAL ENTRANCE, STAIR TURRET, INTEGRATED CLOCK TOWER & DUTCH GABLE =====
+      // NW front direction along [-803, 279] -> [-773, 298]
+      const nwA = [-802.0, 280.5], nwB = [-773.5, 297.8];
+      const nwL = len(nwA, nwB);
+      const nwTx = (nwB[0] - nwA[0]) / nwL, nwTy = (nwB[1] - nwA[1]) / nwL;
+      // Outward normal facing NNW (toward Hall Quay forecourt)
+      let nwNx = -nwTy, nwNy = nwTx;
+      if (inside(P, (nwA[0] + nwB[0]) * 0.5 + nwNx * 2, (nwA[1] + nwB[1]) * 0.5 + nwNy * 2)) { nwNx = -nwNx; nwNy = -nwNy; }
+      const nwRy = ryN(nwNx, nwNy);
+      const nwPt = (t, out) => [nwA[0] + (nwB[0] - nwA[0]) * t + nwNx * out, nwA[1] + (nwB[1] - nwA[1]) * t + nwNy * out];
+
+      // 1. Arched Main Entrance Portico & Projecting Stone Balcony (t = 0.27)
+      {
+        const ep = nwPt(0.27, 0.55);
+        addBox(ep[0], ep[1], 2.2, nwRy, 4.4, 4.4, 1.3, STONE);
+        addBox(ep[0] + nwNx * 0.22, ep[1] + nwNy * 0.22, 1.9, nwRy, 2.5, 3.6, 1.15, 0x261d17);
+        // Projecting balcony & stone balusters above entrance
+        addBox(ep[0] + nwNx * 0.45, ep[1] + nwNy * 0.45, 4.55, nwRy, 5.4, 0.34, 1.75, STONE);
+        addBox(ep[0] + nwNx * 1.15, ep[1] + nwNy * 1.15, 5.45, nwRy, 5.4, 0.16, 0.22, STONE);
+        for (let b2 = -4; b2 <= 4; b2++) {
+          addBox(ep[0] + nwTx * (b2 * 0.56) + nwNx * 1.15, ep[1] + nwTy * (b2 * 0.56) + nwNy * 1.15, 5.0, nwRy, 0.14, 0.85, 0.16, STONE);
         }
       }
 
-      // River elevation (SW, P[6]->P[7]) grand shaped Dutch gable over the Assembly Room (visible in Oliv3r drone 03-town-centre-town-hall.png)
-      const dutchGableGeo = (() => {
-        const s = new T.Shape();
-        s.moveTo(-3.8, 0); s.lineTo(-3.8, 1.8); s.quadraticCurveTo(-3.8, 3.1, -2.5, 3.4);
-        s.lineTo(-2.1, 5.2); s.quadraticCurveTo(-1.8, 6.6, 0, 6.9);
-        s.quadraticCurveTo(1.8, 6.6, 2.1, 5.2); s.lineTo(2.5, 3.4);
-        s.quadraticCurveTo(3.8, 3.1, 3.8, 1.8); s.lineTo(3.8, 0); s.closePath();
-        return new T.ExtrudeGeometry(s, { depth: 0.75, bevelEnabled: false });
-      })();
-      { const rn = outN(P, a, b), rry = ryN(rn[0], rn[1]);
-        const rq = at(a, b, 0.24, 0.2, rn), rw = warp(rq[0], rq[1]);
-        const rg = new T.Mesh(dutchGableGeo, M(BR)); rg.position.set(rw.x, EAVE, rw.z); rg.rotation.y = rry + Math.PI; rg.scale.set(0.95, 0.92, 1); root.add(rg);
-        I.tint.add(rq[0], rq[1], EAVE + 6.5, rry, 1.3, 0.4, 0.9, TERRA);
+      // 2. Signature Cylindrical Stair Turret with Conical Slate Spire (t = 0.43, right beside entrance & clock tower)
+      {
+        const tp = nwPt(0.43, 0.15), tw = warp(tp[0], tp[1]);
+        const turCyl = new T.Mesh(new T.CylinderGeometry(1.38, 1.48, 14.8, 16), M(BR));
+        turCyl.position.set(tw.x, 7.4, tw.z); root.add(turCyl);
+        for (const bandY of [4.45, 9.4, 13.5, 14.7]) {
+          const ring = new T.Mesh(new T.CylinderGeometry(1.56, 1.56, 0.32, 16), M(STONE));
+          ring.position.set(tw.x, bandY, tw.z); root.add(ring);
+        }
+        const spire = new T.Mesh(new T.ConeGeometry(1.62, 5.0, 16), M(SLATE));
+        spire.position.set(tw.x, 17.3, tw.z); root.add(spire);
+        const fin = new T.Mesh(new T.CylinderGeometry(0.05, 0.10, 1.5, 8), M(0xd8b45c));
+        fin.position.set(tw.x, 20.4, tw.z); root.add(fin);
       }
 
-      // NW Principal (Hall Plain / Hall Quay) elevation P[3]->P[4]
-      const TF = window.IE_V144_TH_OLD === true ? [a, b] : [P[3], P[4]];
-      { const fa = TF[0], fb = TF[1], fn = outN(P, fa, fb), fry = ryN(fn[0], fn[1]);
-        const tx = -fn[1], ty = fn[0];
+      // 3. Integrated Attic Storey + Ornate Clock Tower + Open Belfry + Lantern + Ogee Cupola (t = 0.27)
+      {
+        const ct = nwPt(0.28, -2.0);
+        // Attic storey seamlessly rising from the facade (y = 13.6..18.2 m, spans entrance & right bay)
+        const att = nwPt(0.22, -1.8);
+        addBox(att[0], att[1], 15.9, nwRy, 10.6, 4.6, 5.4, BR);
+        addBox(att[0], att[1], 18.25, nwRy, 11.0, 0.42, 5.8, STONE);
+        // Two attic multi-pane windows on the NW front
+        for (const tW of [0.15, 0.30]) {
+          const wq = nwPt(tW, 0.96);
+          addWin(wq[0], wq[1], 15.9, nwRy, 1.75, 2.5, false);
+        }
+        // Shaped Dutch gable + twin chimney stack immediately right (west) of the clock tower (t = 0.14)
+        const dg = nwPt(0.14, 0.72);
+        addBox(dg[0], dg[1], 19.5, nwRy, 4.4, 2.2, 0.65, BR);
+        addBox(dg[0], dg[1], 20.8, nwRy, 3.0, 1.2, 0.65, BR);
+        addBox(dg[0], dg[1], 21.55, nwRy, 3.4, 0.32, 0.78, STONE);
+        addBox(dg[0], dg[1], 22.15, nwRy, 1.6, 0.95, 0.65, STONE);
+        addBox(dg[0] - nwNx * 1.1, dg[1] - nwNy * 1.1, 21.8, nwRy, 2.1, 4.4, 1.1, BR);
+        addBox(dg[0] - nwNx * 1.1, dg[1] - nwNy * 1.1, 24.1, nwRy, 2.4, 0.32, 1.3, STONE);
 
-        // 1. Projecting Entrance Portico + First-Floor Balustraded Balcony (t = 0.56 along NW face)
-        const eq = at(fa, fb, 0.56, 0.9, fn);
-        I.archS.add(eq[0], eq[1], 0, fry, 3.6, 4.5, 1.4);
-        I.archG.add(eq[0] + fn[0] * 0.15, eq[1] + fn[1] * 0.15, 0, fry, 2.5, 3.8, 1.1);
-        // Balcony slab & balustrade above entrance
-        I.tint.add(eq[0] + fn[0] * 0.45, eq[1] + fn[1] * 0.45, 4.65, fry, 4.4, 0.35, 1.6, TERRA);
-        I.tint.add(eq[0] + fn[0] * 1.1, eq[1] + fn[1] * 1.1, 5.35, fry, 4.4, 0.18, 0.22, TERRA);
-        for (let k = -3; k <= 3; k++) {
-          I.tint.add(eq[0] + fn[0] * 1.1 + tx * k * 0.62, eq[1] + fn[1] * 1.1 + ty * k * 0.62, 5.02, fry, 0.14, 0.58, 0.14, TERRA);
+        // Square Clock Stage (y = 18.2..24.0 m, 5.0 x 5.0 m)
+        addBox(ct[0], ct[1], 21.1, nwRy, 5.0, 5.8, 5.0, BR);
+        addBox(ct[0], ct[1], 24.05, nwRy, 5.6, 0.48, 5.6, STONE);
+        // Stone corner pilasters & corner urns on clock stage
+        for (const sx of [-2.35, 2.35]) for (const sz of [-2.35, 2.35]) {
+          const ce = ct[0] + nwTx * sx + nwNx * sz, cn = ct[1] + nwTy * sx + nwNy * sz;
+          addBox(ce, cn, 21.1, nwRy, 0.56, 5.8, 0.56, STONE);
+          addBox(ce, cn, 24.65, nwRy, 0.44, 0.78, 0.44, STONE);
+        }
+        // Crisp Roman-numeral clock dials on all 4 faces (proud by 0.18 m -> zero z-fighting)
+        const cw = warp(ct[0], ct[1]);
+        const dialGeo = new T.CircleGeometry(1.22, 24);
+        const dirs = [
+          [nwNx, nwNy, nwRy],
+          [-nwNx, -nwNy, nwRy + Math.PI],
+          [nwTx, nwTy, ryN(nwTx, nwTy)],
+          [-nwTx, -nwTy, ryN(-nwTx, -nwTy)],
+        ];
+        for (const [dx, dy, ry] of dirs) {
+          const dm = new T.Mesh(dialGeo, clockMat);
+          const dw = warp(ct[0] + dx * 2.68, ct[1] + dy * 2.68);
+          dm.position.set(dw.x, 21.3, dw.z); dm.rotation.y = ry; root.add(dm);
         }
 
-        // 2. Signature Cylindrical Stair Turret with Conical Slate Spire right beside the entrance & clock tower (matches 02-town-hall.png!)
-        { const tq = at(fa, fb, 0.41, 1.15, fn), tw = warp(tq[0], tq[1]);
-          const cyl = new T.Mesh(new T.CylinderGeometry(1.15, 1.25, 14.8, 14), M(BR)); cyl.position.set(tw.x, 7.4, tw.z); root.add(cyl);
-          const band = new T.Mesh(new T.CylinderGeometry(1.32, 1.32, 0.35, 14), M(TERRA)); band.position.set(tw.x, 14.8, tw.z); root.add(band);
-          const cone = new T.Mesh(new T.ConeGeometry(1.38, 4.4, 14), M(SLATE)); cone.position.set(tw.x, 17.1, tw.z); root.add(cone);
-          const fin = new T.Mesh(new T.CylinderGeometry(0.06, 0.1, 1.0, 6), M(LEAD)); fin.position.set(tw.x, 19.6, tw.z); root.add(fin);
+        // Open Arched Belfry Stage (y = 24.2..27.4 m, 4.3 x 4.3 m)
+        addBox(ct[0], ct[1], 25.8, nwRy, 3.0, 3.0, 3.0, 0x1a2028);
+        for (const sx of [-1.75, 1.75]) for (const sz of [-1.75, 1.75]) {
+          const be = ct[0] + nwTx * sx + nwNx * sz, bn = ct[1] + nwTy * sx + nwNy * sz;
+          addBox(be, bn, 25.8, nwRy, 0.85, 3.2, 0.85, BR);
+          addBox(be, bn, 27.9, nwRy, 0.48, 0.85, 0.48, STONE);
         }
+        addBox(ct[0], ct[1], 27.45, nwRy, 4.8, 0.46, 4.8, STONE);
 
-        // 3. Asymmetric Clock Tower rising directly above the entrance bay (t = 0.56)
-        const tc = at(fa, fb, 0.56, 0.85, fn), tw = warp(tc[0], tc[1]), TS = 6.2;
-        { // Brick tower shaft (0..26.5 m) with paired terracotta corner pilasters & stringcourses
-          const shaft = new T.Mesh(new T.BoxGeometry(TS, 26.5, TS), M(BR)); shaft.position.set(tw.x, 13.25, tw.z); shaft.rotation.y = fry; root.add(shaft);
-          for (const su of [-1, 1]) for (const sv of [-1, 1]) {
-            const cq = [tc[0] + fn[0] * su * (TS / 2) + tx * sv * (TS / 2), tc[1] + fn[1] * su * (TS / 2) + ty * sv * (TS / 2)];
-            I.tint.add(cq[0], cq[1], 13.25, fry, 0.65, 26.5, 0.65, TERRA);
-          }
-          for (const [y, h] of [[14.0, 0.45], [19.4, 0.48], [24.2, 0.52], [26.6, 0.58]]) {
-            I.tint.add(tc[0], tc[1], y, fry, TS + 0.65, h, TS + 0.65, TERRA);
-          }
-          // Upper tower window on front face below clock
-          const ufq = at(fa, fb, 0.56, 0.85 + TS / 2 + 0.08, fn), ufw = warp(ufq[0], ufq[1]);
-          const twm = new T.Mesh(new T.PlaneGeometry(1.75, 2.7), winMat); twm.position.set(ufw.x, 16.7, ufw.z); twm.rotation.y = fry; root.add(twm);
-
-          // Clock Stage (y = 21.8 m): 4 Roman-numeral dials on all 4 faces
-          const faceGeo = new T.CircleGeometry(1.38, 24);
-          for (const [dx, dy] of [[fn[0], fn[1]], [-fn[0], -fn[1]], [tx, ty], [-tx, -ty]]) {
-            const q = [tc[0] + dx * (TS / 2 + 0.08), tc[1] + dy * (TS / 2 + 0.08)], w = warp(q[0], q[1]), r = ryN(dx, dy);
-            const f = new T.Mesh(faceGeo, clockMat); f.position.set(w.x, 21.8, w.z); f.rotation.y = r; root.add(f);
-            // Open arched belfry stage directly ABOVE clock (y = 24.4..27.4 m, matches 02-town-hall.png!)
-            const bq = [tc[0] + dx * (TS / 2 - 0.12), tc[1] + dy * (TS / 2 - 0.12)];
-            I.archG.add(bq[0], bq[1], 24.4, r, 2.1, 2.6, 0.6);
-          }
-          // 4 Corner Urn Finials on the main tower cornice (y = 27.6 m)
-          for (const su of [-1, 1]) for (const sv of [-1, 1]) {
-            const uq = [tc[0] + fn[0] * su * (TS / 2 - 0.25) + tx * sv * (TS / 2 - 0.25), tc[1] + fn[1] * su * (TS / 2 - 0.25) + ty * sv * (TS / 2 - 0.25)];
-            I.tint.add(uq[0], uq[1], 27.65, fry, 0.55, 1.5, 0.55, TERRA);
-            I.stone.add(uq[0], uq[1], 28.55, fry, 0.42, 0.42, 0.42);
-          }
-          // Recessed Arched Lantern Stage (y = 26.8..32.0 m)
-          const LS = 4.2;
-          const lantern = new T.Mesh(new T.BoxGeometry(LS, 5.2, LS), M(BR)); lantern.position.set(tw.x, 29.4, tw.z); lantern.rotation.y = fry; root.add(lantern);
-          I.tint.add(tc[0], tc[1], 32.05, fry, LS + 0.5, 0.42, LS + 0.5, TERRA);
-          for (const [dx, dy] of [[fn[0], fn[1]], [-fn[0], -fn[1]], [tx, ty], [-tx, -ty]]) {
-            const lq = [tc[0] + dx * (LS / 2 + 0.04), tc[1] + dy * (LS / 2 + 0.04)];
-            I.archG.add(lq[0], lq[1], 27.8, ryN(dx, dy), 1.4, 3.0, 0.4);
-          }
-          // Authentic Weathered Lead/Copper Ogee Cupola Dome (LatheGeometry, y = 32.2..36.4 m) + Ball Finial + Weathervane
-          const ogeePts = [
-            new T.Vector2(2.15, 0.0), new T.Vector2(2.10, 0.55), new T.Vector2(1.85, 1.35),
-            new T.Vector2(1.30, 2.30), new T.Vector2(0.70, 3.15), new T.Vector2(0.32, 3.85), new T.Vector2(0.08, 4.25)
-          ];
-          const cupola = new T.Mesh(new T.LatheGeometry(ogeePts, 12), new T.MeshStandardMaterial({ color: LEAD, roughness: 0.48, metalness: 0.35 }));
-          cupola.position.set(tw.x, 32.2, tw.z); root.add(cupola);
-          const ball = new T.Mesh(new T.SphereGeometry(0.34, 10, 8), new T.MeshStandardMaterial({ color: 0xc9a244, roughness: 0.35, metalness: 0.65 }));
-          ball.position.set(tw.x, 36.65, tw.z); root.add(ball);
-          I.pole.add(tc[0], tc[1], 38.3, 0, 0.45, 2.9, 0.45);
-          I.black.add(tc[0], tc[1], 39.2, fry + Math.PI / 2, 1.5, 0.09, 0.24);
+        // Recessed Glazed Lantern (y = 27.6..30.6 m, 2.8 x 2.8 m, soft blue night accent)
+        const lanM = new T.MeshStandardMaterial({ color: 0x3b6ca8, emissive: 0x1a4a9e, emissiveIntensity: 0.45, roughness: 0.35 });
+        const lanBox = new T.Mesh(new T.BoxGeometry(2.35, 2.7, 2.35), lanM);
+        lanBox.position.set(cw.x, 29.0, cw.z); lanBox.rotation.y = nwRy; root.add(lanBox);
+        for (const sx of [-1.25, 1.25]) for (const sz of [-1.25, 1.25]) {
+          addBox(ct[0] + nwTx * sx + nwNx * sz, ct[1] + nwTy * sx + nwNy * sz, 29.0, nwRy, 0.42, 2.9, 0.42, STONE);
         }
+        addBox(ct[0], ct[1], 30.55, nwRy, 3.2, 0.36, 3.2, STONE);
 
-        // 4. Single Tall Ornate Shaped Dutch Gable immediately right (west) of the clock tower (t = 0.78, matches 02-town-hall.png!)
-        { const gq = at(fa, fb, 0.78, 0.25, fn), gw = warp(gq[0], gq[1]);
-          const dgMesh = new T.Mesh(dutchGableGeo, M(BR)); dgMesh.position.set(gw.x, EAVE, gw.z); dgMesh.rotation.y = fry + Math.PI; dgMesh.scale.set(0.88, 0.88, 1); root.add(dgMesh);
-          const wq = at(fa, fb, 0.78, 0.42, fn), ww = warp(wq[0], wq[1]);
-          const gwm = new T.Mesh(new T.PlaneGeometry(1.4, 2.2), winMat); gwm.position.set(ww.x, EAVE + 2.5, ww.z); gwm.rotation.y = fry; root.add(gwm);
-          I.tint.add(gq[0], gq[1], EAVE + 6.4, fry, 1.35, 0.38, 0.95, TERRA);
-          // Clustered chimney stack behind the Dutch gable
-          I.tint.add(gq[0] - fn[0] * 1.4, gq[1] - fn[1] * 1.4, EAVE + 5.8, fry, 1.6, 5.2, 1.2, BR_DARK);
-          I.tint.add(gq[0] - fn[0] * 1.4, gq[1] - fn[1] * 1.4, EAVE + 8.5, fry, 1.85, 0.35, 1.45, TERRA);
-        }
-
-        // Clustered ornate terracotta roof chimneys
-        { const [cx, cy, lu, lv, an] = ob, ca = Math.cos(an), sa = Math.sin(an);
-          for (const [u, v] of [[-0.32, -0.26], [0.30, -0.26], [-0.30, 0.26], [0.32, 0.26]]) {
-            const e = cx + u * lu * ca - v * lv * sa, nn = cy + u * lu * sa + v * lv * ca;
-            I.tint.add(e, nn, 20.4, an, 1.4, 5.8, 2.2, BR_DARK);
-            I.tint.add(e, nn, 23.4, an, 1.65, 0.36, 2.45, TERRA);
-          }
-        }
-
-        // 5. Authentic Hall Quay / Hall Plain Forecourt (matches hall-quay.png Sept 2024 & 09-drone-town-hall.png!)
-        { const g = at(fa, fb, 0.52, 9.2, fn), gw = warp(g[0], g[1]);
-          // Brick-edged raised seasonal flowerbed with red & yellow bedding flowers + wooden barrel planters
-          I.tint.add(g[0], g[1], 0.32, fry, 9.2, 0.64, 4.2, 0x864738);
-          I.tint.add(g[0], g[1], 0.66, fry, 8.8, 0.06, 3.8, 0x3b662c);
-          const FLW = [0xd82828, 0xf5c818, 0xe84a20, 0xf5d642];
-          for (let i = 0; i < 24; i++) {
-            const u = (i % 12 - 5.5) * 0.72, v = (i < 12 ? -1.45 : 1.45);
-            I.crown.add(g[0] + tx * u + fn[0] * v, g[1] + ty * u + fn[1] * v, 0.84, i, 0.32, 0.22, 0.32, FLW[i % 4]);
-          }
-          // Stacked wooden barrel planters in the centre of the flowerbed (visible in hall-quay.png!)
-          for (const [bu, bv, bh] of [[-0.6, 0, 1.05], [0.6, 0, 1.05], [0, 0.45, 1.05], [0, 0, 1.75]]) {
-            const bp = warp(g[0] + tx * bu + fn[0] * bv, g[1] + ty * bu + fn[1] * bv);
-            const bar = new T.Mesh(new T.CylinderGeometry(0.32, 0.28, 0.72, 10), M(0x6d4a2e));
-            bar.position.set(bp.x, bh, bp.z); root.add(bar);
-          }
-          // Two tall white civic flagpoles right beside the flowerbed (Union Jack + Civic blue/gold flag)
-          for (const [fu, fcol, scol] of [[2.8, 0x1b3c88, 0xd82028], [4.6, 0x204882, 0xe5b828]]) {
-            const fp = [g[0] + tx * fu - fn[0] * 1.2, g[1] + ty * fu - fn[1] * 1.2];
-            I.white.add(fp[0], fp[1], 5.6, 0, 0.14, 11.2, 0.14);
-            I.tint.add(fp[0] + tx * 0.85, fp[1] + ty * 0.85, 10.3, fry, 1.65, 1.0, 0.04, fcol);
-            I.tint.add(fp[0] + tx * 0.85 + fn[0] * 0.03, fp[1] + ty * 0.85 + fn[1] * 0.03, 10.3, fry, 1.65, 0.22, 0.04, scol);
-          }
-          // Low grey metal pedestrian kerb guard-railings
-          const c4 = [[-4.9, -2.35], [4.9, -2.35], [4.9, 2.35], [-4.9, 2.35]].map(([u, v]) => [g[0] + tx * u + fn[0] * v, g[1] + ty * u + fn[1] * v]);
-          for (let i = 0; i < 4; i++) railing(c4[i], c4[(i + 1) % 4], 1.05, I.blueR, 0.35);
-          // Dark-framed glass bus shelter
-          const bs = at(fa, fb, 0.88, 9.8, fn);
-          I.black.add(bs[0], bs[1], 2.5, fry, 4.2, 0.12, 1.6);
-          for (const s of [-1, 1]) I.black.add(bs[0] + tx * s * 2, bs[1] + ty * s * 2, 1.25, fry, 0.08, 2.5, 0.08);
-          { const gl = new T.Mesh(new T.PlaneGeometry(4, 2.1), new T.MeshBasicMaterial({ color: 0x9fc3d6, transparent: true, opacity: 0.32, side: T.DoubleSide }));
-            const w = warp(bs[0] - fn[0] * 0.75, bs[1] - fn[1] * 0.75); gl.position.set(w.x, 1.35, w.z); gl.rotation.y = fry; root.add(gl); }
-          for (const t of [0.06, 0.94]) { const q = at(fa, fb, t, 13, fn); signal(q[0], q[1], Math.atan2(-ty, -tx)); }
-          const k0 = at(fa, fb, 1.0, 1, fn), k1 = at(fa, fb, 0.72, 1, fn), k2 = at(fa, fb, 0.72, 13, fn), k3 = at(fa, fb, 1.0, 13, fn);
-          ms.quad(W(k0[0], k0[1], 0.06), W(k1[0], k1[1], 0.06), W(k2[0], k2[1], 0.06), W(k3[0], k3[1], 0.06), 0x7d7468);
-          const sq = D.star && D.star.sq;
-          if (sq) {
-            const fm = at(fa, fb, 0.5, 0, fn); let best = null;
-            for (const p of sq) { const dd = len(p, fm); if (!best || dd < best[0]) best = [dd, p]; }
-            const c = best[1], ya = new Inst(unit, B(0xf2c21a), 16), H = 5;
-            for (const [u, v, l, r] of [[0, -H, 2 * H, 0], [0, H, 2 * H, 0], [-H, 0, 2 * H, Math.PI / 2], [H, 0, 2 * H, Math.PI / 2], [0, 0, 2 * H * 1.41, Math.PI / 4], [0, 0, 2 * H * 1.41, -Math.PI / 4]]) ya.add(c[0] + u, c[1] + v, 0.1, r, l, 0.03, 0.15);
-            ya.build(root);
-          }
-        }
+        // Curved Ogee Lead/Copper Cupola Dome + Spire + Golden Weathervane (y = 30.7..36.0 m)
+        const dome1 = new T.Mesh(new T.SphereGeometry(1.55, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M(LEAD));
+        dome1.position.set(cw.x, 30.7, cw.z); dome1.scale.set(1.0, 1.45, 1.0); root.add(dome1);
+        const dome2 = new T.Mesh(new T.ConeGeometry(0.62, 1.6, 12), M(LEAD));
+        dome2.position.set(cw.x, 33.4, cw.z); root.add(dome2);
+        const vane = new T.Mesh(new T.CylinderGeometry(0.04, 0.07, 2.0, 8), M(0xd8b45c));
+        vane.position.set(cw.x, 35.0, cw.z); root.add(vane);
+        addBox(ct[0], ct[1], 35.4, nwRy, 0.95, 0.14, 0.08, 0xd8b45c);
       }
+
+      // 4. Clustered Brick Chimneys across both roof blocks (matches 02-town-hall.png & drone refs)
+      for (const [ce, cn, ch] of [[-781, 291, 20.6], [-774, 286, 19.8], [-792, 267, 21.4], [-779, 259, 20.8]]) {
+        addBox(ce, cn, ch - 2.2, nwRy, 1.9, 4.4, 1.05, BR);
+        addBox(ce, cn, ch + 0.1, nwRy, 2.2, 0.30, 1.25, STONE);
+        for (const ox of [-0.55, 0, 0.55]) addBox(ce + nwTx * ox, cn + nwTy * ox, ch + 0.55, nwRy, 0.24, 0.65, 0.24, TERRA);
+      }
+
+      // 5. Authentic Hall Quay Forecourt (large planted island, fountain, barrels, 2 white flagpoles, bus shelter, trees, railings)
+      {
+        // Forecourt centre out in front of the NW facade (between Hall Quay road and Town Hall)
+        const fc = nwPt(0.38, 12.5);
+        // Dark tarmac Hall Plain forecourt & parking apron (matches Oliv3r drone & Hall Quay SV; covers pale base ground & stray kerb seams)
+        const apC = nwPt(0.42, 8.5);
+        addBox(apC[0], apC[1], 0.06, nwRy, 34.0, 0.08, 18.0, 0x3b3e44);
+        // Stone-paved footpath along Town Hall entrance front & framing the planted island
+        const fpFront = nwPt(0.45, 2.1);
+        addBox(fpFront[0], fpFront[1], 0.09, nwRy, 33.5, 0.08, 4.2, 0x7e7a72);
+        addBox(fc[0], fc[1], 0.09, nwRy, 14.2, 0.08, 7.6, 0x7e7a72);
+        // Large raised planted island (11.5 m x 5.2 m) with stone kerb, dark soil, and rich red/yellow/orange flowerbeds
+        addBox(fc[0], fc[1], 0.28, nwRy, 11.8, 0.56, 5.4, STONE);
+        addBox(fc[0], fc[1], 0.58, nwRy, 11.2, 0.10, 4.8, 0x3b2c20);
+        const FLW = [0xd93025, 0xf2b705, 0xe86a17, 0x457b3b, 0xf5d033];
+        for (let ix = -5; ix <= 5; ix++) {
+          for (let iz = -2; iz <= 2; iz++) {
+            if (Math.abs(ix) <= 1 && Math.abs(iz) <= 1) continue; // reserve centre for barrels & fountain
+            const fe = fc[0] + nwTx * (ix * 0.96) + nwNx * (iz * 0.92);
+            const fn = fc[1] + nwTy * (ix * 0.96) + nwNy * (iz * 0.92);
+            I.crown.add(fe, fn, 0.84, ix * 7 + iz, 0.48, 0.26, 0.48, FLW[Math.abs(ix * 3 + iz) % FLW.length]);
+          }
+        }
+        // Central ornamental stone fountain basin + stacked wooden barrel planters (matches hall-quay.png!)
+        const fntW = warp(fc[0] - nwTx * 1.1, fc[1] - nwTy * 1.1);
+        const basin = new T.Mesh(new T.CylinderGeometry(1.15, 0.95, 0.55, 14), M(STONE));
+        basin.position.set(fntW.x, 0.88, fntW.z); root.add(basin);
+        const waterDisc = new T.Mesh(new T.CylinderGeometry(0.98, 0.98, 0.08, 14), M(0x3a7ca5));
+        waterDisc.position.set(fntW.x, 1.14, fntW.z); root.add(waterDisc);
+        const pedestal = new T.Mesh(new T.CylinderGeometry(0.24, 0.36, 1.15, 10), M(STONE));
+        pedestal.position.set(fntW.x, 1.55, fntW.z); root.add(pedestal);
+        const bowl = new T.Mesh(new T.CylinderGeometry(0.68, 0.28, 0.26, 12), M(STONE));
+        bowl.position.set(fntW.x, 2.08, fntW.z); root.add(bowl);
+
+        const barGeo = new T.CylinderGeometry(0.38, 0.35, 0.82, 10), barM = M(0x6b4226);
+        for (const [bx, bz, by] of [[0.7, 0.3, 0.95], [1.45, 0.15, 0.95], [1.05, -0.45, 0.95], [1.05, 0.0, 1.65]]) {
+          const bw = warp(fc[0] + nwTx * bx + nwNx * bz, fc[1] + nwTy * bx + nwNy * bz);
+          const bm = new T.Mesh(barGeo, barM); bm.position.set(bw.x, by, bw.z); root.add(bm);
+          I.crown.add(fc[0] + nwTx * bx + nwNx * bz, fc[1] + nwTy * bx + nwNy * bz, by + 0.52, bx * 10, 0.42, 0.24, 0.42, 0xd93025);
+        }
+
+        // Two tall white flagpoles behind the island (Union Jack & Great Yarmouth borough flag)
+        const fpGeo = new T.CylinderGeometry(0.055, 0.085, 11.2, 8), fpM = M(0xf0eee8);
+        const flagCols = [0x1c3f8a, 0xb8242a];
+        for (let fi = 0; fi < 2; fi++) {
+          const fp = [fc[0] + nwTx * (-0.8 + fi * 2.8) - nwNx * 2.4, fc[1] + nwTy * (-0.8 + fi * 2.8) - nwNy * 2.4];
+          const fw = warp(fp[0], fp[1]);
+          const pole = new T.Mesh(fpGeo, fpM); pole.position.set(fw.x, 5.6, fw.z); root.add(pole);
+          addBox(fp[0] + nwTx * 0.9, fp[1] + nwTy * 0.9, 10.1, nwRy, 1.85, 1.05, 0.05, flagCols[fi]);
+        }
+
+        // Glass-and-steel bus shelter & bench to the left (NE) of the planted island
+        const sh = [fc[0] + nwTx * 8.6 + nwNx * 1.2, fc[1] + nwTy * 8.6 + nwNy * 1.2];
+        addBox(sh[0], sh[1], 2.55, nwRy, 4.8, 0.14, 1.9, 0x2a2f35);
+        for (const sx of [-2.2, 0, 2.2]) addBox(sh[0] + nwTx * sx - nwNx * 0.75, sh[1] + nwTy * sx - nwNy * 0.75, 1.25, nwRy, 0.10, 2.5, 0.10, 0x2a2f35);
+        addBox(sh[0] - nwNx * 0.75, sh[1] - nwNy * 0.75, 1.35, nwRy, 4.4, 2.0, 0.05, 0x7a96aa);
+        bench(sh[0] - nwNx * 0.35, sh[1] - nwNy * 0.35, nwRy);
+
+        // Dark-green leafy forecourt trees flanking the bus shelter (matches hall-quay.png!)
+        tree(sh[0] + nwTx * 4.2 + nwNx * 0.6, sh[1] + nwTy * 4.2 + nwNy * 0.6, 2.3, 1);
+        tree(sh[0] - nwTx * 3.8 - nwNx * 3.2, sh[1] - nwTy * 3.8 - nwNy * 3.2, 1.9, 2);
+
+        // Low metal pedestrian railings along the Hall Quay kerb in front of the island
+        const rL = [fc[0] - nwTx * 6.4 + nwNx * 3.2, fc[1] - nwTy * 6.4 + nwNy * 3.2];
+        const rR = [fc[0] + nwTx * 6.4 + nwNx * 3.2, fc[1] + nwTy * 6.4 + nwNy * 3.2];
+        railing(rL, rR, 0.95, I.black, 1.6);
+      }
+
       solid(P);
-      info.townhall = { v190: true, riverElevation: 'SW', principalEntrance: 'NW', towerFace: window.IE_V144_TH_OLD === true ? 'SW' : 'NW', towerModelHeight: 39.5 };
+      info.townhall = { v190b: true, riverElevation: 'SW', principalEntrance: 'NW', towerHeight: 36.0 };
     });
+
     /* ================= 3. Hall Quay row: bank, Star Hotel, Georgian block, red-brick gabled ================= */
     run('hallquay', () => { const SR = D.star; if (!SR) return;
       const F = k => { const o = SR[k], [ax, ay, bx, by, nx, ny] = o.f; return { p: o.p, a: [ax, ay], b: [bx, by], n: [nx, ny], L: len([ax, ay], [bx, by]), ry: ryN(nx, ny), ob: o.obb }; };

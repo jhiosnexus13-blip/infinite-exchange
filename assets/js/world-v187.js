@@ -340,7 +340,25 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
           const [x, z] = W(e + oe, n + on); if (window.__collide && window.__collide(x, z, 0.4)) continue;
           const yaw = Math.atan2(dx, -dn);
           if (idx === 0) lamps.push([x, z, yaw + (side > 0 ? Math.PI : 0)]);
-          else if (idx === 1 && cls >= 3) trees.push([x + (-dn * side) * 0.6, z - (dx * side) * 0.6]);
+          else if (idx === 1 && cls >= 3) {
+            const te = e + oe + (-dn * side) * 0.6, tn = n + on + (dx * side) * 0.6;
+            const inMG = te > -532 && te < -472 && tn > 420 && tn < 496;
+            let onRoad = inMG;
+            if (!onRoad) {
+              for (let rj = 0; rj < roads.length && !onRoad; rj++) {
+                const rr = roads[rj], rf = rr[4]; if (!rf || rf.length < 4) continue;
+                const rhw = (rr[0] >= 4 ? 4.2 : 5.2) + 0.5;
+                for (let j = 2; j < rf.length; j += 2) {
+                  const ax = rf[j - 2], ay = rf[j - 1], bx = rf[j], by = rf[j + 1];
+                  if (Math.min(ax, bx) - rhw > te || Math.max(ax, bx) + rhw < te || Math.min(ay, by) - rhw > tn || Math.max(ay, by) + rhw < tn) continue;
+                  const abx = bx - ax, aby = by - ay, ab2 = abx * abx + aby * aby || 1;
+                  const tt = Math.max(0, Math.min(1, ((te - ax) * abx + (tn - ay) * aby) / ab2));
+                  if (Math.hypot(te - (ax + abx * tt), tn - (ay + aby * tt)) < rhw) { onRoad = true; break; }
+                }
+              }
+            }
+            if (!onRoad) { const [tx, tz] = W(te, tn); trees.push([tx, tz]); }
+          }
           else if (idx === 2) bins.push([x, z]);
           else if (idx === 3 && cls >= 3) benches.push([x, z, yaw]);
           else if (idx === 4) bollards.push([x, z]);
@@ -478,6 +496,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     const cv = fx.renderer && fx.renderer.domElement; if (!cv) return;
     if (gfx() !== 'real') { if (cv.style.filter) cv.style.filter = ''; return; }
     let d = Math.abs(Math.atan2(Math.sin(P.yaw - lastYaw), Math.cos(P.yaw - lastYaw))); lastYaw = P.yaw;
+    if (d > 0.45) { if (cv.style.filter) cv.style.filter = ''; return; }
     const speed = dt > 0 ? d / dt : 0;
     const px = Math.min(2.2, Math.max(0, (speed - 0.6) * 0.9));
     cv.style.filter = px > 0.15 ? 'blur(' + px.toFixed(2) + 'px)' : '';

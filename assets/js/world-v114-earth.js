@@ -284,14 +284,14 @@ export function initV114Earth(o) {
       const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
       sunLight.target.position.set(px, 0, pz);
       sunLight.position.copy(lightDir).multiplyScalar(220).add(sunLight.target.position);
-      const dayInt = day * (2.15 - gloom * 0.95);
+      const dayInt = day * (1.82 - gloom * 0.80);
       const moonInt = (1 - day) * (0.38 + 0.22 * (astro.moonIllum || 0.5));
       sunLight.intensity = Math.max(0.38, dayInt + moonInt);
       sunCol.setHSL(0.08 + day * 0.04, 0.30 - day * 0.06, 0.88 + day * 0.07);
       sunLight.color.copy(moonCol).lerp(sunCol, day);
     }
-    if (hemi) hemi.intensity = 0.42 + day * 0.38 * (1 - gloom * 0.35);
-    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.84 + day * (lite ? 0.22 : 0.28) * (1 - gloom * 0.18);
+    if (hemi) hemi.intensity = 0.36 + day * 0.28 * (1 - gloom * 0.35);
+    if (R && R.toneMapping === T.ACESFilmicToneMapping) R.toneMappingExposure = 0.82 + day * (lite ? 0.16 : 0.20) * (1 - gloom * 0.18);
     if (sky) {
       sky.material.uniforms.turbidity.value = 3.0 + gloom * 8 + (1 - day) * 2;
       sky.material.uniforms.rayleigh.value = 0.5 + (1 - gloom) * 1.4 * day + (1 - day) * 0.2;
