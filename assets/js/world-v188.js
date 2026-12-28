@@ -521,8 +521,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     } else if (/tie|gold/.test(nm)) {
       m.color.setHex(TOP_TONES[(idx * 3 + 4) % TOP_TONES.length]);
     }
-    m.roughness = Math.max(0.55, m.roughness != null ? m.roughness : 0.78);
-    m.metalness = Math.min(0.15, m.metalness != null ? m.metalness : 0.05);
+    /* v188f: prevent flat black silhouette NPCs */
+    if (m.color && (m.color.r + m.color.g + m.color.b) < 0.22 && !/eye|shoe|boot/i.test(nm)) {
+      m.color.setHex(TOP_TONES[(idx * 3 + 1) % TOP_TONES.length]);
+    }
+    m.roughness = Math.max(0.72, m.roughness != null ? m.roughness : 0.82);
+    m.metalness = 0.02;
+    m.envMapIntensity = 0.35;
     return m;
   }
 
@@ -553,14 +558,12 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     });
 
     const f1 = hashFrac(w.idx * 1.7 + 3);
-    const f2 = hashFrac(w.idx * 2.9 + 7);
     const targetH = w.isKid
-      ? (1.14 + f1 * 0.12)
-      : (w.arch.h[0] + f1 * (w.arch.h[1] - w.arch.h[0]));
-    const baseS = targetH / entry.refH;
-    const sx = w.isKid ? 1.02 : (w.arch.sx[0] + f2 * (w.arch.sx[1] - w.arch.sx[0]));
-    const sz = w.isKid ? 1.02 : (w.arch.sz[0] + f2 * (w.arch.sz[1] - w.arch.sz[0]));
-    clone.scale.set(baseS * sx, baseS, baseS * sz);
+      ? (1.15 + f1 * 0.10)
+      : Math.max(1.62, Math.min(1.88, w.arch.h[0] + f1 * (w.arch.h[1] - w.arch.h[0])));
+    const baseS = targetH / (entry.refH || 1.8);
+    /* v188f: strictly uniform scale — zero stretching or thinning */
+    clone.scale.setScalar(baseS);
 
     const bones = {};
     clone.traverse((o) => {
@@ -573,8 +576,14 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     clone.traverse(o => { if (o.name) nodeNames.add(o.name); });
     const fitClip = (clip) => {
       if (!clip) return clip;
-      const tracks = clip.tracks.filter(tr => nodeNames.has(tr.name.split('.')[0]));
-      return tracks.length === clip.tracks.length ? clip : new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      /* v188f: keep ONLY .quaternion rotation tracks so woman-casual metre-scale .position tracks never explode cm-scale (scale=100) man/woman-formal armatures into 100x giant stretched beings */
+      const tracks = clip.tracks.filter(tr => {
+        const dot = tr.name.lastIndexOf('.');
+        const node = dot > 0 ? tr.name.slice(0, dot) : tr.name;
+        const prop = dot > 0 ? tr.name.slice(dot + 1) : '';
+        return prop === 'quaternion' && nodeNames.has(node);
+      });
+      return new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
     };
     const mixer = new T.AnimationMixer(clone);
     const walkAct = mixer.clipAction(fitClip(sharedClips.walk));
@@ -693,8 +702,10 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
   function registerNpcModel(key, gl) {
+    gl.scene.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(gl.scene);
-    const refH = (box.max.y - box.min.y) || 1.8;
+    let refH = box.max.y - box.min.y;
+    if (!(refH > 0.3 && refH < 5.0)) refH = 1.8;
     npcModels[key] = { scene: gl.scene, refH };
     info.walkerModels[key] = true;
 
@@ -795,7 +806,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
       }
       const dist = Math.hypot(x - px, z - pz);
-      if (dist > 135) {
+      if (dist > 260) {
         w.obj.visible = false;
         continue;
       }
@@ -1484,7 +1495,139 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     safe('boatsSigns', keepBoatsAndFixSigns);
     safe('tag', tagVersion);
   };
-  [1500, 4000, 9000, 18000].forEach(ms => setTimeout(periodic, ms));
+  /* ---------------- v188f: Citywide Real OSM Water + Bure Park / Evans'tree Lake + Complete OSM Harbour Mouth ---------------- */
+  let whLoaded = false;
+  function buildOsmWaterAndHarbour() {
+    if (whLoaded) return;
+    whLoaded = true;
+    fetch('/assets/data/v188-water-harbour.json?v=188f').then(r => r.json()).then(D => {
+      const grp = new T.Group(); grp.name = 'v188-water-harbour'; S.add(grp);
+      const waterMat = new T.MeshStandardMaterial({
+        color: 0x1a4c66, roughness: 0.16, metalness: 0.08, envMapIntensity: 0.72,
+        side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      const concreteMat = new T.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.94, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide });
+      const wallMat = new T.MeshStandardMaterial({ color: 0x6f6d68, roughness: 0.95, metalness: 0, envMapIntensity: 0.06, side: T.DoubleSide });
+      const redMat = new T.MeshStandardMaterial({ color: 0xd4382c, emissive: 0x66120c, roughness: 0.5 });
+      const grnMat = new T.MeshStandardMaterial({ color: 0x1fa855, emissive: 0x0a4a22, roughness: 0.5 });
+
+      // Remove superseded flat skyline water layer to prevent duplicate stacked meshes
+      const oldW = S.getObjectByName('fx-osm-water');
+      if (oldW) { if (oldW.parent) oldW.parent.remove(oldW); if (oldW.geometry) oldW.geometry.dispose(); }
+      const oldWW = S.getObjectByName('v118-waterways-water');
+      if (oldWW) oldWW.position.y = Math.max(oldWW.position.y, 0.04);
+
+      const WV = [], WI = [];
+      const addPolyPts = (pts, yLift) => {
+        if (pts.length < 6) return;
+        const v2 = [], wx = [], wz = [];
+        for (let i = 0; i < pts.length; i += 2) {
+          const [x, z] = W(pts[i], pts[i + 1]);
+          v2.push(new T.Vector2(x, z)); wx.push(x); wz.push(z);
+        }
+        if (v2.length < 3) return;
+        const tris = T.ShapeUtils.triangulateShape(v2, []);
+        if (!tris || !tris.length) return;
+        const base = WV.length / 3;
+        for (let i = 0; i < wx.length; i++) {
+          const gy = gAt(wx[i], wz[i]);
+          WV.push(wx[i], Math.max(gy + yLift, -0.04), wz[i]);
+        }
+        for (const [a, b, c] of tris) WI.push(base + a, base + c, base + b);
+      };
+
+      // 1. All 145 OSM natural=water / reservoir / basin / riverbank polygons (incl. Bure Park lake & Evans'tree pond)
+      let pCount = 0;
+      for (const wp of (D.waterPolys || [])) {
+        // Skip Venetian Waterways narrow channels already built by v118
+        let minE = 1e9, maxE = -1e9, minN = 1e9, maxN = -1e9;
+        for (let i = 0; i < wp.pts.length; i += 2) { const e = wp.pts[i], n = wp.pts[i + 1]; if (e < minE) minE = e; if (e > maxE) maxE = e; if (n < minN) minN = n; if (n > maxN) maxN = n; }
+        if (minE > 100 && maxE < 170 && minN > 1100 && maxN < 1800) continue;
+        addPolyPts(wp.pts, 0.08);
+        pCount++;
+      }
+
+      // 2. All 76 OSM waterway=river|canal|drain|stream|ditch as width-buffered terrain-draped ribbons
+      let lCount = 0;
+      for (const wl of (D.waterLines || [])) {
+        const pts = wl.pts || [], hw = Math.max(1.2, (wl.w || 4) / 2);
+        for (let i = 0; i < pts.length - 2; i += 2) {
+          const [x0, z0] = W(pts[i], pts[i + 1]), [x1, z1] = W(pts[i + 2], pts[i + 3]);
+          const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.5) continue;
+          const nx = -dz / L * hw, nz = dx / L * hw;
+          const k = WV.length / 3;
+          const a0 = [x0 + nx, z0 + nz], b0 = [x1 + nx, z1 + nz], b1 = [x1 - nx, z1 - nz], a1 = [x0 - nx, z0 - nz];
+          WV.push(a0[0], Math.max(gAt(a0[0], a0[1]) + 0.08, -0.04), a0[1],
+                  b0[0], Math.max(gAt(b0[0], b0[1]) + 0.08, -0.04), b0[1],
+                  b1[0], Math.max(gAt(b1[0], b1[1]) + 0.08, -0.04), b1[1],
+                  a1[0], Math.max(gAt(a1[0], a1[1]) + 0.08, -0.04), a1[1]);
+          WI.push(k, k + 2, k + 1, k, k + 3, k + 2);
+        }
+        lCount++;
+      }
+
+      // 3. Seamless Harbour Mouth & Outer Harbour water fill connecting River Yare into North Sea with zero gaps
+      addPolyPts([-260, -3460, 140, -3455, 620, -3380, 635, -2340, 120, -2360, 80, -3280, -260, -3310], 0.06);
+
+      if (WV.length) {
+        const wg = new T.BufferGeometry();
+        wg.setAttribute('position', new T.Float32BufferAttribute(WV, 3));
+        wg.setIndex(WI); wg.computeVertexNormals(); wg.computeBoundingSphere();
+        const wm = new T.Mesh(wg, waterMat); wm.name = 'v188-osm-water'; wm.renderOrder = 1;
+        grp.add(wm);
+      }
+
+      // 4. Complete Harbour Mouth structures from real OSM (Outer Harbour breakwaters, Gorleston South Pier, North Pier South Denes, Lifeboat Quay)
+      const extrudeClosed = (pts, topY, mat) => {
+        const v2 = [];
+        for (let i = 0; i < pts.length; i += 2) { const [x, z] = W(pts[i], pts[i + 1]); v2.push(new T.Vector2(x, z)); }
+        if (v2.length < 3) return;
+        const sh = new T.Shape(v2);
+        const eg = new T.ExtrudeGeometry(sh, { depth: topY + 1.5, bevelEnabled: false });
+        eg.rotateX(Math.PI / 2);
+        const m = new T.Mesh(eg, mat); m.position.y = topY; grp.add(m);
+      };
+      const buildPierRibbon = (pts, width, topY, mat) => {
+        const hw = width / 2;
+        for (let i = 0; i < pts.length - 2; i += 2) {
+          const [x0, z0] = W(pts[i], pts[i + 1]), [x1, z1] = W(pts[i + 2], pts[i + 3]);
+          const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.5) continue;
+          const m = new T.Mesh(new T.BoxGeometry(width, topY + 1.5, L + 0.6), mat);
+          m.position.set((x0 + x1) / 2, (topY - 1.5) / 2, (z0 + z1) / 2);
+          m.rotation.y = Math.atan2(dx, dz);
+          grp.add(m);
+        }
+      };
+      for (const h of (D.harbour || [])) {
+        if (h.closed) extrudeClosed(h.pts, h.kind === 'breakwater' ? 3.4 : 2.6, h.kind === 'breakwater' ? wallMat : concreteMat);
+        else buildPierRibbon(h.pts, 8.5, 3.0, concreteMat);
+      }
+      // North Pier at South Denes (opposite Gorleston South Pier, framing the ~95 m Yare entrance channel)
+      buildPierRibbon([-150, -3335, -35, -3332, 65, -3328, 130, -3322], 9.0, 3.1, concreteMat);
+      // Pierhead beacons: Red on South Pier head, Green on North Pier head
+      const [spx, spz] = W(119, -3422); const sb = new T.Mesh(new T.CylinderGeometry(0.9, 1.1, 6.5, 10), redMat); sb.position.set(spx, 6.2, spz); grp.add(sb);
+      const [npx, npz] = W(128, -3322); const nb = new T.Mesh(new T.CylinderGeometry(0.9, 1.1, 6.5, 10), grnMat); nb.position.set(npx, 6.2, npz); grp.add(nb);
+
+      info.osmWater = { polys: pCount, lines: lCount, harbour: (D.harbour || []).length };
+    }).catch(e => { info.errs.push('v188-wh: ' + e); });
+  }
+
+  function sweepMatteAndRealism() {
+    const isReal = gfx() !== 'neon';
+    if (fx.neonPaths) fx.neonPaths.visible = !isReal;
+    S.traverse(o => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      const m = o.material;
+      const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || '');
+      if (m.isMeshStandardMaterial && /v159-greens|v160-grounds|fx-osm-grass|grass|field|park|turf|infield|earth|terrain/i.test(nm) && !/water|river|sea/i.test(nm)) {
+        m.roughness = Math.max(0.95, m.roughness || 0);
+        m.metalness = 0;
+        m.envMapIntensity = Math.min(0.05, m.envMapIntensity != null ? m.envMapIntensity : 0.05);
+      }
+    });
+  }
+
+  [1500, 4000, 9000, 18000].forEach(ms => setTimeout(() => { periodic(); safe('wh', buildOsmWaterAndHarbour); safe('matte', sweepMatteAndRealism); }, ms));
 
   return {
     info,
@@ -1496,7 +1639,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         skyNightU.value = 1 - day;
         const Ew = fx.env && fx.env.state; skyCoverU.value = Ew && Ew.wx ? Math.min(1, Math.max(0, +Ew.cloud || 0)) : 0;
         const lvl2 = gfx();
-        if (S.environment === envTex && 'environmentIntensity' in S) S.environmentIntensity = (lvl2 === 'real' ? 1.05 : 0.85) * (0.07 + 0.93 * day);
+        if (S.environment === envTex && 'environmentIntensity' in S) S.environmentIntensity = (lvl2 === 'real' ? 0.42 : 0.28) * (0.12 + 0.88 * day);
         info.skyNight = +skyNightU.value.toFixed(3);
       }
       safe('walkers', () => stepWalkers(dt));

@@ -129,9 +129,9 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     /* v186 wet film stays, but follows the live weather: full in rain/drizzle, faint sheen when dry */
     const E = fx.env && fx.env.state; const wetness = E ? Math.min(1, (E.rain || 0) + (E.drizzle || 0) * 0.8 + ((E.wx && /drizzle|rain|shower/i.test(E.wx)) ? 0.6 : 0)) : 0.3;
     S.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return;
-      if (m.userData && m.userData.v186wet) { m.clearcoat = 0.12 + 0.6 * wetness; m.roughness = 0.75 - 0.55 * wetness; m.envMapIntensity = 0.7 + 0.75 * wetness; return; }
+      if (m.userData && m.userData.v186wet) { m.clearcoat = 0.02 + 0.45 * wetness; m.roughness = 0.90 - 0.52 * wetness; m.envMapIntensity = 0.16 + 0.65 * wetness; return; }
       if (gfx() === 'neon' || !/carriageway|pavement/i.test(o.name || '')) return;
-      if (m.isMeshStandardMaterial) { if (m.userData.v187rough == null) m.userData.v187rough = m.roughness; m.roughness = m.userData.v187rough * (1 - 0.6 * wetness); m.envMapIntensity = 0.8 + 0.8 * wetness; } });
+      if (m.isMeshStandardMaterial) { if (m.userData.v187rough == null) m.userData.v187rough = m.roughness; m.roughness = m.userData.v187rough * (1 - 0.45 * wetness); m.envMapIntensity = 0.18 + 0.65 * wetness; } });
     info.wetness = +wetness.toFixed(2);
   }
   function shadows() {
@@ -369,7 +369,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 7. water ---------------- */
   function water() {
     if (fx.sea && fx.sea.uniforms && !fx.sea.userData187) { fx.sea.userData187 = true; }
-    const river = []; S.traverse(o => { if (o.isMesh && /river|yare|water/i.test((o.name || '') + ' ' + (o.parent && o.parent.name || ''))) river.push(o); });
+    const river = []; S.traverse(o => { const nm = (o.name || '') + ' ' + (o.parent && o.parent.name || ''); if (o.isMesh && /river|yare|water/i.test(nm) && !/green|grass|park|field|ground|v159|v160/i.test(nm)) river.push(o); });
     for (const o of river) { const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial) { m.roughness = 0.18; m.metalness = 0.25; m.envMapIntensity = 1.3; } else if (m && m.color && !m.isShaderMaterial) { m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, 0.9); } }
     info.riverMeshes = river.length;
   }
@@ -465,24 +465,9 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
   /* ---------------- 9. route-line minimap + REAL motion blur ---------------- */
-  let routeCv = null;
-  function routeMap() {
-    const mm = document.getElementById('minimap'); if (!mm || routeCv) return;
-    routeCv = document.createElement('canvas'); routeCv.id = 'v187-route'; routeCv.style.cssText = 'position:fixed;pointer-events:none;z-index:21'; document.body.appendChild(routeCv);
-  }
-  function drawRoute() {
-    if (!routeCv) return; const mm = document.getElementById('minimap'); if (!mm) return;
-    const r = mm.getBoundingClientRect(); if (r.width < 10 || mm.hidden || getComputedStyle(mm).display === 'none') { routeCv.style.display = 'none'; return; }
-    routeCv.style.display = ''; routeCv.style.left = r.left + 'px'; routeCv.style.top = r.top + 'px'; routeCv.style.width = r.width + 'px'; routeCv.style.height = r.height + 'px';
-    if (routeCv.width !== mm.width) { routeCv.width = mm.width; routeCv.height = mm.height; }
-    const g = routeCv.getContext('2d'); g.clearRect(0, 0, routeCv.width, routeCv.height);
-    const stops = fx.train && fx.train.api && fx.train.api.info && fx.train.api.info.stops; if (!stops) return;
-    /* same mapping the minimap uses is not exported; approximate with the map bounds used by the jump map */
-    const sx = routeCv.width / 2300, sz = routeCv.height / 8300;
-    g.strokeStyle = 'rgba(255,80,160,0.9)'; g.lineWidth = Math.max(2, routeCv.width / 60); g.beginPath();
-    stops.forEach((s, i) => { const x = (s.at[0] + 1600) * sx, y = (s.at[1] + 4700) * sz; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.stroke();
-  }
+  /* v188: removed broken pink approximate route overlay (#v187-route) behind minimap */
+  function routeMap() {}
+  function drawRoute() {}
   let lastYaw = 0, blurT = 0;
   function motionBlur(dt) {
     const cv = fx.renderer && fx.renderer.domElement; if (!cv) return;

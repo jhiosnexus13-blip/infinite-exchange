@@ -19,17 +19,29 @@ export function initV170({ T, S, warp }) {
     const [x, z] = W(e, n); m.position.set(x, gAt(x, z) + 1.7, z); m.rotation.y = yaw; grp.add(m);
   };
   fetch(new URL('../data/v170-footways.json', import.meta.url)).then(r => r.json()).then(D => {
-    const V = [], I = [];
+    const V = [], I = [], EV = [], EI = [];
     const named = new Map();
+    const pushQ = (A, B, ax, az, ay, bx, bz, by, cx, cz, cy, dx2, dz2, dy) => { const k = A.length / 3; A.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx2, dy, dz2); B.push(k, k + 1, k + 2, k, k + 2, k + 3); };
     for (const way of D.ways) {
       const pts = way.pts; if (!pts || pts.length < 2) continue;
       for (let i = 0; i < pts.length - 1; i++) {
-        const [x0, z0] = W(pts[i][0], pts[i][1]), [x1, z1] = W(pts[i + 1][0], pts[i + 1][1]);
-        const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.4 || L > 80) continue;
-        const nx = -dz / L * 0.45, nz = dx / L * 0.45, y0 = gAt(x0, z0) + 0.04, y1 = gAt(x1, z1) + 0.04;
-        const k = V.length / 3;
-        V.push(x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz, x0 - nx, y0, z0 - nz);
-        I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+        const [sx0, sz0] = W(pts[i][0], pts[i][1]), [sx1, sz1] = W(pts[i + 1][0], pts[i + 1][1]);
+        const sdx = sx1 - sx0, sdz = sz1 - sz0, sL = Math.hypot(sdx, sdz); if (sL < 0.4 || sL > 80) continue;
+        const steps = Math.max(1, Math.ceil(sL / 5));
+        const ux = -sdz / sL, uz = sdx / sL;
+        for (let st = 0; st < steps; st++) {
+          const t0 = st / steps, t1 = (st + 1) / steps;
+          const x0 = sx0 + sdx * t0, z0 = sz0 + sdz * t0, x1 = sx0 + sdx * t1, z1 = sz0 + sdz * t1;
+          const hw = 0.72, ek = 0.84;
+          const aL = [x0 + ux * hw, z0 + uz * hw], bL = [x1 + ux * hw, z1 + uz * hw];
+          const bR = [x1 - ux * hw, z1 - uz * hw], aR = [x0 - ux * hw, z0 - uz * hw];
+          pushQ(V, I, aL[0], aL[1], gAt(aL[0], aL[1]) + 0.12, bL[0], bL[1], gAt(bL[0], bL[1]) + 0.12, bR[0], bR[1], gAt(bR[0], bR[1]) + 0.12, aR[0], aR[1], gAt(aR[0], aR[1]) + 0.12);
+          for (const sg of [1, -1]) {
+            const p0 = [x0 + ux * hw * sg, z0 + uz * hw * sg], p1 = [x1 + ux * hw * sg, z1 + uz * hw * sg];
+            const q1 = [x1 + ux * ek * sg, z1 + uz * ek * sg], q0 = [x0 + ux * ek * sg, z0 + uz * ek * sg];
+            pushQ(EV, EI, p0[0], p0[1], gAt(p0[0], p0[1]) + 0.15, p1[0], p1[1], gAt(p1[0], p1[1]) + 0.15, q1[0], q1[1], gAt(q1[0], q1[1]) + 0.15, q0[0], q0[1], gAt(q0[0], q0[1]) + 0.15);
+          }
+        }
       }
       if (way.name) {
         const prev = named.get(way.name);
@@ -39,8 +51,12 @@ export function initV170({ T, S, warp }) {
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(V, 3)); geo.setIndex(I);
-    const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xc4bba8, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    mesh.name = 'v170-rows'; grp.add(mesh);
+    geo.computeVertexNormals();
+    const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xbcb3a0, roughness: 0.96, metalness: 0, envMapIntensity: 0.06, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    mesh.name = 'v170-rows'; mesh.renderOrder = 2; grp.add(mesh);
+    if (EV.length) { const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(EV, 3)); eg.setIndex(EI); eg.computeVertexNormals();
+      const em = new T.Mesh(eg, new T.MeshStandardMaterial({ color: 0x9b968c, roughness: 0.96, metalness: 0, envMapIntensity: 0.05, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      em.name = 'v170-rows-edging'; em.renderOrder = 2; grp.add(em); }
     for (const way of named.values()) {
       const a = way.pts[0], b = way.pts[Math.floor(way.pts.length / 2)];
       const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);

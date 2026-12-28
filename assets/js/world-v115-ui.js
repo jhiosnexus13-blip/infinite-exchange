@@ -27,7 +27,8 @@ body.touch .wmin.solo{right:6px!important}
 body.touch .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
 body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
 /* Keep chat + mic (.wsoc) and JUMP button on the mobile main screen, clear of minimap and sticks */
-body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.75rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 9.1rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+  #v181hud{top:calc(env(safe-area-inset-top) + 15.6rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
 body.touch .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
 #v188-jump-btn{display:none;position:fixed;left:calc(.5rem + env(safe-area-inset-left) + 6.4rem);top:calc(env(safe-area-inset-top) + 6.35rem);z-index:55;min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #00e5ff;background:rgba(0,14,18,.92);color:#dffcff;font:700 .76rem ui-monospace,monospace;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.28);touch-action:manipulation}
 body.touch #v188-jump-btn{display:inline-flex;align-items:center;justify-content:center}
@@ -123,9 +124,9 @@ body.touch #v147gfx{display:block}
   #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
   .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.75rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
   .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
-  #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;left:calc(.5rem + env(safe-area-inset-left) + 5.9rem)!important}
   #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.75rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
-  #v188-amb-hud{display:flex!important;top:calc(env(safe-area-inset-top) + 3.15rem)!important;left:calc(.5rem + env(safe-area-inset-left) + 10.6rem)!important;padding:0 2px!important;min-height:44px!important;border-radius:22px!important;gap:4px!important}
+  #v188-amb-hud{display:flex!important;top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left) + 10.5rem)!important;padding:0 2px!important;min-height:44px!important;border-radius:22px!important;gap:4px!important}
   #v188-amb-hud .amb-btn{min-height:44px!important;min-width:44px!important;padding:0 12px!important;font-size:11px!important;border-radius:22px!important}
   #v188-amb-hud .amb-rng,#v188-amb-hud .amb-pct{display:none!important}
 }

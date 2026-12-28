@@ -21,7 +21,7 @@ export function initV121(o) {
     const J = new Map(), JK = (x, z) => Math.floor(x / 16) + ':' + Math.floor(z / 16), jv = D.junctions;
     for (let i = 0; i < jv.length; i += 2) { const w = warp(jv[i], jv[i + 1]); const k = JK(w.x, w.z); if (!J.has(k)) J.set(k, []); J.get(k).push(w.x, w.z); }
     const nearJ = (x, z, r) => { const cx = Math.floor(x / 16), cz = Math.floor(z / 16); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = J.get((cx + a) + ':' + (cz + b)); if (L) for (let i = 0; i < L.length; i += 2) if ((L[i] - x) ** 2 + (L[i + 1] - z) ** 2 < r * r) return true; } return false; };
-    const RV = [], RI = [], PV = [], PI = [], DV = [], DI = [];
+    const RV = [], RI = [], PV = [], PI = [], KV = [], KI = [], DV = [], DI = [];
     const quad = (Vv, I, ax, az, ay, bx, bz, by, cx, cz, cy, dx, dz, dy) => { const k = Vv.length / 3; Vv.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz); I.push(k, k + 2, k + 1, k, k + 3, k + 2); };
     /* join fan at a bend: covers the angular gap between the two segment normals on both sides (2 small fans instead of a full disc) */
     const fan = (Vv, I, x, z, y, r, a0, a1, st = 0.35) => { let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const k = Math.max(1, Math.ceil(Math.abs(d) / st)), c = Vv.length / 3; Vv.push(x, y, z);
@@ -35,7 +35,7 @@ export function initV121(o) {
       /* subdivide (<= 6 m) only where the ground is not flat, so the strip follows slopes without bloating flat town streets */
       const W = []; const P = (e, n, orig) => { const w = warp(e, n); return { x: w.x, z: w.z, e, n, orig, h: H(w.x, w.z) }; };
       const sub = (A, B, d) => { const L = Math.hypot(B.e - A.e, B.n - A.n); if (L <= 6 || d > 6) return; const M = P((A.e + B.e) / 2, (A.n + B.n) / 2, 0);
-        if (Math.abs(M.h - (A.h + B.h) / 2) < 0.04 && Math.abs(A.h - B.h) < 0.06) return; sub(A, M, d + 1); W.push(M); sub(M, B, d + 1); };
+        if (Math.abs(M.h - (A.h + B.h) / 2) < 0.025 && Math.abs(A.h - B.h) < 0.04) return; sub(A, M, d + 1); W.push(M); sub(M, B, d + 1); };
       for (let i = 0; i < pts.length; i++) { const B = P(pts[i][0], pts[i][1], 1); if (W.length) sub(W[W.length - 1], B, 0); W.push(B); }
       let any = false, dashAcc = 0;
       /* round joins only where the line actually bends (> 6 deg) or ends */
@@ -47,30 +47,44 @@ export function initV121(o) {
         if (bridge) { const g = ground(mx, mz, mh + 20); if (g != null && g > mh + 0.8) { info.skippedRaised++; continue; } }
         else { const g = ground(mx, mz, mh + 0.5); if (g != null && g > mh + 0.3) { info.skippedRaised++; continue; } }
         if (onCustom(mx, mz, mh)) { info.skippedCustom++; continue; }
-        const ya = bridge ? Math.max(a.h, 0.12) + 0.07 : a.h + 0.07, yb = bridge ? Math.max(b.h, 0.12) + 0.07 : b.h + 0.07; if (bridge) info.bridgesFlat++;
+        const hAt = (vx, vz) => { const hh = H(vx, vz); return (bridge ? Math.max(hh, 0.12) : hh) + 0.14; };
+        const ya = hAt(a.x, a.z), yb = hAt(b.x, b.z); if (bridge) info.bridgesFlat++;
         const nx = -dz / L, nz = dx / L;
-        const Vv = ped ? PV : RV, I = ped ? PI : RI, yo = ped ? -0.012 : 0;
-        quad(Vv, I, a.x + nx * hw, a.z + nz * hw, ya + yo, b.x + nx * hw, b.z + nz * hw, yb + yo, b.x - nx * hw, b.z - nz * hw, yb + yo, a.x - nx * hw, a.z - nz * hw, ya + yo);
+        const Vv = ped ? PV : RV, I = ped ? PI : RI, yo = ped ? 0.02 : 0;
+        const axp = a.x + nx * hw, azp = a.z + nz * hw, bxp = b.x + nx * hw, bzp = b.z + nz * hw;
+        const axm = a.x - nx * hw, azm = a.z - nz * hw, bxm = b.x - nx * hw, bzm = b.z - nz * hw;
+        quad(Vv, I, axp, azp, hAt(axp, azp) + yo, bxp, bzp, hAt(bxp, bzp) + yo, bxm, bzm, hAt(bxm, bzm) + yo, axm, azm, hAt(axm, azm) + yo);
         const c2 = W[i + 2]; let n2x = 0, n2z = 0; if (c2) { const ex = c2.x - b.x, ez = c2.z - b.z, l2 = Math.hypot(ex, ez) || 1; n2x = -ez / l2; n2z = ex / l2; }
         if (i === 0 && a.orig) cap(Vv, I, a.x, a.z, ya + yo, hw, nx, nz);
         if (b.orig && i === W.length - 2) cap(Vv, I, b.x, b.z, yb + yo, hw, nx, nz); else if (b.orig && bend(i + 1)) join(Vv, I, b, yb + yo, hw, nx, nz, n2x, n2z);
-        if (cls >= 2 && !bridge && !(flags & 4)) for (const s of [1, -1]) { const r0 = hw * s, r1 = (hw + 1.9) * s;
-          quad(PV, PI, a.x + nx * r1, a.z + nz * r1, ya - 0.02, b.x + nx * r1, b.z + nz * r1, yb - 0.02, b.x + nx * r0, b.z + nz * r0, yb - 0.02, a.x + nx * r0, a.z + nz * r0, ya - 0.02);
-          if (s === 1 && b.orig && i < W.length - 2 && bend(i + 1)) join(PV, PI, b, yb - 0.02, hw + 1.9, nx, nz, n2x, n2z); }
+        if (cls >= 1 && !bridge && !(flags & 4)) for (const s of [1, -1]) {
+          const r0 = hw * s, rk = (hw + 0.20) * s, r1 = (hw + (cls >= 2 ? 2.05 : 1.15)) * s;
+          const kh = cls >= 2 ? 0.12 : 0.08;
+          const a0x = a.x + nx * r0, a0z = a.z + nz * r0, b0x = b.x + nx * r0, b0z = b.z + nz * r0;
+          const akx = a.x + nx * rk, akz = a.z + nz * rk, bkx = b.x + nx * rk, bkz = b.z + nz * rk;
+          const ya0 = hAt(a0x, a0z), yb0 = hAt(b0x, b0z), yak = hAt(akx, akz), ybk = hAt(bkx, bkz);
+          quad(KV, KI, akx, akz, yak + kh, bkx, bkz, ybk + kh, b0x, b0z, yb0 + kh, a0x, a0z, ya0 + kh);
+          quad(KV, KI, a0x, a0z, ya0 + kh, b0x, b0z, yb0 + kh, b0x, b0z, yb0, a0x, a0z, ya0);
+          if (cls >= 2) {
+            const a1x = a.x + nx * r1, a1z = a.z + nz * r1, b1x = b.x + nx * r1, b1z = b.z + nz * r1;
+            const ya1 = hAt(a1x, a1z), yb1 = hAt(b1x, b1z);
+            quad(PV, PI, a1x, a1z, ya1 + kh - 0.008, b1x, b1z, yb1 + kh - 0.008, bkx, bkz, ybk + kh - 0.008, akx, akz, yak + kh - 0.008);
+          } }
         /* centre dashes: two-way tertiary+ (3 m on / 6 m off), not within 11 m of a junction */
         if (cls >= 3 && !oneway) { for (let s = dashAcc; s < L; s += 9) { const t0 = s / L, t1 = Math.min(1, (s + 3) / L); const x0 = a.x + dx * t0, z0 = a.z + dz * t0, x1 = a.x + dx * t1, z1 = a.z + dz * t1;
-            if (nearJ(x0, z0, 11) || nearJ(x1, z1, 11)) continue; const y0 = ya + (yb - ya) * t0 + 0.012, y1 = ya + (yb - ya) * t1 + 0.012, q = 0.07;
+            if (nearJ(x0, z0, 11) || nearJ(x1, z1, 11)) continue; const y0 = ya + (yb - ya) * t0 + 0.016, y1 = ya + (yb - ya) * t1 + 0.016, q = 0.075;
             quad(DV, DI, x0 + nx * q, z0 + nz * q, y0, x1 + nx * q, z1 + nz * q, y1, x1 - nx * q, z1 - nz * q, y1, x0 - nx * q, z0 - nz * q, y0); info.dashes++; }
           dashAcc = ((dashAcc - L) % 9 + 9) % 9; }
         any = true; info.segs++; }
       if (any) info.roads++; }
     const mk = (Vv, I, mat, name, ro) => { if (!Vv.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Vv, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
       const m = new T.Mesh(g, mat); m.name = name; m.renderOrder = ro; m.receiveShadow = true; m.raycast = () => {}; grp.add(m); return m; };
-    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.93, metalness: 0, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'v121-carriageway', 1);
-    paveM = mk(PV, PI, new T.MeshStandardMaterial({ color: 0x8a867e, roughness: 0.95, metalness: 0, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'v121-pavement', 0);
-    dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-dashes', 2);
+    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x36393e, roughness: 0.92, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-carriageway', 2);
+    mk(KV, KI, new T.MeshStandardMaterial({ color: 0xb2afa6, roughness: 0.95, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'v121-kerbs', 2);
+    paveM = mk(PV, PI, new T.MeshStandardMaterial({ color: 0x8b877e, roughness: 0.96, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'v121-pavement', 1);
+    dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'v121-dashes', 3);
     S.add(grp);
-    for (const nm of ['v69-roads', 'v69-pave', 'v69-marks', 'v66-sheen']) { const m = S.getObjectByName(nm); if (m) { m.visible = false; info.hidden.push(nm); } }
+    for (const nm of ['v69-roads', 'v69-pave', 'v69-marks', 'v66-sheen']) { const m = S.getObjectByName(nm); if (m) { if (m.parent) m.parent.remove(m); m.traverse && m.traverse(c => { if (c.geometry) c.geometry.dispose(); }); info.hidden.push(nm); } }
     info.ready = true; fx.v121Data = D; if (fx.bm) fx.bm.bake = null; console.info('[IE] v121 roads', info);
   };
   /* wait for the v120 ground + the hand-built bridges/streets, then build once */
@@ -79,5 +93,5 @@ export function initV121(o) {
     const mods = ['v69-roads', 'v116', 'v63', 'newtown-streets'].every(n => S.getObjectByName(n)); const late = performance.now() - t0 > 25000;
     if ((earthOk && mods) || late) { try { go(D); } catch (e) { console.warn('v121 roads', e); } } else setTimeout(() => wait(D), 500); };
   fetch('/assets/data/gy-roads-v121.json?v=179').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
-  return { info, update() { const d = window.__detail ?? 1; if (paveM) paveM.visible = d >= 1; if (dashM) dashM.visible = d >= 1; } };
+  return { info, update() { if (paveM) paveM.visible = true; if (dashM) dashM.visible = true; } };
 }

@@ -117,7 +117,16 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
         const pm = Mesher(), WD = { footway: 1.8, path: 1.5, cycleway: 2.6, track: 3, service: 3.2, steps: 1.8, pedestrian: 3 }; let segs = 0;
         for (const [kind, pts] of P.paths) { const w = (WD[kind] || 1.8) / 2, hex = (kind === 'cycleway' || kind === 'track' || kind === 'service') ? 0x6f7276 : 0xb6a888;
           for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const nx = -(b[1] - a[1]) / L * w, ny = (b[0] - a[0]) / L * w;
-            pm.quad(W(a[0] + nx, a[1] + ny, 0.08), W(a[0] - nx, a[1] - ny, 0.08), W(b[0] - nx, b[1] - ny, 0.08), W(b[0] + nx, b[1] + ny, 0.08), hex); segs++; } }
+            const steps = Math.max(1, Math.ceil(L / 5));
+            for (let st = 0; st < steps; st++) {
+              const t0 = st / steps, t1 = (st + 1) / steps;
+              const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+              const p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+              pm.quad(W(p0[0] + nx, p0[1] + ny, 0.14), W(p0[0] - nx, p0[1] - ny, 0.14), W(p1[0] - nx, p1[1] - ny, 0.14), W(p1[0] + nx, p1[1] + ny, 0.14), hex);
+              const ex = nx * 1.12, ey = ny * 1.12;
+              pm.quad(W(p0[0] + ex, p0[1] + ey, 0.16), W(p0[0] + nx, p0[1] + ny, 0.16), W(p1[0] + nx, p1[1] + ny, 0.16), W(p1[0] + ex, p1[1] + ey, 0.16), 0x8e8a80);
+              pm.quad(W(p0[0] - nx, p0[1] - ny, 0.16), W(p0[0] - ex, p0[1] - ey, 0.16), W(p1[0] - ex, p1[1] - ey, 0.16), W(p1[0] - nx, p1[1] - ny, 0.16), 0x8e8a80);
+            } segs++; } }
         const pmesh = pm.build(); if (pmesh) { pmesh.material.polygonOffset = true; pmesh.material.polygonOffsetFactor = -3; pmesh.material.polygonOffsetUnits = -3; g.add(pmesh); }
         /* trees: OSM nodes first (type 0), then the scatter, capped for phones */
         const nT = Math.round(P.trees.length * k), tr = new Inst(trunkG, M(0x5a4332), nT), cr = new Inst(crownG, M(0xffffff), nT), GR = [0x3f6b34, 0x4a7a3a, 0x37602f, 0x5a8442, 0x6a8a3c, 0x7a5a2a];

@@ -10,11 +10,21 @@ export function initV160({ T, S, warp, LITE }) {
   const grp = new T.Group(); grp.name = 'v160-grounds'; S.add(grp);
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
-  const mat = (hex, off) => new T.MeshBasicMaterial({ color: hex, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const mat = (hex, off) => new T.MeshStandardMaterial({ color: hex, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
   const GRASS = { track: mat(0x6d9440, -2), infield: mat(0x3f7a32, -3), bure: mat(0x3c7430, -2), putt: mat(0x4e8638, -3), field: mat(0x3e8a34, -3), fisher: mat(0x468038, -3), yard: mat(0x3a6b30, -2) };
   const snaps = [];
-  function lay(pts, material, lift) {
+  let waterHoles = [];
+  function lay(pts, material, lift, cutWater) {
     const sh = new T.Shape(pts.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); }));
+    if (cutWater && waterHoles.length) {
+      let minE = 1e9, maxE = -1e9, minN = 1e9, maxN = -1e9;
+      for (const [e, n] of pts) { if (e < minE) minE = e; if (e > maxE) maxE = e; if (n < minN) minN = n; if (n > maxN) maxN = n; }
+      for (const wp of waterHoles) {
+        if (wp.minE > maxE || wp.maxE < minE || wp.minN > maxN || wp.maxN < minN) continue;
+        const hp = new T.Path(wp.pts.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); }));
+        sh.holes.push(hp);
+      }
+    }
     let g = new T.ShapeGeometry(sh);
     if (!g.index || g.index.count < 3) { g.dispose(); const r = pts.slice().reverse(); const sh2 = new T.Shape(r.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); })); g = new T.ShapeGeometry(sh2); }
     g.rotateX(Math.PI / 2);
@@ -29,7 +39,7 @@ export function initV160({ T, S, warp, LITE }) {
     info.racecourse = true;
   }
   function grassNamed(data) {
-    for (const it of data.items) { lay(it.p, GRASS[it.role] || GRASS.bure, it.role === 'bure' ? 0.05 : 0.08); info[it.role] = it.id; }
+    for (const it of data.items) { lay(it.p, GRASS[it.role] || GRASS.bure, it.role === 'bure' ? 0.05 : 0.08, it.role === 'bure'); info[it.role] = it.id; }
   }
   /* graves: hide the packed v147 grid and lay a much thinner, mixed set on the same OSM yards */
   let rnd = 160; const R = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
@@ -100,7 +110,19 @@ export function initV160({ T, S, warp, LITE }) {
   let hid = false;
   function hidePacked() { const g = S.getObjectByName('v147-graves'); if (!g) return false; g.visible = false; hid = true; return true; }
   fetch('/assets/data/newtown-extra.json?v=161').then(r => r.json()).then(X => { if (X.racecourse) grassCourse(X.racecourse); hug(); }).catch(e => info.errs.push('race ' + e));
-  fetch('/assets/data/v160-greens.json?v=161').then(r => r.json()).then(D => { grassNamed(D); hug(); }).catch(e => info.errs.push('green ' + e));
+  Promise.all([
+    fetch('/assets/data/v160-greens.json?v=161').then(r => r.json()),
+    fetch('/assets/data/v188-water-harbour.json?v=188').then(r => r.json()).catch(() => null)
+  ]).then(([D, WH]) => {
+    if (WH && WH.waterPolys) {
+      for (const w of WH.waterPolys) {
+        const pts = []; let minE = 1e9, maxE = -1e9, minN = 1e9, maxN = -1e9;
+        for (let i = 0; i < w.pts.length; i += 2) { const e = w.pts[i], n = w.pts[i + 1]; pts.push([e, n]); if (e < minE) minE = e; if (e > maxE) maxE = e; if (n < minN) minN = n; if (n > maxN) maxN = n; }
+        if (pts.length >= 3 && maxE > -1300 && minE < -450 && maxN > 2400 && minN < 3400) waterHoles.push({ pts, minE, maxE, minN, maxN });
+      }
+    }
+    grassNamed(D); hug();
+  }).catch(e => info.errs.push('green ' + e));
   fetch(new URL('../data/v147-graves.json?v=161', import.meta.url)).then(r => r.json()).then(D => { planGraves(D); buildGraves(); hug(); }).catch(e => info.errs.push('graves ' + e));
   let n = 0;
   return { info, update() { hidePacked(); if (n++ < 10) hug(); } };

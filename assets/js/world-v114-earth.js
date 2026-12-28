@@ -47,7 +47,7 @@ export function initV114Earth(o) {
     S.add(sky);
     if (fx.skyMesh) fx.skyMesh.visible = false;
     S.background = null;
-    if (S.fog) { S.fog.color.set(0x9eb8c8); S.fog.density = lite ? 0.0009 : 0.0007; }
+    if (S.fog) { S.fog.color.set(0x9eb8c8); S.fog.density = lite ? 0.00032 : 0.00024; }
     sunLight = new T.DirectionalLight(0xfff1d0, 2.2);
     sunLight.name = 'v114-sun';
     sunLight.position.set(80, 120, 40);
@@ -117,7 +117,7 @@ export function initV114Earth(o) {
     aerialTex.magFilter = T.LinearFilter;
     aerialTex.needsUpdate = true;
     const mat = new T.MeshStandardMaterial({
-      map: aerialTex, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.35,
+      map: aerialTex, roughness: 0.98, metalness: 0, envMapIntensity: 0.04,
       color: 0xffffff, flatShading: false,
       /* v135: a faint emissive of the aerial so the ground never drops to black at night / before HDRI */
       emissive: 0xffffff, emissiveMap: aerialTex, emissiveIntensity: 0.22
@@ -212,7 +212,7 @@ export function initV114Earth(o) {
       S.fog.color.setHex(day > 0.35 ? (gloom > 0.5 ? 0x8a97a0 : 0xb7c8d4) : 0x1a2430);
       const k = E && E.fogK ? E.fogK : 1;
       /* v135: slightly heavier haze so the west-edge cutoff fades instead of a hard black plain */
-      S.fog.density = (lite ? 0.00115 : 0.0009) * k;
+      S.fog.density = (lite ? 0.00034 : 0.00025) * k;
       if (E) { E.fogD0 = lite ? 0.00115 : 0.0009; if (E.fogC0) E.fogC0.set(S.fog.color); }
     }
     if (E && E.amb) for (const a of E.amb) a.intensity = 0.16 + day * 0.22;

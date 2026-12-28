@@ -43,16 +43,23 @@ export function initV186({ T, S }) {
     if (mat.transparent && mat.opacity < 0.9) return false;
     return true;
   }
-  function litVersion(src) {
-    if (litOf.has(src)) return litOf.get(src);
+  function isGrassMesh(o, src) {
+    const nm = ((o && o.name) || '') + ' ' + ((o && o.parent && o.parent.name) || '') + ' ' + ((src && src.name) || '');
+    if (/grass|field|park|green|lawn|pitch|turf|earth|terrain|meadow|verge|bank|v159|v160|v114|sand|beach/i.test(nm)) return true;
+    if (src && src.color && !src.map) { const c = src.color; if (c.g > c.r * 1.12 && c.g > c.b * 1.12 && c.g > 0.18) return true; }
+    return false;
+  }
+  function litVersion(src, grass) {
+    const key = grass ? src : src;
+    if (!grass && litOf.has(src)) return litOf.get(src);
     const m = new T.MeshStandardMaterial({
       color: src.color ? src.color.clone() : new T.Color(0xffffff),
       map: src.map || null,
       vertexColors: !!src.vertexColors,
       side: src.side != null ? src.side : T.FrontSide,
-      roughness: 0.8,
-      metalness: 0.02,
-      envMapIntensity: 0.9,
+      roughness: grass ? 0.97 : 0.88,
+      metalness: 0,
+      envMapIntensity: grass ? 0.03 : 0.25,
       transparent: !!src.transparent,
       opacity: src.opacity != null ? src.opacity : 1,
       visible: src.visible !== false, /* v187b: keep invisible hit volumes (train boarding box, cabinet triggers) invisible */
@@ -74,7 +81,8 @@ export function initV186({ T, S }) {
       m.customProgramCacheKey = () => (src.customProgramCacheKey ? src.customProgramCacheKey() : 'facade') + '-v186';
     }
     m.userData.v186src = src;
-    litOf.set(src, m);
+    if (grass) m.userData.v186grass = 1;
+    else litOf.set(src, m);
     return m;
   }
   function wetVersion(src) {
@@ -83,13 +91,13 @@ export function initV186({ T, S }) {
       normalMap: src.normalMap || null,
       roughnessMap: src.roughnessMap || null,
       color: src.color ? src.color.clone() : new T.Color(0xffffff),
-      roughness: 0.2,
-      metalness: 0.05,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.15,
+      roughness: 0.86,
+      metalness: 0,
+      clearcoat: 0.04,
+      clearcoatRoughness: 0.35,
       clearcoatNormalMap: ripple,
-      clearcoatNormalScale: new T.Vector2(0.32, 0.32),
-      envMapIntensity: 1.45,
+      clearcoatNormalScale: new T.Vector2(0.18, 0.18),
+      envMapIntensity: 0.22,
       side: src.side != null ? src.side : T.DoubleSide,
       visible: src.visible !== false, /* v187b */
       polygonOffset: true,
@@ -146,7 +154,7 @@ export function initV186({ T, S }) {
         if (!shouldLight(mat)) return mat;
         if (!o.geometry.getAttribute('normal')) o.geometry.computeVertexNormals();
         changed = true;
-        return litVersion(mat);
+        return litVersion(mat, isGrassMesh(o, mat));
       });
       if (changed) { put(o, next); lit++; }
     });

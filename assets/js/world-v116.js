@@ -986,7 +986,7 @@ export function initV116(o) {
       }
       if (sunL) sunL.intensity = Math.max(0.25, (sunL.intensity || 1) * (0.55 - gloom * 0.15));
       if (hemi) hemi.intensity = 0.55 + (1 - gloom) * 0.15;
-      if (S.fog) { S.fog.color.setHex(0x8a9298); S.fog.density = (phone ? 0.00095 : 0.0007) * (E && E.fogK ? E.fogK : 1); }
+      if (S.fog) { S.fog.color.setHex(0x9cb4c4); S.fog.density = (phone ? 0.00032 : 0.00024) * (E && E.fogK ? E.fogK : 1); }
       if (R && R.toneMappingExposure != null) R.toneMappingExposure = 0.68 + (1 - gloom) * 0.15;
     } else if (day <= 0.35) {
       /* night: dark blue-grey horizon, not pitch black; no neon sky-sphere (that caused the v115 blob) */

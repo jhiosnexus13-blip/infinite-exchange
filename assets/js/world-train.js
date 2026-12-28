@@ -123,7 +123,9 @@ export function initTrain(o) {
     if (st.riding) { setTarget(s); } else if (canBoard()) board(s); else walkTo(s); });
   bMain.addEventListener('click', e => { e.stopPropagation(); st.riding ? hopOff() : board(null); });
   function setTarget(s) { st.target = s; st.dir = s.s >= st.s ? 1 : -1; st.mode = 'run'; }
-  function board(dest) { if (window.__mapOpen) return; const [here, d] = nearestStop(P.pos.x, P.pos.z);
+  const atBritPier = () => Math.hypot(P.pos.x - 250, P.pos.z - (-511)) < 95;
+  function board(dest) { if (window.__mapOpen) return; let [here, d] = nearestStop(P.pos.x, P.pos.z);
+    if (atBritPier()) { const bp = stops.find(s => s.k === 'britannia_pier'); if (bp) { here = bp; d = 0; } }
     if (d < 16) { if (Math.abs(st.s - here.s) > 1) { st.s = here.s; } } // the train pulls up at your stop
     else if (trainDist() > 12) return;
     if (!dest || dest === here && d < 16) dest = Math.abs(st.s - stops[0].s) > Math.abs(st.s - stops[stops.length - 1].s) ? stops[0] : stops[stops.length - 1];
