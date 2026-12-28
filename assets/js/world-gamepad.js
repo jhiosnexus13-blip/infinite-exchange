@@ -28,7 +28,7 @@ export function initGamepad(api) {
   addEventListener('gamepadconnected', e => { st.connected = true; st.padId = e.gamepad && e.gamepad.id; });
   addEventListener('gamepaddisconnected', () => { const any = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean); st.connected = any; if (!any) { st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; ui.showMode(null, false); } });
   const volStep = d => { const r = q('.ytbox .ytvol input'); if (!r) return; r.value = Math.max(0, Math.min(100, (+r.value || 0) + d)); r.dispatchEvent(new Event('input', { bubbles: true })); };
-  const backWalk = () => { if (window.__ieInput && window.__ieInput.exitVehicle()) return; const mp = q('#v115panel'); if (mp && !mp.hidden) { const b = q('#v115btn'); if (b) b.click(); else mp.hidden = true; return; } if (ui.isOpen('chat')) return ui.close('chat'); if (ui.isOpen('video')) return ui.close('video'); api.openPanel(false); }; // no window has focus: close the docked panels
+  const backWalk = () => { const hb = q('#whelp-box'); if (hb && !hb.hidden) { hb.hidden = true; return; } const wel = q('.wwel'); if (wel && !wel.hidden) { const b = q('.wwel .wskip, .wwel .wenter'); if (b) b.click(); else { wel.hidden = true; window.__welcomeOpen = false; } return; } if (window.__ieInput && window.__ieInput.exitVehicle()) return; const mp = q('#v115panel'); if (mp && !mp.hidden) { const b = q('#v115btn'); if (b) b.click(); else mp.hidden = true; return; } if (ui.isOpen('chat')) return ui.close('chat'); if (ui.isOpen('video')) return ui.close('video'); api.openPanel(false); }; // no window has focus: close the docked panels
   const ytMin = () => { const yb = q('.ytbox'); if (!yb || yb.hidden) return; if (yb.classList.contains('min') || yb.classList.contains('closed')) click('.ytbox .ytexp'); else click('.ytbox .ytclose'); };
   // v59: ONE 'do it' target, shared by the pointer highlight, the prompt and the action: what the centre pointer is over wins, else the train when near a stop / the train
   const train = () => { const tb = q('.wtrain .tmain'); return tb && !tb.hidden && tb.getClientRects().length ? tb : null; };
@@ -107,6 +107,6 @@ export function initGamepad(api) {
     if (e.key === 'Enter' && !onUi && !ui.top() && !window.__mapOpen) { e.preventDefault(); interact(); }
     else if (e.key === 'Escape' && ui.top() && !window.__mapOpen && !window.__welcomeOpen) { e.preventDefault(); ui.back(); }
     else if (e.code === 'Space' && !onUi && !window.__mapOpen) { e.preventDefault(); click('[data-a=toggle]'); } });
-  setInterval(() => { if (st.connected) st.poll(); }, 30); // v59: also sampled off the render loop so a short press is never lost on a slow frame
+  setInterval(() => { st.poll(); }, 30); // v59: also sampled off the render loop so a short press is never lost on a slow frame
   return st;
 }

@@ -38,7 +38,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (/playstation|dualsense|dualshock|054c|ps[345]/i.test(padId)) this.padStyle = 'ps';
         else if (/nintendo|switch|pro controller|joy-con|057e/i.test(padId)) this.padStyle = 'switch';
         else this.padStyle = 'xbox';
-      }
+       dispatchEvent(new CustomEvent('ie-input-change', { detail: { kind: ieInput.kind, padBrand: ieInput.padBrand } })); }
       document.body.dataset.ieInput = this.kind; document.body.classList.toggle('touch', this.kind === 'touch');
     },
     hint(action) {
@@ -1124,8 +1124,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       '#v188-amb-hud .amb-btn.is-off,#v188-amb-menu .amb-btn.is-off{background:#1a1f24;border-color:#5a6670;color:#9aa6b2}',
       '#v188-amb-hud .amb-rng,#v188-amb-menu .amb-rng{width:76px;accent-color:#00ff9d;cursor:pointer;height:20px}',
       '#v188-amb-hud .amb-pct,#v188-amb-menu .amb-pct{min-width:30px;text-align:right;font-size:10px;color:#8ad4b8}',
-      'body.touch #v188-amb-hud{top:calc(env(safe-area-inset-top) + 3.15rem);left:calc(.5rem + env(safe-area-inset-left) + 10.6rem);padding:0 6px;min-height:44px;border-radius:22px;gap:4px}',
-      'body.touch #v188-amb-hud .amb-btn{min-height:36px;padding:0 10px;font-size:11px;border-radius:18px}',
+      'body.touch #v188-amb-hud{top:calc(env(safe-area-inset-top) + 3.15rem);left:calc(.5rem + env(safe-area-inset-left) + 10.6rem);padding:0 2px;min-height:44px;border-radius:22px;gap:4px}',
+      'body.touch #v188-amb-hud .amb-btn{min-height:44px;min-width:44px;padding:0 12px;font-size:11px;border-radius:22px}',
       'body.touch #v188-amb-hud .amb-rng{width:54px}',
       'body.touch #v188-amb-hud .amb-pct{display:none}',
       '@media (max-width:420px){body.touch #v188-amb-hud .amb-rng{display:none}}',

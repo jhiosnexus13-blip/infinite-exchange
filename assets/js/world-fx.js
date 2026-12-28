@@ -875,7 +875,7 @@ function drawBig() {
 }
 function openMap() { const M = fx.bm; if (!M || !M.el) return; if (M.open) return; dispatchEvent(new Event('blur')); /* releases held keys */ M.el.hidden = false; M.open = true; window.__mapOpen = true; sizeBig();
   if (!M.bake) bakeBig(); M.s = Math.max(M.fit, Math.min(6, M.fit * 2.2)); M.cx = P.pos.x; M.cz = P.pos.z; drawBig(); M.el.querySelector('.wmap-close').focus({ preventScroll: true }); }
-function closeMap() { const M = fx.bm; if (!M.open) return; M.el.hidden = true; M.open = false; setTimeout(() => { window.__mapOpen = false; }, 350); /* swallow the trailing ghost click */ fx.map.focus && CV.focus && CV.focus({ preventScroll: true }); }
+function closeMap() { const M = fx.bm; if (!M.open) return; M.el.hidden = true; M.open = false; if (window.__ieInput && window.__ieInput.kind !== 'touch') window.__mapOpen = false; else setTimeout(() => { window.__mapOpen = false; }, 200); fx.map.focus && CV.focus && CV.focus({ preventScroll: true }); }
 /* v59: map API for the gamepad / window manager (world-ui.js): pan, zoom, pins, a centre cursor and the same tap-to-jump as a click */
 window.__mapApi = {
   get open() { return !!(fx.bm && fx.bm.open); }, openMap() { openMap(); }, closeMap() { closeMap(); },

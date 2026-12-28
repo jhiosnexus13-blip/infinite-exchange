@@ -20,7 +20,8 @@ body :is(button,a,input,select,[tabindex]):focus-visible{outline:3px solid #ffe1
   const dock = document.createElement('div'); dock.className = 'wchips'; dock.setAttribute('aria-label', 'Minimised windows'); document.body.appendChild(dock);
   const mins = new Map(); // id -> saved state
   const W = [ // el(): the window element, open(), close(), min()/restore() default to hide/show
-    { id: 'welcome', name: 'Guide', el: () => q('.wwel'), modal: true, close() { if (window.__jxGate) return; const e = this.el(); e.hidden = true; window.__welcomeOpen = false; } },
+    { id: 'help', name: 'Controls', el: () => q('#whelp-box'), modal: true, close() { const e = this.el(); if (e) e.hidden = true; } },
+    { id: 'welcome', name: 'Guide', el: () => q('.wwel'), modal: true, close() { const b = q('.wwel .wskip, .wwel .wenter'); if (b) { b.click(); return; } const e = this.el(); if (e) e.hidden = true; window.__welcomeOpen = false; } },
     { id: 'map', name: 'Map', el: () => q('#wmap'), modal: true, open: () => !!(window.__mapApi && __mapApi.open), close: () => __mapApi.closeMap(),
       min() { mins.set('map', __mapApi.state); __mapApi.closeMap(); }, restore() { const s = mins.get('map'); __mapApi.openMap(); if (s) __mapApi.state = s; }, anchor: '.wmap-close' },
     { id: 'queue', name: 'Queue', el: () => q('.queue'), modal: true, close: () => q('[data-a=queue]') && q('[data-a=queue]').click(), restore() { const b = q('[data-a=queue]'); if (b && this.el().hidden) b.click(); } },
