@@ -72,7 +72,7 @@ const PZ = window.__PLAZA = [140, -300];
 const player = { pos: new THREE.Vector3(PZ[0], 1.7, PZ[1] + 22), yaw: 0, pitch: 0 };
 
 /* ---------- world ---------- */
-const grid = new THREE.GridHelper(400, 200, 0x00ff9d, 0x0d3326); grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+const grid = new THREE.GridHelper(400, 200, 0x00ff9d, 0x0d3326); grid.name = 'spawn-neon-grid'; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid); window.__spawnGrid = grid;
 scene.add(new THREE.AmbientLight(0x406060, 1.2));
 const sun = new THREE.PointLight(0x00ff9d, 40, 60); sun.position.set(PZ[0], 12, PZ[1]); scene.add(sun);
 
@@ -434,7 +434,8 @@ function makeStick(el) {
 const stickL = makeStick(document.getElementById('stickL')), stickR = makeStick(document.getElementById('stickR'));
 const setTouch = on => document.body.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window);
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(true); }, { capture: true, passive: true });
+addEventListener('pointerdown', e => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'); else setTouch(e.pointerType === 'touch'); }, { capture: true, passive: true });
+addEventListener('keydown', () => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput('key'); else setTouch(false); }, { capture: true });
 
 /* ---------- raycast: tap a hologram to play its lane (GoldBot opens its link) ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -516,7 +517,7 @@ addEventListener('orientationchange', relayout); if (window.visualViewport) visu
 let updateWorldFX = () => {};
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
 import('./world-v115-ui.js?v=157').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=185').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-fx.js?v=188').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
   .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));

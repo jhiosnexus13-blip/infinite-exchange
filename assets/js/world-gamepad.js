@@ -13,7 +13,8 @@ export function initGamepad(api) {
   const ui = api.ui; const st = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, connected: false, prev: [], focus: -1, log: [], mode: 'walk', t: 0, rep: 0, lastDir: '', jb: -1 }; let ov = null;
   const act = (name, f) => { st.log.push(name); try { f(); } catch (e) { console.warn('gamepad', name, e); } };
   const isPS = id => /playstation|dualsense|dualshock|054c|ps[345]/i.test(id || '');
-  const G = () => isPS(st.padId) ? { A: '✕', B: '○', X: '□', Y: '△', S: 'Options', V: 'Share', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' } : { A: 'Ⓐ', B: 'Ⓑ', X: 'Ⓧ', Y: 'Ⓨ', S: 'Menu', V: 'View', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT' };
+  const isSW = id => /nintendo|switch|pro controller|joy-con|057e/i.test(id || '');
+  const G = () => isPS(st.padId) ? { A: '✕', B: '○', X: '□', Y: '△', S: 'Options', V: 'Share', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' } : isSW(st.padId) ? { A: 'Ⓑ', B: 'Ⓐ', X: 'Ⓨ', Y: 'Ⓧ', S: '+', V: '-', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR' } : { A: 'Ⓐ', B: 'Ⓑ', X: 'Ⓧ', Y: 'Ⓨ', S: 'Menu', V: 'View', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT' };
   const overlay = pad => { st.padId = pad && pad.id; if (ov) ov.remove(); ov = document.createElement('div'); ov.className = 'wgamepad'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Controller connected');
     ov.style.cssText = 'position:fixed;left:50%;top:max(56px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 160px);overflow:auto;box-sizing:border-box;padding:12px 14px;background:rgba(6,14,16,.94);border:1px solid #00ff9d;border-radius:12px;color:#c8ffe8;font:14px/1.5 ui-monospace,monospace;box-shadow:0 0 20px rgba(0,255,157,.3)';
     const g = G(), R = (a, b) => `<tr><td style="color:#7dffd0;padding-right:12px;white-space:nowrap;font-weight:700">${a}</td><td>${b}</td></tr>`;
@@ -24,18 +25,19 @@ export function initGamepad(api) {
       + `<tr><td colspan="2">In menus and the map: stick / D-pad move, ${g.A} select, ${g.B} back; map: triggers zoom.</td></tr></table></details>`
       + `<button type="button" class="wgp-x" style="margin-top:8px;width:100%;padding:8px;background:transparent;color:#c8ffe8;border:1px solid #2f6a55;border-radius:8px;cursor:pointer">Got it (${g.B})</button>`;
     ov.querySelector('.wgp-x').onclick = () => { ov.remove(); ov = null; }; for (const ev of ['pointerdown', 'wheel']) ov.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(ov); };
-  addEventListener('gamepadconnected', e => { st.connected = true; overlay(e.gamepad); });
+  addEventListener('gamepadconnected', e => { st.connected = true; st.padId = e.gamepad && e.gamepad.id; });
   addEventListener('gamepaddisconnected', () => { const any = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean); st.connected = any; if (!any) { st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; ui.showMode(null, false); } });
   const volStep = d => { const r = q('.ytbox .ytvol input'); if (!r) return; r.value = Math.max(0, Math.min(100, (+r.value || 0) + d)); r.dispatchEvent(new Event('input', { bubbles: true })); };
-  const backWalk = () => { if (ui.isOpen('video')) return ui.close('video'); api.openPanel(false); }; // no window has focus: close the docked panels
+  const backWalk = () => { const hb = q('#whelp-box'); if (hb && !hb.hidden) { hb.hidden = true; return; } const wel = q('.wwel'); if (wel && !wel.hidden) { const b = q('.wwel .wskip, .wwel .wenter'); if (b) b.click(); else { wel.hidden = true; window.__welcomeOpen = false; } return; } if (window.__ieInput && window.__ieInput.exitVehicle()) return; const mp = q('#v115panel'); if (mp && !mp.hidden) { const b = q('#v115btn'); if (b) b.click(); else mp.hidden = true; return; } if (ui.isOpen('chat')) { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); return ui.close('chat'); } if (ui.isOpen('video')) return ui.close('video'); api.openPanel(false); }; // no window has focus: close the docked panels
   const ytMin = () => { const yb = q('.ytbox'); if (!yb || yb.hidden) return; if (yb.classList.contains('min') || yb.classList.contains('closed')) click('.ytbox .ytexp'); else click('.ytbox .ytclose'); };
   // v59: ONE 'do it' target, shared by the pointer highlight, the prompt and the action: what the centre pointer is over wins, else the train when near a stop / the train
   const train = () => { const tb = q('.wtrain .tmain'); return tb && !tb.hidden && tb.getClientRects().length ? tb : null; };
   const target = () => { const h = api.peekCentre(); if (h) return { label: h.label, run: () => api.pickCentre(h.hit) }; const tb = train(); if (tb) { const t = tb.textContent.replace(/[^\w\s]/g, '').trim().toLowerCase(); return { label: t.charAt(0).toUpperCase() + t.slice(1), run: () => tb.click() }; } return null; };
-  const interact = () => { const t = target(); if (t) { st.lastDo = t.label; t.run(); } };
+  const interact = () => { if (window.__ieInput && window.__ieInput.interact()) { st.lastDo = 'vehicle'; return; } const t = target(); if (t) { st.lastDo = t.label; t.run(); } };
   st.doIt = interact;
   const cycle = d => { const L = api.nearScreens(); if (!L.length) return false; st.focus = (st.focus + d + L.length) % L.length; api.faceAt(L[st.focus]); return true; };
-  const WALK = { 0: ['interact', interact], 1: ['back', backWalk], 3: ['playpause', () => click('[data-a=toggle]')], 9: ['map', () => api.openMap()],
+  const openStart = () => { const mb = q('#v115btn'); if (mb && getComputedStyle(mb).display !== 'none') { mb.click(); return; } api.openMap(); };
+  const WALK = { 0: ['interact', interact], 1: ['back', backWalk], 2: ['bell', () => window.__ieInput && window.__ieInput.bell()], 3: ['deck-or-music', () => { if (window.__ieInput && window.__ieInput.toggleDeck()) return; click('[data-a=toggle]'); }], 9: ['menu', openStart],
     8: ['video-min', ytMin], 6: ['vol-', () => volStep(-10)], 7: ['vol+', () => volStep(10)], 10: ['enter-ui', () => ui.enter()], 11: ['enter-ui', () => ui.enter()] };
   // map: pins in screen space relative to the centre cursor
   const pinHop = (dx, dy) => { const P = (window.__mapApi && __mapApi.pins()) || []; let best = null, bd = 1e9; for (const p of P) { const along = p.sx * dx + p.sy * dy; if (along <= 4) continue; const side = Math.abs(p.sx * dy - p.sy * dx), d = along + side * 2; if (d < bd) { bd = d; best = p; } }
@@ -45,7 +47,7 @@ export function initGamepad(api) {
     const now = performance.now(), dt = Math.min(0.1, (now - (st.t || now)) / 1000); st.t = now;
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; let p = null; for (const g of pads) if (g && g.connected !== false) { p = g; break; }
     if (!p) { st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; return st; }
-    if (!st.connected) { st.connected = true; overlay(p); } st.padId = p.id;
+    if (!st.connected) { st.connected = true; st.padId = p && p.id; const t = document.createElement('div'); t.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:70;padding:8px 14px;border-radius:12px;background:rgba(6,14,16,.9);border:1px solid #00ff9d;color:#c8ffe8;font:600 12px ui-monospace,monospace;pointer-events:none'; const g = G(); t.textContent = '🎮 Controller: ' + g.A + ' interact/board · ' + g.B + ' back/exit · ' + g.S + ' menu'; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); } st.padId = p.id;
     if ((p.buttons || []).some(b => b && (b.pressed || b.value > 0.5)) || (p.axes || []).some(a => Math.abs(a) > 0.3)) setKind('pad'); // some browsers only expose the pad after a press, without the event
     const ax = p.axes || [], BV = i => { const b = p.buttons && p.buttons[i]; return !b ? 0 : typeof b === 'object' ? (b.pressed ? Math.max(b.value || 0, 1) : b.value || 0) : b; }, B = i => BV(i) > 0.5;
     const now16 = []; for (let i = 0; i < 17; i++) now16[i] = B(i); const edge = i => now16[i] && !st.prev[i];
@@ -76,13 +78,14 @@ export function initGamepad(api) {
       const dU = now16[12], dD = now16[13], dL = now16[14], dR = now16[15], near = api.nearScreens().length > 0;
       st.mx = L0; st.my = -L1 + (dU ? 1 : 0) - (dD ? 1 : 0); // up = forward, analogue speed
       st.lx = R0 + (!near ? (dR ? 1 : 0) - (dL ? 1 : 0) : 0); st.ly = -R1; st.sprint = now16[2];
+      window.__ieFlyPad = { steer: L0, throttle: BV(7) - BV(6), climb: -R1 };
       for (const k in WALK) if (edge(+k)) act(WALK[k][0], WALK[k][1]);
       // v61: hold LB + RB together = record a voice note (world-chat.js reads window.__pttPad); a single bumper skips a track on RELEASE
       const both = now16[4] && now16[5]; if (both) st.bb = true; window.__pttPad = both;
       if (!now16[4] && st.prev[4] && !st.bb) act('prev', () => click('[data-a=prev]')); if (!now16[5] && st.prev[5] && !st.bb) act('next', () => click('[data-a=next]'));
       if (!now16[4] && !now16[5]) st.bb = false;
       if (near && edge(14)) act('focus-prev', () => cycle(-1)); if (near && edge(15)) act('focus-next', () => cycle(1)); }
-    if (st.mode !== 'walk') window.__pttPad = false; st.lastMode = st.mode; st.prev = now16; return st; };
+    if (st.mode !== 'walk') window.__pttPad = false; st.lastMode = st.mode; st.prev = now16; if (st.mode !== 'walk') window.__ieFlyPad = null; return st; };
   // ---- centre pointer (tiny SCR3WFAC3 mask) + context prompt ----
   const css = document.createElement('style'); css.textContent = `.waim{position:fixed;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;z-index:25;pointer-events:none;color:#fff;opacity:.6;filter:drop-shadow(0 0 2px rgba(0,255,157,.55));transition:transform .15s,opacity .15s,color .15s,filter .15s}.waim svg{width:100%;height:100%;display:block;overflow:visible}
 .waim.on{opacity:1;color:#00ff9d;transform:scale(1.3);filter:drop-shadow(0 0 3px #00ff9d) drop-shadow(0 0 7px #00ff9d)}.waim[hidden],.wprompt[hidden]{display:none}
@@ -92,7 +95,7 @@ export function initGamepad(api) {
   aim.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"> <path d="M20 8 Q32 6 44 8 Q52 9 52 18 L52 35 Q51 49 40 56 Q32 60 24 56 Q13 49 12 35 L12 18 Q12 9 20 8Z"/> <path d="M18 25 Q22 21 27 26 L26 31 Q21 33 17 29Z M46 25 Q42 21 37 26 L38 31 Q43 33 47 29Z"/> <path d="M20 18 Q16 23 16 38 M9 25 Q10 32 24 38 M44 18 Q48 23 48 38 M55 25 Q54 32 40 38"/> <path d="M32 29 L30 39 L34 39 M22 46 Q32 55 42 46"/> <path d="M22 13 L20 7 M43 12 L49 3 M12 39 L5 40 M52 42 L59 43 M25 55 L19 61"/> </svg>`;
   const pr = document.createElement('div'); pr.className = 'wprompt'; pr.hidden = true; pr.setAttribute('aria-live', 'polite'); document.body.append(aim, pr);
   const coarse = matchMedia('(pointer:coarse)').matches; let kind = coarse ? 'touch' : 'key';
-  function setKind(k) { kind = k; }
+  function setKind(k) { kind = k; if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput(k, st.padId); }
   addEventListener('pointerdown', e => setKind(e.pointerType === 'touch' ? 'touch' : 'key'), { capture: true, passive: true }); addEventListener('keydown', () => setKind('key'), { capture: true });
   const glyph = () => kind === 'pad' ? (isPS(st.padId) ? '✕' : 'Ⓐ') : kind === 'touch' ? 'Tap' : 'Enter';
   const refresh = () => { const busy = !!ui.top() || window.__mapOpen || window.__welcomeOpen; const t = busy ? null : target(); st.target = t && t.label;
@@ -104,6 +107,6 @@ export function initGamepad(api) {
     if (e.key === 'Enter' && !onUi && !ui.top() && !window.__mapOpen) { e.preventDefault(); interact(); }
     else if (e.key === 'Escape' && ui.top() && !window.__mapOpen && !window.__welcomeOpen) { e.preventDefault(); ui.back(); }
     else if (e.code === 'Space' && !onUi && !window.__mapOpen) { e.preventDefault(); click('[data-a=toggle]'); } });
-  setInterval(() => { if (st.connected) st.poll(); }, 30); // v59: also sampled off the render loop so a short press is never lost on a slow frame
+  setInterval(() => { st.poll(); }, 30); // v59: also sampled off the render loop so a short press is never lost on a slow frame
   return st;
 }

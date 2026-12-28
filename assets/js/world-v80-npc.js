@@ -34,10 +34,10 @@ export function initNpc(o) {
     P(0.22, 0.22, 0.6, 0, 0.42, 0); P(0.18, 0.2, 0.22, 0, 0.58, -0.36); for (const x of [-0.08, 0.08]) for (const z of [-0.22, 0.22]) P(0.06, 0.32, 0.06, x, 0.16, z); P(0.04, 0.04, 0.22, 0, 0.55, 0.36); root.add(g); return g; }
   const A = [], tmp = new T.Vector3(), Y0 = {};
   // walker along a polyline of [e,n] (loop or ping-pong), optional pauses; y = deck height
-  function walker(zone, pts, o2 = {}) { const p = person(o2.style, o2.sc); const W = pts.map(([e, n]) => at(e, n)); let L = 0; const seg = W.slice(1).map((b, i) => { const l = W[i].distanceTo(b); L += l; return l; });
+  function walker(zone, pts, o2 = {}) { if (window.IE_V188 !== false) return { s: 0 }; const p = person(o2.style, o2.sc); const W = pts.map(([e, n]) => at(e, n)); let L = 0; const seg = W.slice(1).map((b, i) => { const l = W[i].distanceTo(b); L += l; return l; });
     const a = { p, W, seg, L, s: rnd() * L, v: o2.v ?? 1.2 + rnd() * 0.4, y: o2.y || 0, loop: o2.loop !== false, dir: 1, idle: o2.idle || 0, dog: o2.dog ? dog() : null, ph: rnd() * 6, door: o2.door, hide: 0, kind: 'walk', fixY: o2.y != null };
     A.push(a); info[zone]++; return a; }
-  function idler(zone, e, n, faceE, faceN, o2 = {}) { const p = person(o2.style, o2.sc), w = at(e, n), f = at(faceE, faceN); p.g.position.set(w.x, o2.y || 0, w.z); p.g.rotation.y = Math.atan2(-(f.x - w.x), -(f.z - w.z));
+  function idler(zone, e, n, faceE, faceN, o2 = {}) { if (window.IE_V188 !== false) return; const p = person(o2.style, o2.sc), w = at(e, n), f = at(faceE, faceN); p.g.position.set(w.x, o2.y || 0, w.z); p.g.rotation.y = Math.atan2(-(f.x - w.x), -(f.z - w.z));
     if (o2.sit) { p.sit = 1; p.legs.forEach(l => l.rotation.x = -1.4); p.b.position.y = -0.4; } A.push({ p, kind: 'idle', ph: rnd() * 6, chat: o2.chat, fixY: o2.y != null }); info[zone]++; }
   const posAt = (a, s) => { let i = 0; while (i < a.seg.length - 1 && s > a.seg[i]) { s -= a.seg[i]; i++; } const t = Math.min(1, s / (a.seg[i] || 1)); return [tmp.copy(a.W[i]).lerp(a.W[i + 1], t), a.W[i + 1].x - a.W[i].x, a.W[i + 1].z - a.W[i].z]; };
   // ---- BUSY: Marine Parade seafront, Britannia (n 517) -> Pleasure Beach (n -1078); road centre from golden_mile, people on both pavements ----
@@ -67,9 +67,9 @@ export function initNpc(o) {
   idler('quiet', 212, -488 + 0, 230, -488, { y: 1.5 }); walker('quiet', [[100, -492], [185, -492]], { y: 1.5, loop: false, style: 'jacket' });
   // ---- boats on real water: scan around the Yare (Haven Bridge) and the Bure (Acle New Road) for river cells ----
   const boats = []; const boatAt = (e0, n0) => { const H = fx.waterHit; if (!H) return false; for (let d = 0; d < 200; d += 6) for (const s of [1, -1]) { const e = e0 + s * d; if (H(e, n0) && H(e, n0 + 30) && H(e, n0 - 30)) {
-      const g = new T.Group(); const hull = new T.Mesh(BX, M(pick([0xf0f0ea, 0x2a5a8a, 0xb83a2a]))); hull.scale.set(1.6, 0.5, 4.2); hull.position.y = 0.2; g.add(hull); const p1 = person(pick(STY), 0.9); p1.g.position.set(0, -0.2, 0.6); p1.legs.forEach(l => l.rotation.x = -1.4); g.add(p1.g);
+      const g = new T.Group(); g.name = 'v80-boat'; g.userData.v80boat = true; const hull = new T.Mesh(BX, M(pick([0xf0f0ea, 0x2a5a8a, 0xb83a2a]))); hull.scale.set(1.6, 0.5, 4.2); hull.position.y = 0.2; g.add(hull); const p1 = person(pick(STY), 0.9); p1.g.position.set(0, -0.2, 0.6); p1.legs.forEach(l => l.rotation.x = -1.4); g.add(p1.g);
       if (rnd() < 0.6) { const p2 = person(undefined, 0.9); p2.g.position.set(0, -0.2, -0.9); p2.legs.forEach(l => l.rotation.x = -1.4); g.add(p2.g); } root.add(g); boats.push({ g, e, n0, ph: rnd() * 6 }); info.boats++; return true; } } return false; };
-  setTimeout(() => { for (const [e, n] of [[-967, 300], [-975, 420], [-960, 180], [-940, 973], [-930, 1060]]) boatAt(e, n); }, 4000);
+  const spawnBoats = (tries = 0) => { if (!fx.waterHit) { if (tries < 40) setTimeout(() => spawnBoats(tries + 1), 500); return; } if (boats.length) return; for (const [e, n] of [[-967, 300], [-975, 420], [-960, 180], [-940, 973], [-930, 1060]]) boatAt(e, n); }; setTimeout(spawnBoats, 1500);
   // ---- v114: generic repeated arcade fronts REMOVED (Joseph: seafront was flooded with filler).
   // Named Marine Parade fronts (Leisureland, Empire, Gold Rush, Magic City, Cash Casino, Joyland) stay in world-v85.
   // Gaps are the real OSM buildings / plain frontage. Restore the old glow strip with IE_V114_ARCADE_GLOW=true.

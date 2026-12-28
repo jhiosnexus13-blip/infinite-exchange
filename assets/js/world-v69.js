@@ -155,7 +155,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       if (cut) { const m = Wpt(cut[0], cut[1]); wallQ(a, m, h, h + pitch.rise); wallQ(m, b, h + pitch.rise, h); continue; }
       if (!mgOpen) { wallQ(a, b, h, h); continue; }
       const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0));
-      const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.0) return true; } return false; }); };
+      const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.8) return true; } return false; }); };
       for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }, h, h); } }
     if (!pitch) {
       let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);
@@ -180,7 +180,8 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
   const one = (h0, f) => { if (f[1] === 2365 && (f[0] === -160 || f[0] === -128)) return; const pts = P2(f); if (pts.length < 3) return;
     let A = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; } A = Math.abs(A / 2); if (A < (LITE ? 60 : 25)) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    if (window.IE_V177 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return; /* v177: racecourse yard, single storey, not a 6 m house */
+    if (window.IE_V177 !== false && cx > -450 && cx < -160 && cy > 2676 && cy < 2750) return;
+    if (window.IE_V188 !== false && cx > -1494 && cx < -1443 && cy > -3350 && cy < -3220) return; /* v188: bespoke Magdalen Way parade & Co-op */ /* v177: racecourse yard, single storey, not a 6 m house */
     if (holes.some(([e, n, r]) => Math.hypot(cx - e, cy - n) < r)) return; if (window.IE_V84_LODGE_OSM !== true && cx > -160 && cx < -110 && cy > -472 && cy < -432) { info.lodgeOsmGated = (info.lodgeOsmGated || 0) + 1; return; } /* v84: plain OSM render skin of the Lodge footprint clipped through the REAL v74 Royal Assembly Rooms massing (Joseph shot); revert window.IE_V84_LODGE_OSM=true */ if (G.keepPts && G.keepPts.some(([e, n]) => inPoly(pts, e, n))) return;
     if (Math.hypot(cx, cy) > 4300) return; const z = zone(cx, cy);
     let lidar = 0;
@@ -214,6 +215,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       cars.push([w, Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), CARCOL[Math.floor(R() * CARCOL.length)], R() < 0.22]); } }
   const addCars = list => {
     if (!list.length) return;
+    if (window.IE_V188 !== false) { window.__v188CarSpots = (window.__v188CarSpots || []).concat(list); return; }
     const M = new T.Matrix4(), Qt = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), One = new T.Vector3(1, 1, 1), sc = new T.Vector3(), tmp = new T.Vector3();
     /* v123: low-poly instanced cars/vans (body colour, glass, roof, wheels, lights). IE_V123_CARS=false restores the old two-box slabs. */
     if (window.IE_V123_CARS === false) {
@@ -437,7 +439,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     { const yb = []; const e0 = BE + 1.2, e1 = BE + 3.5, n0 = s.n - 9, n1 = s.n + 9; for (const [a, b] of [[[e0, n0], [e1, n0]], [[e1, n0], [e1, n1]], [[e1, n1], [e0, n1]], [[e0, n0], [e0, n1]]]) yb.push(warp(...a).setY(0.11), warp(...b).setY(0.11)); board('BUS STOP', 2.0, 0.6, (e0 + e1) / 2, s.n, 0.12, 0, '#33373c', '#f2c230').rotation.set(-Math.PI / 2, 0, Math.PI / 2); grp.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(yb), new T.LineBasicMaterial({ color: 0xf2c230 }))); }
     board('BEATTY ROAD', 1.8, 0.38, s.e + 3.5, s.n - 6, 1.0, -Math.PI / 2, '#ffffff', '#111111', 0.7); AB(0x22262c, 0.08, 1.0, 0.08, s.e + 3.5, s.n - 6.8, 0.5); AB(0x22262c, 0.08, 1.0, 0.08, s.e + 3.5, s.n - 5.2, 0.5);
     CY(0x3b2a1e, 0.25, 0.35, 4, BE + 6.2, 2560, 2, 6); CY(0x2f4d26, 0.6, 3.2, 5, BE + 6.2, 2560, 6, 8); AB(0x6b4a30, 0.5, 0.1, 1.8, BE + 6.2, 2565, 0.5); AB(0x6b4a30, 0.1, 0.5, 1.8, BE + 6.45, 2565, 0.8);
-    { const de = BE - 2.0, dn = 2638; AB(0xc8102e, 2.55, 4.2, 10.8, de, dn, 2.3); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 1.9); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 3.7); AB(0xf2f2f2, 2.6, 0.2, 10.85, de, dn, 2.8); AB(0x111111, 2.4, 0.5, 0.3, de, dn - 5.4, 4.0); } // double-deck bus in Coastal Red-style red (no operator logo)
+    if (window.IE_V188 === false) { const de = BE - 2.0, dn = 2638; AB(0xc8102e, 2.55, 4.2, 10.8, de, dn, 2.3); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 1.9); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 3.7); AB(0xf2f2f2, 2.6, 0.2, 10.85, de, dn, 2.8); AB(0x111111, 2.4, 0.5, 0.3, de, dn - 5.4, 4.0); } // double-deck bus in Coastal Red-style red (no operator logo)
     const m = D.madden; AB(0x22262c, 0.1, 1.2, 0.1, m.e - 0.8, m.n, 0.6); AB(0x22262c, 0.1, 1.2, 0.1, m.e + 0.8, m.n, 0.6); board(m.sign, 1.8, 0.4, m.e, m.n, 1.15, 0, '#1d4f9c', '#ffffff', 0.7);
     for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2, ce = m.e + 6, cn = m.n - 6, e = ce - Math.cos(a) * 6, n = cn + Math.sin(a) * 6; AB(0x9b6b46, 1.0, 1.0, 0.3, e, n, 0.5, a); if (i % 2) CY(0x2f4d26, 0.5, 0.6, 1.0, e + 0.6, n - 0.6, 1.1, 6); if (i % 3 === 1) CY(0x8a1a2a, 0.12, 0.12, 0.12, e + 0.8, n - 0.4, 1.5, 4); }
     AB(0x2b2f35, 0.16, 6, 0.16, m.e + 2.5, m.n - 2.2, 3); AB(0xffcf7a, 0.5, 0.2, 0.5, m.e + 2.5, m.n - 2.2, 6);

@@ -12,7 +12,7 @@ export function initV159({ T, S, warp, LITE }) {
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const COL = { ground: 0x4c7836, soccer: 0x3e8a34, infield: 0x467832, tartan: 0x8c342c, sand: 0xcbb48a, line: 0xf3f4ee };
-  const mat = (hex, off) => new T.MeshBasicMaterial({ color: hex, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const mat = (hex, off) => new T.MeshStandardMaterial({ color: hex, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
   const M = { ground: mat(COL.ground, -1), soccer: mat(COL.soccer, -2), infield: mat(COL.infield, -2), tartan: mat(COL.tartan, -3), sand: mat(COL.sand, -3), line: mat(COL.line, -6) };
   const meshes = [];
   function snap(m) {

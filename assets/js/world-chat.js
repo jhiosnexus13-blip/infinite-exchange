@@ -33,7 +33,9 @@ export function initChat(o) {
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const bar = el('div', 'wsoc'); const chatBtn = el('button', 'wchatb', '💬'); chatBtn.type = 'button'; chatBtn.title = 'Chat (T)'; chatBtn.setAttribute('aria-label', 'Open chat');
   const badge = el('span', 'badge'); badge.hidden = true; chatBtn.appendChild(badge);
-  const talk = el('button', 'wtalk', touch ? '🎙 Hold' : '🎙 Hold V'); talk.type = 'button'; talk.title = 'Hold to record a voice note (max 15 s), release to send'; talk.setAttribute('aria-label', 'Hold to record a voice note');
+  const talk = el('button', 'wtalk', touch ? '🎙 Hold' : '🎙 Hold V');
+  const syncTalkHint = () => { const inp = window.__ieInput; if (inp && inp.kind === 'pad') { const b = (inp.padStyle || inp.padBrand) === 'ps' ? 'L1+R1' : (inp.padStyle || inp.padBrand) === 'switch' ? 'L+R' : 'LB+RB'; talk.textContent = '🎙 Hold ' + b; } else if ((inp && inp.kind === 'touch') || document.body.classList.contains('touch')) talk.textContent = '🎙 Hold'; else talk.textContent = '🎙 Hold V'; };
+  addEventListener('ie-input-change', syncTalkHint); setTimeout(syncTalkHint, 800); talk.type = 'button'; talk.title = 'Hold to record a voice note (max 15 s), release to send'; talk.setAttribute('aria-label', 'Hold to record a voice note');
   bar.append(chatBtn, talk); document.body.appendChild(bar);
   const box = el('div', 'wchat'); box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat');
   const hd = el('div', 'hd', 'CHAT'); const who = el('small', '', 'anonymous · last 4 hours'); hd.appendChild(who);

@@ -1,10 +1,11 @@
 /* JHIOS world v38 — live Great Yarmouth weather (Open-Meteo), fast day/night cycle, street lamps,
    Marine Parade lights and beach waves. Loaded lazily by world-fx.js; every part fails soft. */
 let T, S, CAM, P, fx, LITE, RED, warp, G;
-const E = { wx: null, wxErr: null, phase: 0.3, day: 1, rain: 0, drizzle: 0, storm: 0, fogK: 1, cloud: 0, wind: 0, dir: 0, flash: 0, nextFlash: 5 };
+const E = { wx: null, wxErr: null, marine: null, waveH: 0.75, waveDir: 0.75, wavePeriod: 6.0, phase: 0.3, day: 1, rain: 0, drizzle: 0, storm: 0, fogK: 1, cloud: 0, wind: 0, dir: 0, flash: 0, nextFlash: 5 };
 const err = (w, e) => { console.error('[env]', w, e); window.__werr && window.__werr(`${w}: ${(e && e.message) || e}`); };
 const safe = (w, f) => { try { return f(); } catch (e) { err(w, e); } };
 const URL_WX = 'https://api.open-meteo.com/v1/forecast?latitude=52.6078&longitude=1.7302&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,precipitation,rain,visibility,is_day,temperature_2m';
+const URL_MARINE = 'https://marine-api.open-meteo.com/v1/marine?latitude=52.6078&longitude=1.7302&current=wave_height,wave_direction,wave_period';
 const CYCLE = 300; // seconds per full day
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -13,7 +14,7 @@ export function initEnv(o) {
   safe('hud', hud); safe('rain', rainInit); safe('lamps', lamps); safe('waves', waves);
   E.amb = []; S.traverse(c => { if (c.isAmbientLight) E.amb.push(c); });
   E.bg0 = S.background ? S.background.clone() : null; E.fogC0 = S.fog ? S.fog.color.clone() : null; E.fogD0 = S.fog ? S.fog.density : 0;
-  weather(); setInterval(weather, 10 * 60 * 1000);
+  weather(); marine(); setInterval(() => { weather(); marine(); }, 10 * 60 * 1000);
   return { update, state: E };
 }
 
@@ -26,6 +27,15 @@ function weather() {
   fetch(URL_WX, ac ? { signal: ac.signal } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => { clearTimeout(to); apply(j.current || {}); })
     .catch(e => { clearTimeout(to); E.wxErr = String(e && e.message || e); console.warn('[env] weather', e); if (!E.wx) chip(); if (wxTry < 4) setTimeout(weather, [2000, 6000, 15000, 45000][wxTry++]); }); // v42: retry with backoff (an Open-Meteo 503 or a slow phone network)
+}
+function marine() {
+  const ac = 'AbortController' in window ? new AbortController() : null; const to = setTimeout(() => ac && ac.abort(), 8000);
+  fetch(URL_MARINE, ac ? { signal: ac.signal } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { clearTimeout(to); const c = j && j.current; if (!c) return; E.marine = c;
+      if (typeof c.wave_height === 'number' && isFinite(c.wave_height)) E.waveH = Math.max(0.15, Math.min(4.5, c.wave_height));
+      if (typeof c.wave_direction === 'number' && isFinite(c.wave_direction)) E.waveDir = c.wave_direction * Math.PI / 180;
+      if (typeof c.wave_period === 'number' && isFinite(c.wave_period)) E.wavePeriod = Math.max(2.5, Math.min(16, c.wave_period)); })
+    .catch(() => { clearTimeout(to); });
 }
 const DESC = c => c === 0 ? ['Clear', '☀'] : c <= 2 ? ['Partly cloudy', '⛅'] : c === 3 ? ['Overcast', '☁'] : c <= 48 ? ['Fog', '🌫'] : c <= 57 ? ['Drizzle', '🌦'] : c <= 67 ? ['Rain', '🌧'] : c <= 77 ? ['Snow', '🌨'] : c <= 82 ? ['Showers', '🌧'] : c <= 86 ? ['Snow showers', '🌨'] : ['Thunderstorm', '⛈'];
 function apply(c, forced) {
@@ -136,8 +146,17 @@ function update(t, dt) {
   if (fx.wheel) fx.wheel.traverse(o => { if (o.isLineSegments || o.isLineLoop) { o.material.color.setHex(night > 0.5 ? 0xff7ad9 : 0x00ff9d); } });
   if (E.lampMat) E.lampMat.opacity = Math.max(0.06, night); if (E.strMat) E.strMat.opacity = 0.15 + night * 0.85;
   strUpdate(t);
-  const w = Math.min(1, E.wind / 50); if (fx.sea && fx.sea.uniforms.uAmp) fx.sea.uniforms.uAmp.value = 0.6 + w * 1.8 + E.storm * 0.6;
-  if (E.foam && !RED) { const sp = 0.25 + w * 0.6, ph = (t * sp) % 1; E.foam.position.x = -ph * 5; E.foamMat.opacity = 0.15 + 0.45 * Math.sin(ph * Math.PI); }
+  const w = Math.min(1, E.wind / 50);
+  const wh = E.marine ? E.waveH : (0.45 + w * 1.6 + E.storm * 0.7);
+  const wp = E.marine ? E.wavePeriod : Math.max(3.5, 7.5 - w * 3.0);
+  const wd = E.marine ? E.waveDir : (E.dir || 0.75);
+  if (fx.sea && fx.sea.uniforms) {
+    if (fx.sea.uniforms.uAmp) fx.sea.uniforms.uAmp.value = Math.max(0.45, Math.max(0.35, Math.min(3.2, wh * 0.95 + w * 0.35 + E.storm * 0.45)));
+    if (fx.sea.uniforms.uWaveDir) fx.sea.uniforms.uWaveDir.value.set(-Math.sin(wd), -Math.cos(wd));
+    if (fx.sea.uniforms.uWaveSpeed) fx.sea.uniforms.uWaveSpeed.value = Math.max(0.55, Math.min(2.4, 6.283 / wp));
+    if (fx.sea.uniforms.uSurf) fx.sea.uniforms.uSurf.value = Math.max(0.3, Math.min(1.8, wh * 0.8 + w * 0.3));
+  }
+  if (E.foam && !RED) { const sp = Math.max(0.22, Math.min(0.95, 1.8 / wp + w * 0.25)), ph = (t * sp) % 1; E.foam.position.x = -ph * (4.5 + wh * 2.5); E.foamMat.opacity = Math.min(0.85, (0.18 + wh * 0.22) * Math.sin(ph * Math.PI) + 0.12); }
   if (!RED) rainUpdate(dt);
   if (E.storm && !RED) { E.nextFlash -= dt; if (E.nextFlash <= 0) { E.flash = 1; E.nextFlash = 4 + Math.random() * 12; } }
   if (E.flash > 0) { E.flash = Math.max(0, E.flash - dt * 3.5); const f = E.flash > 0.6 || (E.flash > 0.2 && E.flash < 0.35) ? E.flash : 0; E.flashEl.style.opacity = (f * 0.55).toFixed(2); if (S.background) S.background.lerp(col('fl', 0xc8d4ff), f * 0.7); }

@@ -20,11 +20,13 @@ body :is(button,a,input,select,[tabindex]):focus-visible{outline:3px solid #ffe1
   const dock = document.createElement('div'); dock.className = 'wchips'; dock.setAttribute('aria-label', 'Minimised windows'); document.body.appendChild(dock);
   const mins = new Map(); // id -> saved state
   const W = [ // el(): the window element, open(), close(), min()/restore() default to hide/show
-    { id: 'welcome', name: 'Guide', el: () => q('.wwel'), modal: true, close() { if (window.__jxGate) return; const e = this.el(); e.hidden = true; window.__welcomeOpen = false; } },
+    { id: 'help', name: 'Controls', el: () => q('#whelp-box'), modal: true, close() { const e = this.el(); if (e) e.hidden = true; } },
+    { id: 'welcome', name: 'Guide', el: () => q('.wwel:not(#whelp-box)'), modal: true, close() { const b = q('.wwel:not(#whelp-box) .wwel-skip, .wwel:not(#whelp-box) .wwel-go'); if (b && !b.disabled) { b.click(); return; } const e = this.el(); if (e) e.hidden = true; window.__welcomeOpen = false; } },
     { id: 'map', name: 'Map', el: () => q('#wmap'), modal: true, open: () => !!(window.__mapApi && __mapApi.open), close: () => __mapApi.closeMap(),
       min() { mins.set('map', __mapApi.state); __mapApi.closeMap(); }, restore() { const s = mins.get('map'); __mapApi.openMap(); if (s) __mapApi.state = s; }, anchor: '.wmap-close' },
     { id: 'queue', name: 'Queue', el: () => q('.queue'), modal: true, close: () => q('[data-a=queue]') && q('[data-a=queue]').click(), restore() { const b = q('[data-a=queue]'); if (b && this.el().hidden) b.click(); } },
     { id: 'food', name: 'Food basket', el: () => window.__foodCard, modal: true, close: () => { const c = window.__foodCard; if (c) c.hidden = true; } },
+    { id: 'menu', name: 'Menu', el: () => q('#v115panel'), modal: true, close() { const b = q('#v115btn'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); else { const e = this.el(); if (e) e.hidden = true; } } },
     { id: 'train', name: 'Train stops', el: () => q('.wtrain-menu'), modal: true, close() { this.el().hidden = true; const b = q('.wtrain .tstops'); b && b.setAttribute('aria-expanded', 'false'); },
       restore() { const b = q('.wtrain .tstops'); if (b && this.el().hidden) b.click(); } },
     { id: 'pad', name: 'Controller', el: () => q('.wgamepad'), modal: true, close() { const e = this.el(); e && e.remove(); } },

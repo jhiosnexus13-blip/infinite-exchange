@@ -16,14 +16,28 @@ export function initV115UI() {
   css.id = 'v115-ui';
   css.textContent = `
 /* sticks always on top of chrome, below full-screen map / welcome / office modal */
-body.touch .stick{z-index:90!important;pointer-events:auto!important;width:104px;height:104px}
-body.touch .stick .knob{width:44px;height:44px;margin:-22px 0 0 -22px}
+body.touch .stick{z-index:90!important;pointer-events:auto!important;width:108px;height:108px;bottom:calc(var(--player-h,72px) + 1.25rem + env(safe-area-inset-bottom))!important;border:2px solid rgba(0,255,157,.78)!important;background:rgba(0,14,12,.58)!important;box-shadow:0 0 16px rgba(0,255,157,.3)!important}
+body.touch .stick .knob{width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(0,255,157,.78)!important;border:2px solid #eafff5!important;box-shadow:0 0 10px rgba(0,255,157,.55)!important}
+body.touch .stick span{color:#eafff5!important;font-weight:700!important;font-size:11px!important;letter-spacing:.14em!important;text-shadow:0 1px 4px #000!important;opacity:1!important}
+/* Touch target minimums (>=44px) for Back to home, player controls, minimiser, MANHUNT, chat */
+body.touch .hud .hudbrand{min-height:44px!important;display:inline-flex!important;align-items:center!important;padding:0 6px!important}
+body.touch .player button{min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important}
+body.touch .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
+body.touch .wmin.solo{right:6px!important}
+body.touch .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
+body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+/* Keep chat + mic (.wsoc) and JUMP button on the mobile main screen, clear of minimap and sticks */
+body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 9.1rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+  #v181hud{top:calc(env(safe-area-inset-top) + 15.6rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
+body.touch .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
+#v188-jump-btn{display:none;position:fixed;left:calc(.5rem + env(safe-area-inset-left) + 6.4rem);top:calc(env(safe-area-inset-top) + 6.35rem);z-index:55;min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #00e5ff;background:rgba(0,14,18,.92);color:#dffcff;font:700 .76rem ui-monospace,monospace;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.28);touch-action:manipulation}
+body.touch #v188-jump-btn{display:inline-flex;align-items:center;justify-content:center}
+#v188-map-lbl{position:fixed;z-index:56;top:calc(env(safe-area-inset-top) + 5.75rem);right:calc(.5rem + env(safe-area-inset-right));padding:2px 7px;border-radius:6px;background:rgba(0,12,16,.86);border:1px solid #00e5ff88;color:#dffcff;font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
+body:not(.touch) #v188-map-lbl{top:114px;right:12px}
 /* SECONDARY CONTROLS: hidden on the free canvas; they live inside #v115panel */
 body.touch #wlite,
 body.touch .wchips,
-body.touch .wtrain,
 body.touch #v66op,
-body.touch .wsoc,
 body.touch #wxhud,
 body.touch .wcredits,
 body.touch .wpresence{display:none!important}
@@ -101,6 +115,21 @@ body.touch .hud #hint{display:none!important}
 #v147gfx{position:fixed;top:calc(env(safe-area-inset-top) + 3.15rem);left:calc(.5rem + env(safe-area-inset-left) + 5.1rem);z-index:55;min-height:44px;min-width:44px;padding:0 .8rem;border-radius:22px;
   border:1px solid #00ff9d88;background:rgba(0,12,10,.92);color:#dfffe8;font:700 .72rem ui-monospace,monospace;letter-spacing:.06em;cursor:pointer;touch-action:manipulation;display:none}
 body.touch #v147gfx{display:block}
+@media (max-width:640px){
+  .hud .hudbrand{min-height:44px!important;display:inline-flex!important;align-items:center!important;padding:0 6px!important}
+  .player button{min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important}
+  .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
+  .wmin.solo{right:6px!important}
+  .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
+  #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+  .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.75rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+  .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
+  #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;left:calc(.5rem + env(safe-area-inset-left) + 5.9rem)!important}
+  #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.75rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
+  #v188-amb-hud{display:flex!important;top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left) + 10.5rem)!important;padding:0 2px!important;min-height:44px!important;border-radius:22px!important;gap:4px!important}
+  #v188-amb-hud .amb-btn{min-height:44px!important;min-width:44px!important;padding:0 12px!important;font-size:11px!important;border-radius:22px!important}
+  #v188-amb-hud .amb-rng,#v188-amb-hud .amb-pct{display:none!important}
+}
 `;
   document.head.appendChild(css);
 
@@ -127,7 +156,7 @@ body.touch #v147gfx{display:block}
     const anchors = new Map();
     const gather = () => {
       if (!isTouch()) return;
-      const ids = ['#wlite', '.wchips', '#v66op', '.wtrain', '.wsoc', '#wxhud', '.wpresence'];
+      const ids = ['#wlite', '.wchips', '#v66op', '#wxhud', '.wpresence'];
       ids.forEach(sel => {
         const el = document.querySelector(sel);
         if (el && el.closest('#v115panel') !== panel) {
@@ -140,7 +169,7 @@ body.touch #v147gfx{display:block}
       anchors.forEach((mk, el) => { if (mk.parentNode) { mk.parentNode.insertBefore(el, mk); mk.remove(); } });
       anchors.clear();
       /* widgets swapped in place while inside the menu (e.g. v116 re-creates #wlite) go back to the page */
-      body.querySelectorAll('#wlite,.wchips,#v66op,.wtrain,.wsoc,#wxhud,.wpresence').forEach(el => document.body.appendChild(el));
+      body.querySelectorAll('#wlite,.wchips,#v66op,#wxhud,.wpresence').forEach(el => document.body.appendChild(el));
     };
     /* v118: desktop layout for the GRAPHICS switcher — compact, top-left under PLAYLISTS, so it no longer
        covers the operator chip / STOPS along the bottom-left */
@@ -151,6 +180,20 @@ body:not(.touch) #wlite button[data-gfx]{min-height:28px!important;min-width:0!i
 body:not(.touch) #wlite .v116tip{display:none}`;
     document.head.appendChild(dcss);
     document.body.append(btn, panel);
+    if (!document.getElementById('v188-jump-btn')) {
+      const jb = document.createElement('button');
+      jb.id = 'v188-jump-btn'; jb.type = 'button'; jb.textContent = 'JUMP';
+      jb.setAttribute('aria-label', 'Open Jump Map');
+      jb.addEventListener('pointerdown', e => e.stopPropagation());
+      jb.addEventListener('click', e => { e.stopPropagation(); if (window.__mapApi && window.__mapApi.openMap) window.__mapApi.openMap(); });
+      document.body.appendChild(jb);
+    }
+    if (!document.getElementById('v188-map-lbl')) {
+      const ml = document.createElement('div');
+      ml.id = 'v188-map-lbl'; ml.textContent = 'MAP';
+      ml.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(ml);
+    }
     /* v147: always-visible graphics quick chip (shows the current layer, opens the menu on the GRAPHICS block) */
     { const g = document.createElement('button'); g.id = 'v147gfx'; g.type = 'button'; g.setAttribute('aria-label', 'Graphics layers'); g.textContent = 'GFX';
       const sync = () => { const on = document.querySelector('#wlite button[aria-pressed="true"], #v116gfx button[aria-pressed="true"]'); g.textContent = 'GFX · ' + (on ? on.textContent.trim().toUpperCase() : '…'); };

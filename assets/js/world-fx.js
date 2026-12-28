@@ -120,6 +120,7 @@ export function buildEnvironment(o) {
   if (window.IE_V182 !== false) import('./world-v182.js?v=182').then(m => { fx.v182 = m.initV182({ T, S, warp, fx }); }).catch(e => worldErr('v182', e)); // v182: GLB plane, light helicopter, river boats, tug
   if (window.IE_V183 !== false) import('./world-v183.js?v=183').then(m => { fx.v183 = m.initV183({ T, S, warp, fx }); }).catch(e => worldErr('v183', e)); // v183: rotor/prop spin past 40 s, Barnard east ramp walk surface
   if (window.IE_V185 !== false) import('./world-v185.js?v=185').then(m => { fx.v185 = m.initV185({ T, S, warp, fx }); }).catch(e => worldErr('v185', e)); // v185: ride the Giant Wheel in a carriage
+  if (window.IE_V186 !== false) import('./world-v186.js?v=186').then(m => { fx.v186 = m.initV186({ T, S }); }).catch(e => worldErr('v186', e)); // v186: light the whole built town (lite/solid/real) and wet the mapped streets
   if (window.IE_V184 !== false) import('./world-v184.js?v=184').then(m => { fx.v184 = m.initV184({ T, S, warp }); }).catch(e => worldErr('v184', e)); // v184: boat bow along the drift, keel draught, Market Gates bus lengthways
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
@@ -388,9 +389,9 @@ function geo(G, grp) {
   /* v118: the Venetian Waterways channels (OSM water inside x100..170, n1100..1800) get a real water surface in world-v118.js,
      so they leave this flat 0.06 m layer (it sat under the LIDAR ground and never showed). IE_V118_WATERWAYS=false restores. */
   const isWW = c => { let a = 1e9, b = -1e9, d = 1e9, f = -1e9; for (let i = 0; i < c.length; i += 2) { a = Math.min(a, c[i]); b = Math.max(b, c[i]); d = Math.min(d, c[i + 1]); f = Math.max(f, c[i + 1]); } return a > 100 && b < 170 && d > 1100 && f < 1800; };
-  const wwOn = window.IE_V118_WATERWAYS !== false; fx.wwPolys = wwOn ? G.water.filter(c => !rivA(c) && isWW(c)) : [];
-  flatMesh(G.water.filter(c => !rivA(c) && !(wwOn && isWW(c))), 0.06, 0x00b4ff, 0.55); { const bm = flatMesh(G.beach, 0.04, 0xffcf5a, 0.3); bm.material.dispose(); bm.material = sandMat(0xffcf5a, 0.42); } // v44/v45: golden sand with grain
-  if (G.green && G.green.length) flatMesh(G.green, 0.03, 0x3dff7a, 0.22); // v44: OSM grass / parks / pitches / golf / racecourse turf = green
+  const wwOn = window.IE_V118_WATERWAYS !== false; fx.wwPolys = wwOn ? G.water.filter(c => !rivA(c) && isWW(c)) : []; fx.inlandWaterPolys = G.water.filter(c => !rivA(c) && !(wwOn && isWW(c)));
+  { const wm = flatMesh(G.water.filter(c => !rivA(c) && !(wwOn && isWW(c))), 0.06, 0x1b4d68, 0.85); if (wm) wm.name = 'fx-osm-water'; } { const bm = flatMesh(G.beach, 0.04, 0xffcf5a, 0.3); bm.material.dispose(); bm.material = sandMat(0xffcf5a, 0.42); }
+  if (G.green && G.green.length) { const gm = flatMesh(G.green, 0.03, 0x4b703b, 1.0); if (gm) { gm.name = 'fx-osm-grass'; gm.material.dispose(); gm.material = new T.MeshStandardMaterial({ color: 0x4b703b, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }); } }
   // polylines (roads by class, piers raised, coastline bright)
   const lines = (list, y, col, op) => { const s = []; for (const c of list) { const W3 = flat(c).map(([e, n]) => warp(e, n)); for (let i = 0; i < W3.length - 1; i++) s.push(W3[i].x, y, W3[i].z, W3[i + 1].x, y, W3[i + 1].z); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(s, 3)); const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false })); grp.add(l); return l; };
@@ -555,6 +556,19 @@ function foodCard() {
   document.body.appendChild(c); window.__foodCard = c;
 }
 function foodBasket() {
+  if (window.IE_V188 !== false) {
+    /* v188: replace floating rings/spheres/46m beam in middle of Sturdee Ave with a neat ground-level noticeboard by Newtown Community Centre */
+    const c = warp(-88, 2418), g = new T.Group(); g.name = 'v188-food-plaque'; g.position.set(c.x, 0, c.z); S.add(g);
+    const postM = new T.MeshStandardMaterial({ color: 0x262b30, roughness: 0.7 });
+    const post = new T.Mesh(new T.BoxGeometry(0.14, 1.5, 0.14), postM); post.position.y = 0.75; g.add(post);
+    const boardM = new T.MeshStandardMaterial({ color: 0x1b2430, roughness: 0.5 });
+    const board = new T.Mesh(new T.BoxGeometry(1.4, 0.9, 0.08), boardM); board.position.y = 1.65; g.add(board);
+    const lab = LBL(FOOD.label, '#ffcf8a', 0.55); lab.position.set(0, 2.35, 0); g.add(lab);
+    const hit = new T.Mesh(new T.BoxGeometry(2.0, 2.6, 1.0), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 1.3;
+    hit.userData = { popup: foodCard, title: FOOD.label, id: 'gynet-food-basket' }; g.add(hit); CL.push(hit);
+    fx.food = window.__food = { pos: [c.x, c.z], url: FOOD.url, bank: FOOD.bank }; window.__foodPopup = foodCard;
+    return;
+  }
   const c = W(FOOD.lat, FOOD.lon), g = new T.Group(); g.position.copy(c); S.add(g);
   const A = (col, o = 0.9) => new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false });
   const L = col => new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false });
@@ -575,8 +589,8 @@ function foodBasket() {
   hit.userData = { popup: foodCard, title: FOOD.label, id: 'gynet-food-basket' }; g.add(hit); CL.push(hit);
   const lab = LBL(FOOD.label, '#ffcf8a', 1.2); lab.position.set(0, 5.4, 0); g.add(lab);
   // v50: the standout of Newtown: raised on a glowing plinth with a soft beacon beam and halo visible from the surrounding streets
-  g.position.y = 1.6; g.scale.setScalar(1.25);
-  const plinth = new T.Mesh(new T.CylinderGeometry(2, 2.3, 1.6, seg), A(0xffb347, 0.35)); plinth.position.y = -0.8 / 1.25; g.add(plinth);
+  g.position.y = 1.6; g.scale.setScalar(1.0);
+  const plinth = new T.Mesh(new T.CylinderGeometry(2, 2.3, 1.6, seg), A(0xffb347, 0.35)); plinth.position.y = -0.8; g.add(plinth);
   const beam = new T.Mesh(new T.CylinderGeometry(0.5, 1.6, 46, seg, 1, true), A(0xffa53a, 0.34)); beam.position.y = 26; g.add(beam);
   const halo = new T.Mesh(new T.SphereGeometry(3.2, 12, 8), A(0xffb347, 0.12)); halo.position.y = 2; g.add(halo); fx.foodBeam = beam; fx.foodHalo = halo;
   beam.raycast = halo.raycast = plinth.raycast = () => {};
@@ -861,7 +875,7 @@ function drawBig() {
 }
 function openMap() { const M = fx.bm; if (!M || !M.el) return; if (M.open) return; dispatchEvent(new Event('blur')); /* releases held keys */ M.el.hidden = false; M.open = true; window.__mapOpen = true; sizeBig();
   if (!M.bake) bakeBig(); M.s = Math.max(M.fit, Math.min(6, M.fit * 2.2)); M.cx = P.pos.x; M.cz = P.pos.z; drawBig(); M.el.querySelector('.wmap-close').focus({ preventScroll: true }); }
-function closeMap() { const M = fx.bm; if (!M.open) return; M.el.hidden = true; M.open = false; setTimeout(() => { window.__mapOpen = false; }, 350); /* swallow the trailing ghost click */ fx.map.focus && CV.focus && CV.focus({ preventScroll: true }); }
+function closeMap() { const M = fx.bm; if (!M.open) return; M.el.hidden = true; M.open = false; if (window.__ieInput && window.__ieInput.kind !== 'touch') window.__mapOpen = false; else setTimeout(() => { window.__mapOpen = false; }, 200); fx.map.focus && CV.focus && CV.focus({ preventScroll: true }); }
 /* v59: map API for the gamepad / window manager (world-ui.js): pan, zoom, pins, a centre cursor and the same tap-to-jump as a click */
 window.__mapApi = {
   get open() { return !!(fx.bm && fx.bm.open); }, openMap() { openMap(); }, closeMap() { closeMap(); },
@@ -947,27 +961,34 @@ function sea(coast) {
   const seg = LOW ? 80 : 160, geo = new T.PlaneGeometry(7000, 9000, seg, seg); geo.rotateX(-Math.PI / 2);
   const cs = coast.concat(Array(Math.max(0, 16 - coast.length)).fill(coast[coast.length - 1]).map((c, i) => ({ n: c.n - (i + 1), e: c.e }))).slice(0, 16), cn = cs.map(c => c.n), ce = cs.map(c => c.e);
   const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: T.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uAmp: { value: 1 }, uDay: { value: 0 }, uG: window.__glowU || { value: 1 }, uC: { value: CORE }, uK: { value: FAR }, uN: { value: cn }, uE: { value: ce } },
-    vertexShader: `uniform float uTime; uniform float uAmp; varying vec3 vW; varying float vH;
+    uniforms: { uTime: { value: 0 }, uAmp: { value: 0.72 }, uWaveDir: { value: new T.Vector2(-0.85, 0.52) }, uWaveSpeed: { value: 1.15 }, uSurf: { value: 0.82 }, uDay: { value: 0 }, uG: window.__glowU || { value: 1 }, uC: { value: CORE }, uK: { value: FAR }, uN: { value: cn }, uE: { value: ce } },
+    vertexShader: `uniform float uTime; uniform float uAmp; uniform vec2 uWaveDir; uniform float uWaveSpeed; varying vec3 vW; varying float vH;
       void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.0);
-        float h = sin(w.x * 0.08 + uTime * 0.9) * 0.35 + sin(w.z * 0.11 - uTime * 0.7) * 0.25 + sin((w.x + w.z) * 0.21 + uTime * 1.3) * 0.12${LOW ? '' : ' + sin(w.x * 0.37 - w.z * 0.19 + uTime * 2.1) * 0.06 + sin(w.z * 0.53 + w.x * 0.11 - uTime * 1.7) * 0.05'}; h *= uAmp;
-        w.y += h - 0.3; vW = w.xyz; vH = h; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; uniform float uDay; uniform float uG; uniform float uC; uniform float uK; uniform float uN[16]; uniform float uE[16]; varying vec3 vW; varying float vH;
+        vec2 wd = normalize(uWaveDir);
+        vec2 wp = vec2(-wd.y, wd.x);
+        float p1 = dot(w.xz, wd) * 0.085 + uTime * uWaveSpeed;
+        float p2 = dot(w.xz, wd * 0.8 + wp * 0.6) * 0.13 - uTime * (uWaveSpeed * 0.82);
+        float p3 = dot(w.xz, wd * 0.6 - wp * 0.8) * 0.22 + uTime * (uWaveSpeed * 1.35);
+        float h = sin(p1) * 0.38 + sin(p2) * 0.24 + sin(p3) * 0.13${LOW ? '' : ' + sin(w.x * 0.37 - w.z * 0.19 + uTime * uWaveSpeed * 1.9) * 0.06 + sin(w.z * 0.53 + w.x * 0.11 - uTime * uWaveSpeed * 1.5) * 0.05'}; h *= uAmp;
+        w.y += h + 0.08; vW = w.xyz; vH = h; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uTime; uniform float uDay; uniform float uG; uniform float uC; uniform float uK; uniform float uSurf; uniform float uWaveSpeed; uniform float uN[16]; uniform float uE[16]; varying vec3 vW; varying float vH;
       float coastE(float n){ for(int i=0;i<15;i++){ if(n <= uN[i] && n >= uN[i+1]) return mix(uE[i], uE[i+1], (n-uN[i])/(uN[i+1]-uN[i])); } return n > 0.0 ? uE[0] : uE[15]; }
       void main(){ float rr = max(length(vW.xz), 0.001); float r = rr < uC ? rr : uC + (rr - uC) / uK; vec2 d = vW.xz / rr; float e = d.x * r, n = -d.y * r;
         float ce = coastE(n); if (e < ce) discard;
-        float grid = step(0.94, fract(vW.x * 0.25)) + step(0.94, fract(vW.z * 0.25));
-        float edge = 1.0 - smoothstep(0.0, 60.0, e - ce);
-        // v45: clearly blue sea: deep/day blues, crest highlights, sun/moon shimmer, foam line at the shore that breathes in and out
-        float crest = smoothstep(0.25, 0.75, vH);
+        float edge = 1.0 - smoothstep(0.0, 68.0, e - ce);
+        float crest = smoothstep(0.22, 0.72, vH);
         float sh = ${LOW ? '0.0' : 'pow(max(0.0, sin(vW.x * 0.9 + uTime * 1.6) * sin(vW.z * 0.7 - uTime * 1.2)), 6.0)'};
-        vec3 deep = mix(vec3(0.0, 0.07, 0.22), vec3(0.06, 0.34, 0.72), uDay), lite = mix(vec3(0.1, 0.45, 1.0), vec3(0.35, 0.7, 1.0), uDay);
-        vec3 c = deep + lite * (vH * 0.35 + 0.18) + vec3(0.6, 0.85, 1.0) * (crest * 0.18 + sh * 0.35) + vec3(0.3, 0.6, 1.0) * grid * 0.08;
-        float fl = e - ce, fw = 6.0 + 3.0 * sin(uTime * 0.6 + n * 0.02);
-        float foam = (1.0 - smoothstep(0.0, fw, fl)) * (0.6 + 0.4 * sin(n * 0.3 + uTime * 1.1)) + (1.0 - smoothstep(0.0, 2.0, abs(fl - fw - 4.0))) * 0.35;
-        c += vec3(0.85, 0.95, 1.0) * foam * 0.55 + vec3(0.5, 0.8, 1.0) * edge * 0.12;
-        gl_FragColor = vec4(c * (0.9 + 0.1 * uG), 0.82); }` });
-  const mesh = new T.Mesh(geo, m); mesh.position.set(3200, 0, 0); mesh.frustumCulled = false; S.add(mesh); fx.sea = m;
+        vec3 deep = mix(vec3(0.0, 0.08, 0.22), vec3(0.05, 0.30, 0.58), uDay), lite = mix(vec3(0.08, 0.38, 0.85), vec3(0.24, 0.58, 0.82), uDay);
+        vec3 c = deep + lite * (vH * 0.35 + 0.16) + vec3(0.72, 0.9, 1.0) * (crest * 0.24 + sh * 0.32);
+        float fl = e - ce;
+        float swash = 7.0 + uSurf * 8.0 + 3.2 * sin(uTime * uWaveSpeed * 0.75 + n * 0.025);
+        float band1 = (1.0 - smoothstep(0.0, swash, fl)) * (0.65 + 0.35 * sin(n * 0.28 + uTime * uWaveSpeed * 1.2));
+        float roll = fract(fl * 0.055 + uTime * uWaveSpeed * 0.18 + sin(n * 0.03) * 0.25);
+        float breaker = smoothstep(0.76, 0.93, roll) * (1.0 - smoothstep(0.93, 1.0, roll)) * (1.0 - smoothstep(6.0, 42.0 + uSurf * 22.0, fl));
+        float foam = clamp(band1 * (0.55 + uSurf * 0.35) + breaker * (0.45 + uSurf * 0.55), 0.0, 1.0);
+        c = mix(c, vec3(0.92, 0.97, 1.0), foam * 0.82) + vec3(0.45, 0.75, 0.95) * edge * 0.1;
+        gl_FragColor = vec4(c * (0.9 + 0.1 * uG), 0.88); }` });
+  const mesh = new T.Mesh(geo, m); mesh.name = 'fx-sea-waves'; mesh.position.set(3200, 0.05, 0); mesh.renderOrder = 1; mesh.frustumCulled = false; S.add(mesh); fx.sea = m; fx.seaMesh = mesh;
 }
 /* ---------- glowing walkways from spawn to each object ---------- */
 function paths() {
@@ -976,14 +997,15 @@ function paths() {
     vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform float uTime; varying vec2 vU; void main(){ float edge = smoothstep(0.5, 0.0, abs(vU.x - 0.5)) ; float side = step(0.42, abs(vU.x - 0.5));
       float dash = step(0.6, fract(vU.y * 20.0 - uTime * 0.8)); gl_FragColor = vec4(vec3(0.0,1.0,0.62), 0.10 * edge + 0.5 * side + 0.25 * dash * edge); }` });
+  const pGrp = new T.Group(); pGrp.name = 'fx-neon-paths'; S.add(pGrp); fx.neonPaths = pGrp;
   for (const h of H) {
     const to = new T.Vector3(h.o.pos[0], 0, h.o.pos[1]), d = to.clone().sub(sp), L = d.length() - (h.o.w || 3.2) / 2 - 1.5;
     const geo = new T.PlaneGeometry(1.4, L, 1, 1); geo.rotateX(-Math.PI / 2); const m = new T.Mesh(geo, fx.pathMat);
     m.position.copy(sp).addScaledVector(d.normalize(), L / 2).setY(0.03); m.rotation.y = Math.atan2(d.x, d.z);
-    m.material = fx.pathMat; geo.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = v * L / 20; }); S.add(m);
+    m.material = fx.pathMat; geo.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = v * L / 20; }); pGrp.add(m);
   }
   const ring = new T.Mesh(new T.RingGeometry(1.6, 2.0, 32), new T.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, 22); S.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, 22); pGrp.add(ring);
 }
 /* ---------- minimap (top-right canvas) ---------- */
 function minimap() {
@@ -1160,6 +1182,12 @@ export function updateWorldFX(t, dt) {
   if (fx.v182) { try { fx.v182.update(t, dt); } catch (e) { worldErr('v182', e); fx.v182 = null; } }
   if (fx.v183) { try { fx.v183.update(t, dt); } catch (e) { worldErr('v183', e); fx.v183 = null; } }
   if (fx.v185) { try { fx.v185.update(t, dt); } catch (e) { worldErr('v185', e); fx.v185 = null; } }
+  if (fx.v186) { try { fx.v186.update(t, dt); } catch (e) { worldErr('v186', e); fx.v186 = null; } }
+  if (fx.v168) { try { fx.v168.update(t, dt); } catch (e) { worldErr('v168 manhunt', e); fx.v168 = null; } } /* v187: Manhunt's update was never called, so rounds never ran */
+  if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=187b').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
+  if (fx.v187) { try { fx.v187.update(t, dt); } catch (e) { worldErr('v187', e); fx.v187 = { update() {} }; } }
+    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=188').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
+    if (fx.v188) { try { fx.v188.update(t, dt); } catch (e) { worldErr('v188', e); fx.v188 = { update() {} }; } }
   if (fx.v184) { try { fx.v184.update(t, dt); } catch (e) { worldErr('v184', e); fx.v184 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }
   if (fx.v177r) { try { fx.v177r.update(t, dt); } catch (e) { worldErr('v177r', e); fx.v177r = null; } }

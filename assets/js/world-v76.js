@@ -18,7 +18,7 @@ export function initV76(o) {
   for (const s of [-1, 1]) { P(B(0.2, 0.16, 0.24), SK, s * 0.4, 1.5, 0.08); P(C(0.1, 0.09, 0.42), SK, s * 0.4, 1.28, -0.12, 1.0); P(C(0.08, 0.07, 0.36), SK, s * 0.3, 1.1, -0.42, 1.4); // shoulders, big arms to bars
     P(C(0.11, 0.1, 0.45), 0x23262c, s * 0.16, 0.86, 0.0, 1.3); P(C(0.09, 0.08, 0.4), 0x23262c, s * 0.18, 0.55, -0.18, 0.2); P(B(0.13, 0.12, 0.24), 0x2a1a10, s * 0.18, 0.34, -0.24); }
   P(C(0.08, 0.09, 0.12), SK, 0, 1.58, 0.06); P(B(0.26, 0.28, 0.26), SK, 0, 1.76, 0.04); P(B(0.28, 0.1, 0.28), GI, 0, 1.94, 0.05); P(B(0.27, 0.14, 0.08), BD, 0, 1.64, -0.08); P(B(0.08, 0.06, 0.05), BD, 0, 1.72, -0.1);
-  body.scale.setScalar(1.25);
+  body.scale.setScalar(1.0);
   const lab = LBL('BARNARD FIELD', '#9dffb0', 2.2); const lp = at(CE, CN); lab.position.set(lp.x, 7, lp.z); grp.add(lab);
   // faint dirt track ring on the grass
   { const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, w = at(CE + Math.cos(a) * RX, CN + Math.sin(a) * RN); pts.push(new T.Vector3(w.x, 0.06, w.z)); } grp.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0x8a6a40 }))); }

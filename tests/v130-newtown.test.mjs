@@ -9,7 +9,7 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); failed++; } else console.log('ok', m); };
 
 const html = read('world.html');
-ok(html.includes('?v=185'), 'world.html cache-bust is v=144');
+ok(html.includes('?v=186'), 'world.html cache-bust is v=186');
 ok(!html.includes('?v=136'), 'world.html has no leftover ?v=136');
 ok(!html.includes('?v=134'), 'world.html has no leftover ?v=134');
 ok(!html.includes('?v=129'), 'world.html has no leftover ?v=129');
@@ -231,4 +231,5 @@ ok(existsSync(join(root, 'assets/js/world-v180.js')) && read('assets/js/world-v1
 ok(existsSync(join(root, 'assets/js/world-v181.js')) && read('assets/js/world-v181.js').includes('IE_V181') && read('assets/js/world-fx.js').includes("import('./world-v181.js?v=181')") && read('assets/js/world-v115-bridges.js').includes('36856986') && read('assets/js/world-v163.js').includes('156142990') && read('assets/js/world-v181.js').includes('v181-static-buses'), 'v181 vehicles + Barnard Bridge on OSM wired behind IE_V181');
 console.log('all tests passed');
 ok(existsSync(join(root, 'assets/js/world-v183.js')) && read('assets/js/world-v183.js').includes('IE_V183') && read('assets/js/world-fx.js').includes("import('./world-v183.js?v=183')") && existsSync(join(root, 'assets/js/world-v183.js')), 'v183 spin + Barnard walk surface wired behind IE_V183');
-ok(existsSync(join(root, 'assets/js/world-v185.js')) && read('assets/js/world-v185.js').includes('IE_V185') && read('assets/js/world-fx.js').includes("import('./world-v185.js?v=185')") && read('world.html').includes('world.js?v=185'), 'v185 Giant Wheel ride wired behind IE_V185');
+ok(existsSync(join(root, 'assets/js/world-v185.js')) && read('assets/js/world-v185.js').includes('IE_V185') && read('assets/js/world-fx.js').includes("import('./world-v185.js?v=185')"), 'v185 Giant Wheel ride wired behind IE_V185');
+ok(existsSync(join(root, 'assets/js/world-v186.js')) && read('assets/js/world-v186.js').includes("window.__gfx === 'neon'") && read('assets/js/world-v186.js').includes('MeshBasic') && read('assets/js/world-v186.js').includes('facade69') && read('assets/js/world-v186.js').includes('clearcoat') && read('assets/js/world-fx.js').includes("import('./world-v186.js?v=186')") && read('world.html').includes('world.js?v=186') && read('assets/js/world-v116.js').includes('id !== \'neon\'') && !existsSync(join(root, 'golden-mile.html')), 'v186 lights the whole built town behind IE_V186');

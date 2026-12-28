@@ -224,7 +224,7 @@ export function initV116(o) {
         const pmrem = new T.PMREMGenerator(R); pmrem.compileEquirectangularShader();
         envMap = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); pmrem.dispose();
         info.hdri = true;
-        if (window.__gfx === 'real') applyEnv(true);
+        if (window.IE_V186 === false ? window.__gfx === 'real' : window.__gfx !== 'neon') applyEnv(true);
       }, undefined, () => { info.hdri = false; });
     } catch (e) { info.hdriErr = String(e && e.message || e); }
   }
@@ -325,6 +325,7 @@ export function initV116(o) {
     const sky = S.getObjectByName('skyline'); if (sky) take(sky);
     if (fx.clusters) fx.clusters.forEach(c => take(c.grp));
     if (fx.feature && fx.feature.grp) take(fx.feature.grp);
+    if (fx.neonPaths) take(fx.neonPaths);
     const nt = S.getObjectByName('newtown-streets'); /* keep streets; neon lines are scene-level */
     S.traverse(o => {
       if (o.userData && (o.userData.v116 || o.userData.v116keep)) return;
@@ -333,6 +334,7 @@ export function initV116(o) {
         const sc = (o.scale && Math.max(o.scale.x, o.scale.y)) || 1;
         if (sc > 2 || o.position.y > 8) take(o);
       }
+      if (o.isMesh && o.material && !Array.isArray(o.material) && (o.material === fx.pathMat || (o.material.blending === T.AdditiveBlending && o.position && Math.hypot(o.position.x, o.position.z - 22) < 60 && !(o.parent && o.parent.name && /v188|v116|lamp/i.test(o.parent.name))))) { take(o); }
       if (o.isLineSegments && o.material && o.material.blending === T.AdditiveBlending && !o.userData.v116) {
         /* neon rails / holo edges, not our furniture */
         if (o.parent && (o.parent.name === 'v69' || o.parent.name === 'v115-bridges' || o.parent.name === 'v116')) return;
@@ -913,7 +915,7 @@ export function initV116(o) {
       if (o.userData && o.userData.realOnly) o.visible = (id === 'real' && grpStrip.visible);
     });
     /* lite: still show massing but skip some trim (hedges already cheap) */
-    applyEnv(id === 'real');
+    applyEnv(window.IE_V186 === false ? id === 'real' : id !== 'neon'); /* v186: sky reflections on the whole built town */
     applyFloatingCleanup(!neon);
     placeJellicoeScreen(!neon);
     tidyV115();
@@ -984,7 +986,7 @@ export function initV116(o) {
       }
       if (sunL) sunL.intensity = Math.max(0.25, (sunL.intensity || 1) * (0.55 - gloom * 0.15));
       if (hemi) hemi.intensity = 0.55 + (1 - gloom) * 0.15;
-      if (S.fog) { S.fog.color.setHex(0x8a9298); S.fog.density = (phone ? 0.00095 : 0.0007) * (E && E.fogK ? E.fogK : 1); }
+      if (S.fog) { S.fog.color.setHex(0x9cb4c4); S.fog.density = (phone ? 0.00032 : 0.00024) * (E && E.fogK ? E.fogK : 1); }
       if (R && R.toneMappingExposure != null) R.toneMappingExposure = 0.68 + (1 - gloom) * 0.15;
     } else if (day <= 0.35) {
       /* night: dark blue-grey horizon, not pitch black; no neon sky-sphere (that caused the v115 blob) */
@@ -993,8 +995,8 @@ export function initV116(o) {
         sky.material.uniforms.rayleigh.value = 0.25;
       }
       if (S.fog) { S.fog.color.setHex(0x141a28); S.fog.density = phone ? 0.0011 : 0.00085; }
-      if (R && R.toneMappingExposure != null) R.toneMappingExposure = Math.max(R.toneMappingExposure || 0, 0.72);
-      if (hemi) hemi.intensity = 0.16 + (1 - gloom) * 0.08;
+      if (R && R.toneMappingExposure != null) R.toneMappingExposure = Math.max(R.toneMappingExposure || 0, 0.85);
+      if (hemi) hemi.intensity = 0.38 + (1 - gloom) * 0.12;
       if (S.background && S.background.isColor) S.background.setHex(0x10141e);
     }
   }

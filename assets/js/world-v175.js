@@ -109,15 +109,16 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
         const isOpen = !!(bus.userData.open || bus.userData.routeId === '1C');
         const src = isOpen && open ? open : city;
         if (!src) { bus.userData.v175lock = false; continue; }
-        if (window.IE_V181 !== false) bus.userData.v175proc = bus.children.slice(); /* v181: kept so a broken model can fall back */
+        if (window.IE_V181 !== false && window.IE_V188 === false) bus.userData.v175proc = bus.children.slice(); /* v188: never fall back to box bus */
         while (bus.children.length) bus.remove(bus.children[0]);
         const clone = src.clone(true);
         /* both models already face +Z, doors on -X (UK kerb). Do not spin them. Wheels already sit on y=0. */
         clone.rotation.y = 0;
+        if (isOpen) clone.scale.set(2.55 / 2.96, 4.35 / 4.89, 1.0); else clone.scale.set(2.55 / 2.98, 1.0, 1.0);
         clone.position.y = 0;
         bus.add(clone);
-        bus.userData.seat = isOpen ? new T.Vector3(-0.35, 3.2, 0.2) : new T.Vector3(-0.42, 1.36, 2.15);
-        bus.userData.realBusV175 = true;
+        bus.userData.seat = isOpen ? new T.Vector3(-0.35, 3.65, 2.3) : new T.Vector3(-0.42, 1.72, 2.5);
+        bus.userData.realBusV175 = true; bus.visible = true;
         n++;
       }
       info.buses += n;
@@ -141,7 +142,7 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
         c.traverse(o => { if (o.name === 'Pantograph') o.visible = false; });
         dmu.add(c);
       }
-      dmu.userData.realTrainV175 = true;
+      dmu.userData.realTrainV175 = true; dmu.visible = true;
       info.train = true;
       return true;
     }).catch(e => { dmu.userData.v175lock = false; info.trainErr = String(e); return false; });
@@ -162,7 +163,7 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
     return g;
   };
   const walkGrp = new T.Group(); walkGrp.name = 'v175-walkers'; S.add(walkGrp);
-  fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => {
+  if (window.IE_V188 === false) fetch(new URL('../data/v170-bus-paths.json', import.meta.url)).then(r => r.json()).then(d => {
     const road = (d['8'] && d['8'].path) || (d['1'] && d['1'].path);
     if (!road || road.length < 4) return;
     const pts = road.map(([e, n]) => { const p = warp(e, n); return { x: p.x, z: p.z }; });
@@ -267,9 +268,9 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
   const retry = () => {
     tries++;
     let lvl = window.__gfx || window.IE_GFX; if (window.IE_V181 !== false && !lvl) { try { lvl = (location.search.match(/[?&]gfx=(neon|lite|solid|real)/) || [])[1] || localStorage.getItem('IE_GFX'); } catch (e) {} } /* v181: read the level before v116 sets it, so buses and train get the same choice */
-    const lite = window.IE_V179 !== false && lvl === 'lite'; /* v179: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
+    const lite = window.IE_V179 !== false && lvl === 'lite';
     info.liteBus = false;
-    if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
+    swapBuses(); swapTrain();
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
     if (tries < 36 && !info.liteBus && (info.buses < 1 || !info.train)) setTimeout(retry, 700); else if (info.liteBus && tries < 18) setTimeout(retry, 700);
   };

@@ -8,7 +8,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const info = { errs: [], rides: [] }; window.__fx163 = info;
   if (window.IE_V163 === false) { info.off = true; return { info, update() {} }; }
   const grp = new T.Group(); grp.name = 'v163'; S.add(grp);
-  const gAt = (x, z) => { for (const f of window.__groundParts || []) { try { const v = f(x, z, 2); if (v != null) return v; } catch (e) {} } return 0; };
+  const gAt = (x, z, yRef = 2) => { for (const f of window.__groundParts || []) { try { const v = f(x, z, yRef); if (v != null) return v; } catch (e) {} } return 0; };
+  const roadY = (x, z, mode = 0) => gAt(x, z, mode === 1 ? 12 : mode === -1 ? 0.2 : 1.5);
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const BX = new T.BoxGeometry(1, 1, 1);
   const mat = c => new T.MeshBasicMaterial({ color: c });
@@ -19,8 +20,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 64px Arial,sans-serif';
     const lines = String(text).split('\n'); lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.5) / lines.length, c.width * 0.92));
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }));
-    const [x, z] = W(e, n); m.position.set(x, gAt(x, z) + lift, z); m.rotation.y = yaw; grp.add(m); return m;
+    const sg = new T.Group(); const sm = new T.MeshBasicMaterial({ map: t, side: T.FrontSide });
+    const f = new T.Mesh(new T.PlaneGeometry(w, h), sm); f.position.z = 0.02; sg.add(f);
+    const b = new T.Mesh(new T.PlaneGeometry(w, h), sm); b.position.z = -0.02; b.rotation.y = Math.PI; sg.add(b);
+    const [x, z] = W(e, n); sg.position.set(x, gAt(x, z) + lift, z); sg.rotation.y = yaw; grp.add(sg); return sg;
   };
   const ribbon = (pts, width, color, lift = 0.08) => { for (let i = 0; i < pts.length - 1; i++) {
     const [x0, z0] = W(pts[i][0], pts[i][1]), [x1, z1] = W(pts[i + 1][0], pts[i + 1][1]);
@@ -35,10 +38,11 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     const L = cum[cum.length - 1] || 1;
     const at = s => { s = ((s % L) + L) % L; let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
       const a = wpts[lo], b = wpts[Math.min(hi, wpts.length - 1)], f = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
-      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z }; };
+      const mode = (a.mode === -1 || b.mode === -1) ? -1 : (a.mode === 1 || b.mode === 1) ? 1 : 0;
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z, mode }; };
     return { L, at };
   }
-  const enPath = pts => fromWorld(pts.map(([e, n, y]) => { const [x, z] = W(e, n); return { x, z, y: y == null ? gAt(x, z) : y }; }));
+  const enPath = (pts, modes) => fromWorld(pts.map(([e, n, y], idx) => { const [x, z] = W(e, n); const mode = modes ? (modes[idx] || 0) : 0; return { x, z, y: y == null ? roadY(x, z, mode) : y, mode }; }));
   function loopPath(e, n, rx, rn, base, amp) {
     const [cx, cz] = W(e, n), pts = [];
     for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rn;
@@ -76,7 +80,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const railPts = [[-1070.8, 951.2], [-1074.6, 970.1], [-1077.8, 1003.6], [-1080.5, 1023.3], [-1085.6, 1041.1], [-1092.9, 1060.6], [-1101.6, 1080.8], [-1118.2, 1115.5], [-1138.0, 1153.6], [-1148.3, 1172.7], [-1160.8, 1194.7], [-1179.7, 1225.1], [-1194.8, 1248.5], [-1207.9, 1267.9], [-1237.9, 1311.0], [-1259.8, 1341.5], [-1291.3, 1383.2], [-1304.1, 1399.4], [-1327.8, 1429.7], [-1349.7, 1457.6], [-1419.0, 1535.3], [-1444.5, 1559.9], [-1470.4, 1581.0], [-1503.4, 1606.1], [-1542.3, 1633.1], [-1588.0, 1661.2], [-1637.3, 1689.3], [-1718.8, 1727.1], [-1785.0, 1751.0], [-1845.4, 1767.9], [-1910.0, 1782.3], [-1962.2, 1789.6], [-1991.2, 1790.1], [-2041.5, 1791.7], [-2106.0, 1789.4], [-2166.4, 1783.6], [-2237.3, 1771.7], [-2310.6, 1759.3], [-2382.5, 1745.0], [-2482.9, 1723.7], [-2506.9, 1717.5], [-2550.9, 1710.9], [-2582.8, 1706.0]];
   ribbon(railPts, 3.2, 0x4a463f, 0.05); ribbon(railPts, 0.18, 0x9aa0a6, 0.16);
   const rail = enPath(railPts.concat(railPts.slice(1, -1).reverse()));
-  const dmu = new T.Group(); dmu.name = 'v163-dmu';
+  const dmu = new T.Group(); dmu.name = 'v163-dmu'; if (window.IE_V188 !== false) dmu.visible = false;
   box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, -11); box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, 11); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, -1.2); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, 1.2); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, -11); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, 11);
   grp.add(dmu);
   const railBus = { s: 0, wait: 0, since: 20 };
@@ -141,6 +145,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     g.userData.open = !!open;
     g.userData.routeId = id;
     g.name = 'v163-bus';
+    if (window.IE_V188 !== false) g.visible = false;
     return g;
   }
   function layBuses(spec, paths) {
@@ -148,9 +153,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     for (const s of spec) {
       const road = paths && paths[s.id];
       if (!road || !road.path || road.path.length < 2) continue;
-      const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road.stops };
+      const r = { id: s.id, name: s.name, open: s.open, deck: !!(s.open || s.id === '1' || s.id === '1A' || s.id === '8' || s.id === 'X1'), speed: s.speed, stops: road.stops };
       const chain = road.path.concat(road.path.slice(1, -1).reverse());
-      r.path = enPath(chain);
+      const mArr = Array.isArray(road.modes) ? road.modes.concat(road.modes.slice(1, -1).reverse()) : null;
+      r.path = enPath(chain, mArr);
       r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); return { x, z, e, n, name }; });
       ROUTES.push(r);
       for (let k = 0; k < 2; k++) {
@@ -229,13 +235,15 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   sign('GREAT YARMOUTH\nHIGH SCHOOL', -133, 1790, 0, 7, 1.5, 4);
   info.track = true;
 
-  /* ---------- UI ---------- */
-  const bar = document.createElement('div');
-  bar.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:143;display:none;gap:8px';
-  const btn = document.createElement('button'); btn.type = 'button';
-  btn.style.cssText = 'padding:12px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:8px';
-  const btn2 = document.createElement('button'); btn2.type = 'button'; btn2.style.cssText = btn.style.cssText;
-  bar.append(btn, btn2); document.body.appendChild(bar);
+  /* ---------- UI (v188 universal touch/key/gamepad) ---------- */
+  const bar = document.createElement('div'); bar.id = 'v163-bar';
+  bar.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:143;display:none;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)';
+  const btnCss = 'min-height:44px;min-width:44px;padding:10px 16px;font:bold 15px Arial,sans-serif;background:#0b0e12;color:#ffe9a8;border:2px solid #ffcc66;border-radius:10px;cursor:pointer;touch-action:manipulation';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.style.cssText = btnCss;
+  const btn2 = document.createElement('button'); btn2.type = 'button'; btn2.style.cssText = btnCss;
+  const btnDeck = document.createElement('button'); btnDeck.type = 'button'; btnDeck.style.cssText = btnCss; btnDeck.style.display = 'none';
+  bar.append(btn, btnDeck, btn2); document.body.appendChild(bar);
+  ['pointerdown', 'touchstart'].forEach(ev => bar.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   let seat = null, near = null;
   function bell() {
     try { const AC = window.AudioContext || window.webkitAudioContext; const ac = bell.ac || (bell.ac = new AC());
@@ -246,9 +254,28 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   function alight() { const p = player(); if (!seat || !p) return; const s = seat; seat = null; info.seat = null;
     if (s.bus) { s.bus.bell = false; const v = new T.Vector3(-2.1, 0, 1); s.bus.g.updateMatrixWorld(true); const w = s.bus.g.localToWorld(v); p.pos.set(w.x, gAt(w.x, w.z) + 1.7, w.z); }
     else p.pos.y = gAt(p.pos.x, p.pos.z) + 1.7; }
-  btn.onclick = () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
-  btn2.onclick = () => { if (seat) alight(); };
-  addEventListener('keydown', e => { if (e.code !== 'KeyF' && e.code !== 'KeyB') return; if (window.__ieInside) return; if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); e.preventDefault(); } else if (e.code === 'KeyF' && !seat && near) { board(near); e.preventDefault(); } else if (e.code === 'KeyF' && seat && !seat.bus) { alight(); e.preventDefault(); } }, true);
+  const isTyping = () => { const a = document.activeElement; return !!(a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)); };
+  const hint = (a, fb) => (window.__ieInput && window.__ieInput.hint) ? window.__ieInput.hint(a) : fb;
+  function toggleDeck() { if (!seat || !seat.bus || !seat.bus.route.deck) return false; seat.upper = !seat.upper; return true; }
+  btn.onclick = (e) => { if (e) e.stopPropagation(); if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; } else if (seat) alight(); else if (near) board(near); };
+  btn2.onclick = (e) => { if (e) e.stopPropagation(); if (seat) alight(); };
+  btnDeck.onclick = (e) => { if (e) e.stopPropagation(); toggleDeck(); };
+  addEventListener('keydown', e => { if (isTyping() || window.__ieInside) return;
+    if (e.code === 'Escape' && seat) { alight(); e.preventDefault(); e.stopPropagation(); return; }
+    if (e.code === 'KeyC' && seat && seat.bus && seat.bus.route.deck) { toggleDeck(); e.preventDefault(); return; }
+    if (e.code === 'KeyB' && seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; e.preventDefault(); return; }
+    if (e.code === 'KeyF') { if (!seat && near) { board(near); e.preventDefault(); } else if (seat) { alight(); e.preventDefault(); } }
+  }, true);
+  const h163 = {
+    isActive: () => !!seat,
+    isNear: () => !!near,
+    exit: () => { if (!seat) return false; alight(); return true; },
+    interact: () => { if (seat) { alight(); return true; } if (near) { board(near); return true; } return false; },
+    bell: () => { if (seat && seat.bus) { seat.bus.bell = true; bell(); info.bell = true; return true; } return false; },
+    toggleDeck
+  };
+  (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['v163', h163]);
+  if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('v163', h163);
   function along(path, x, z) { let best = 0, bd = 1e18; const step = Math.max(2, path.L / 90); for (let s = 0; s <= path.L; s += step) { const q = path.at(s), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = s; } } return best; }
   function board(n) { const p = player(); if (!p || seat) return; if (n.kind === 'bus' && n.snap != null) { n.bus.s = n.snap; n.bus.wait = 2; } seat = n.kind === 'bus' ? { bus: n.bus } : n.kind === 'rail' ? { rail: true } : { ride: n.ride }; info.seat = n.name; if (n.kind === 'rail') railBus.wait = 0; if (n.kind === 'bus') p.yaw = yawOf(n.bus.route.path.at(n.bus.s)); else if (n.kind === 'rail') p.yaw = yawOf(rail.at(railBus.s)); }
 
@@ -263,22 +290,24 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     cars.forEach(c => { if (!(seat && seat.ride === c)) c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); c.car.rotation.y = yawOf(q); });
     const rq = rail.at(railBus.s); dmu.position.set(rq.x, rq.y + 0.2, rq.z); dmu.rotation.y = yawOf(rq);
     if (railBus.wait > 0) railBus.wait -= dt; else railBus.s += dt * 9;
-    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const q2 = b.route.path.at(b.s + 8); b.g.position.set(q.x, q.y, q.z); b.g.rotation.y = Math.atan2(q2.x - q.x, q2.z - q.z); b.since += dt;
+    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const qF = b.route.path.at(b.s + 4.5); const qR = b.route.path.at(b.s - 4.5); const dx = qF.x - qR.x, dz = qF.z - qR.z, dl = Math.hypot(dx, dz) || 1; const off = q.mode === -1 ? 0 : 1.5; const lx = (dz / dl) * off, lz = (-dx / dl) * off; const yF = roadY(qF.x + lx, qF.z + lz, qF.mode), yR = roadY(qR.x + lx, qR.z + lz, qR.mode); b.g.position.set(q.x + lx, (yF + yR) * 0.5, q.z + lz); b.g.rotation.order = 'YXZ'; b.g.rotation.y = Math.atan2(dx, dz); b.g.rotation.x = -Math.atan2(yF - yR, 9); b.since += dt;
       if (b.wait <= 0) { const hit = b.route.worldStops.find(s => Math.hypot(s.x - q.x, s.z - q.z) < 7); if (hit && b.since > 12) { b.wait = 4; b.since = 0; b.at = hit.name; if (seat && seat.bus === b && b.bell) { b.bell = false; alight(); } } } });
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
-      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); p.pos.copy(b.g.localToWorld(v));
+      if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); if (b.route.deck) v.y = seat.upper === false ? 1.65 : 3.25; p.pos.copy(b.g.localToWorld(v));
         if (seat.busYaw == null) seat.busYaw = b.g.rotation.y; const look = p.yaw - seat.busYaw; p.yaw = b.g.rotation.y + look; seat.busYaw = b.g.rotation.y; }
-      else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 1.7, q.z); }
+      else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 2.15, q.z); }
       else if (seat.ride === gallop) { const a = gallop.a, x = gallop.root.position.x + Math.cos(a) * 3.6, z = gallop.root.position.z + Math.sin(a) * 3.6; p.pos.set(x, gallop.root.position.y + 2.1, z); }
       else if (seat.ride && seat.ride.path) { const c = seat.ride; c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); p.pos.set(q.x, q.y + 1.5, q.z); }
       else if (seat.ride === drop) { p.pos.set(drop.x, drop.car.position.y + 0.8, drop.z); }
-      btn2.style.display = 'block'; btn2.textContent = 'GET OFF  (F)';
-      if (seat.bus) { btn.style.display = 'block'; btn.textContent = seat.bus.bell ? 'BELL RUNG' : 'BELL  (B)'; } else btn.style.display = 'none';
+      btn2.style.display = 'block'; btn2.textContent = 'GET OFF (' + hint('back', 'F/Esc') + ')';
+      if (seat.bus) { btn.style.display = 'block'; btn.textContent = seat.bus.bell ? 'BELL RUNG' : 'BELL (' + hint('bell', 'B') + ')';
+        if (seat.bus.route.deck) { btnDeck.style.display = 'block'; btnDeck.textContent = (seat.upper === false ? 'TOP DECK' : 'LOWER DECK') + ' (' + hint('deck', 'C') + ')'; } else btnDeck.style.display = 'none';
+      } else { btn.style.display = 'none'; btnDeck.style.display = 'none'; }
       bar.style.display = 'flex'; return;
     }
-    btn2.style.display = 'none'; window.__trainRiding = false; near = null;
+    btn2.style.display = 'none'; btnDeck.style.display = 'none'; window.__trainRiding = false; near = null;
     for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: b.route.name }; break; } }
     if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 9) {
       const b = buses.filter(x => x.route === s.r).sort((a, c) => Math.hypot(a.g.position.x - p.pos.x, a.g.position.z - p.pos.z) - Math.hypot(c.g.position.x - p.pos.x, c.g.position.z - p.pos.z))[0];
@@ -287,6 +316,6 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     if (!near) for (const c of cars) { const q = c.path.at(0); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 5 || Math.hypot(c.car.position.x - p.pos.x, c.car.position.z - p.pos.z) < 3) { near = { kind: 'ride', ride: c, name: c.name }; break; } }
     if (!near && Math.hypot(gallop.root.position.x - p.pos.x, gallop.root.position.z - p.pos.z) < 6) near = { kind: 'ride', ride: gallop, name: 'Gallopers' };
     if (!near && Math.hypot(drop.x - p.pos.x, drop.z - p.pos.z) < 4) near = { kind: 'ride', ride: drop, name: 'Sky Drop' };
-    if (near) { btn.style.display = 'block'; btn.textContent = 'RIDE  ' + near.name + '  (F)'; bar.style.display = 'flex'; } else bar.style.display = 'none';
+    if (near) { btn.style.display = 'block'; btn.textContent = 'RIDE ' + near.name + ' (' + hint('interact', 'F') + ')'; bar.style.display = 'flex'; } else bar.style.display = 'none';
   } };
 }

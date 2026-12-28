@@ -93,7 +93,7 @@ export function initTrain(o) {
     at(st.s - st.dir * TLEN / 2, p1); hit.position.set(p1.x, 2, p1.z); hit.rotation.y = Math.atan2(p1.dx, p1.dz); }
   const nearestStop = (x, z) => { let b = null, bd = 1e9; for (const s of stops) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return [b, bd]; };
   const trainDist = () => { at(st.s - st.dir * TLEN / 2, p1); return Math.hypot(p1.x - P.pos.x, p1.z - P.pos.z); };
-  const canBoard = () => { const [, d] = nearestStop(P.pos.x, P.pos.z); return d < 16 || trainDist() < 12; }; // v62: prompt only when you are actually at a stop or beside the train
+  const canBoard = () => { const [, d] = nearestStop(P.pos.x, P.pos.z); if (d < 36 || trainDist() < 16) return true; const xj = (fx.extraJumps && fx.extraJumps.britannia_pier) || (fx.pj81 && fx.pj81.britannia_pier); if (xj && Math.hypot(P.pos.x - xj[0], P.pos.z - xj[1]) < 45) return true; if (Math.hypot(P.pos.x - 250, P.pos.z - (-511)) < 45) return true; return false; }; // v62: prompt only when you are actually at a stop or beside the train
   // ---- UI: touch-friendly buttons, bottom centre above the player bar ----
   const css = document.createElement('style'); css.textContent = `.wtrain{position:fixed;z-index:26;left:50%;transform:translateX(-50%);bottom:calc(var(--player-h,64px) + 1.4rem + env(safe-area-inset-bottom));display:flex;gap:.4rem;font-family:ui-monospace,monospace}
 .wtrain button{min-height:48px;min-width:48px;padding:0 .9rem;border-radius:24px;border:2px solid #00e5ff;background:rgba(0,10,14,.82);color:#bff8ff;font:inherit;font-size:.8rem;letter-spacing:.05em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.45);touch-action:manipulation}
@@ -103,9 +103,16 @@ export function initTrain(o) {
 .wtrain-menu button:hover,.wtrain-menu button:focus-visible{background:rgba(0,229,255,.2);outline:none}.wtrain-menu button.here{opacity:.5}
 @media (max-width:640px){.wtrain{bottom:calc(var(--player-h,64px) + 7.6rem + env(safe-area-inset-bottom))}.wtrain-menu{bottom:calc(var(--player-h,64px) + 11rem + env(safe-area-inset-bottom))}}`;
   document.head.appendChild(css);
-  const ui = document.createElement('div'); ui.className = 'wtrain'; ui.innerHTML = `<span class="tnext" hidden></span><button type="button" class="tmain" hidden>🚂 BOARD TRAIN</button><button type="button" class="tstops" aria-haspopup="true" aria-expanded="false">🚂 STOPS ▾</button>`;
+  const ui = document.createElement('div'); ui.className = 'wtrain'; ui.innerHTML = `<span class="tnext" hidden></span><button type="button" class="tmain" hidden>🚂 BOARD TRAIN</button><button type="button" class="tmain texit" hidden>GET OFF</button><button type="button" class="tstops" aria-haspopup="true" aria-expanded="false">🚂 STOPS ▾</button>`;
   const menu = document.createElement('div'); menu.className = 'wtrain-menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
-  document.body.append(ui, menu); const bMain = ui.querySelector('.tmain'), bNext = ui.querySelector('.tnext'), bStops = ui.querySelector('.tstops');
+  document.body.append(ui, menu); const bMain = ui.querySelector('.tmain'), bExit = ui.querySelector('.texit'), bNext = ui.querySelector('.tnext'), bStops = ui.querySelector('.tstops');
+  if (bExit) bExit.addEventListener('click', e => { e.stopPropagation(); if (st.riding) exitAt(nearestStop(P.pos.x, P.pos.z)[0]); });
+  addEventListener('keydown', e => { const ae = document.activeElement; if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return;
+    if (e.code === 'Escape' && st.riding) { e.preventDefault(); exitAt(nearestStop(P.pos.x, P.pos.z)[0]); return; }
+    if (e.code === 'KeyF' && !window.__ieInside) { if (st.riding) { e.preventDefault(); exitAt(nearestStop(P.pos.x, P.pos.z)[0]); } else if (canBoard()) { e.preventDefault(); bMain.click(); } }
+  }, true);
+  const regTrain = () => { const h = { isActive: () => !!st.riding, isNear: () => canBoard(), exit: () => { if (!st.riding) return false; exitAt(nearestStop(P.pos.x, P.pos.z)[0]); return true; }, interact: () => { if (st.riding) { exitAt(nearestStop(P.pos.x, P.pos.z)[0]); return true; } if (canBoard()) { bMain.click(); return true; } return false; } }; (window.__iePendingVehicles = window.__iePendingVehicles || []).push(['train', h]); if (window.__ieInput && window.__ieInput.registerVehicle) window.__ieInput.registerVehicle('train', h); };
+  regTrain();
   for (const el of [ui, menu]) el.addEventListener('pointerdown', e => e.stopPropagation());
   function renderMenu() { const ride = st.riding || canBoard(), [here] = nearestStop(P.pos.x, P.pos.z);
     menu.innerHTML = `<b>${st.riding ? 'SEAFRONT TRAIN · CHANGE DESTINATION' : ride ? 'SEAFRONT TRAIN · RIDE TO' : 'SEAFRONT TRAIN · JUMP TO STOP'}</b>` +
@@ -116,10 +123,12 @@ export function initTrain(o) {
     if (st.riding) { setTarget(s); } else if (canBoard()) board(s); else walkTo(s); });
   bMain.addEventListener('click', e => { e.stopPropagation(); st.riding ? hopOff() : board(null); });
   function setTarget(s) { st.target = s; st.dir = s.s >= st.s ? 1 : -1; st.mode = 'run'; }
-  function board(dest) { if (window.__mapOpen) return; const [here, d] = nearestStop(P.pos.x, P.pos.z);
-    if (d < 16) { if (Math.abs(st.s - here.s) > 1) { st.s = here.s; } } // the train pulls up at your stop
-    else if (trainDist() > 12) return;
-    if (!dest || dest === here && d < 16) dest = Math.abs(st.s - stops[0].s) > Math.abs(st.s - stops[stops.length - 1].s) ? stops[0] : stops[stops.length - 1];
+  const atBritPier = () => Math.hypot(P.pos.x - 250, P.pos.z - (-511)) < 95;
+  function board(dest) { if (window.__mapOpen) return; let [here, d] = nearestStop(P.pos.x, P.pos.z);
+    if (atBritPier()) { const bp = stops.find(s => s.k === 'britannia_pier'); if (bp) { here = bp; d = 0; } }
+    if (d < 36 || atBritPier()) { if (Math.abs(st.s - here.s) > 1) { st.s = here.s; } } // the train pulls up at your stop
+    else if (trainDist() > 16) return;
+    if (!dest || (dest === here && (d < 36 || atBritPier()))) dest = Math.abs(st.s - stops[0].s) > Math.abs(st.s - stops[stops.length - 1].s) ? stops[0] : stops[stops.length - 1];
     if (Math.abs(dest.s - st.s) < 2) return;
     st.riding = true; st.v = 0; setTarget(dest); st.s = st.s + 0; // lead car is where you sit
     P.yaw = Math.atan2(-at(st.s, tmp).dx * st.dir, -tmp.dz * st.dir); P.pitch = -0.04; camInit = false; place(); fx.trainLog = (fx.trainLog || 0) + 1;
@@ -160,8 +169,8 @@ export function initTrain(o) {
     const day = fx.env && fx.env.state ? fx.env.state.day : 0.5; tMat.opacity = 0.75 + (1 - day) * 0.25; sMat.opacity = (0.45 + (1 - day) * 0.5) * (0.85 + 0.15 * Math.sin(t * 2));
     if (t - uiT > 0.25) { uiT = t; const ns = st.riding ? nextStop() : null, lbl = st.riding ? (st.hop ? '🔔 STOP REQUESTED' : '🔔 REQUEST STOP') : canBoard() ? '🚂 BOARD TRAIN' : '';
       const nx = st.riding ? 'NEXT STOP: ' + ((st.hop ? st.target : ns || st.target) || { name: '—' }).name.toUpperCase() : ''; if (nx !== bNext.textContent) { bNext.textContent = nx; bNext.hidden = !nx; }
-      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); }
-      floorG.visible = true; ui.style.display = window.__mapOpen ? 'none' : ''; }
+      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); if (bExit) bExit.hidden = !st.riding; }
+      const nearRoute = st.riding || canBoard() || nearestStop(P.pos.x, P.pos.z)[1] < 180 || trainDist() < 180; floorG.visible = true; ui.style.display = (window.__mapOpen || !nearRoute) ? 'none' : ''; }
   }
   drawTrain();
   const api = { get info() { return { length_m: Math.round(L), points: path.length, streets: ['North Drive', 'Marine Parade', 'South Beach Parade', 'South Denes (harbour spur)'], rideSpeed: +st.rideSpeed.toFixed(1), riding: st.riding, s: +st.s.toFixed(1), v: +st.v.toFixed(1), target: st.target && st.target.k, stops: stops.map(s => ({ k: s.k, name: s.name, s: Math.round(s.s), at: [+s.x.toFixed(1), +s.z.toFixed(1)] })) }; },

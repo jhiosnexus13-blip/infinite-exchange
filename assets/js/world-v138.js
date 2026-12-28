@@ -117,11 +117,20 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
         const pm = Mesher(), WD = { footway: 1.8, path: 1.5, cycleway: 2.6, track: 3, service: 3.2, steps: 1.8, pedestrian: 3 }; let segs = 0;
         for (const [kind, pts] of P.paths) { const w = (WD[kind] || 1.8) / 2, hex = (kind === 'cycleway' || kind === 'track' || kind === 'service') ? 0x6f7276 : 0xb6a888;
           for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const nx = -(b[1] - a[1]) / L * w, ny = (b[0] - a[0]) / L * w;
-            pm.quad(W(a[0] + nx, a[1] + ny, 0.08), W(a[0] - nx, a[1] - ny, 0.08), W(b[0] - nx, b[1] - ny, 0.08), W(b[0] + nx, b[1] + ny, 0.08), hex); segs++; } }
+            const steps = Math.max(1, Math.ceil(L / 5));
+            for (let st = 0; st < steps; st++) {
+              const t0 = st / steps, t1 = (st + 1) / steps;
+              const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+              const p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+              pm.quad(W(p0[0] + nx, p0[1] + ny, 0.14), W(p0[0] - nx, p0[1] - ny, 0.14), W(p1[0] - nx, p1[1] - ny, 0.14), W(p1[0] + nx, p1[1] + ny, 0.14), hex);
+              const ex = nx * 1.12, ey = ny * 1.12;
+              pm.quad(W(p0[0] + ex, p0[1] + ey, 0.16), W(p0[0] + nx, p0[1] + ny, 0.16), W(p1[0] + nx, p1[1] + ny, 0.16), W(p1[0] + ex, p1[1] + ey, 0.16), 0x8e8a80);
+              pm.quad(W(p0[0] - nx, p0[1] - ny, 0.16), W(p0[0] - ex, p0[1] - ey, 0.16), W(p1[0] - ex, p1[1] - ey, 0.16), W(p1[0] - nx, p1[1] - ny, 0.16), 0x8e8a80);
+            } segs++; } }
         const pmesh = pm.build(); if (pmesh) { pmesh.material.polygonOffset = true; pmesh.material.polygonOffsetFactor = -3; pmesh.material.polygonOffsetUnits = -3; g.add(pmesh); }
         /* trees: OSM nodes first (type 0), then the scatter, capped for phones */
         const nT = Math.round(P.trees.length * k), tr = new Inst(trunkG, M(0x5a4332), nT), cr = new Inst(crownG, M(0xffffff), nT), GR = [0x3f6b34, 0x4a7a3a, 0x37602f, 0x5a8442, 0x6a8a3c, 0x7a5a2a];
-        P.trees.slice(0, nT).forEach(([e, n, t], i) => { const r = ((Math.sin(i * 12.9898 + e * 0.37) * 43758.5453) % 1 + 1) % 1, s = (t ? 1.35 : 1.6) + r * 0.9; tr.add(e, n, 1.2, 0); cr.add(e, n, 2.6 + s * 0.9, r * 6, s, s * (1.0 + r * 0.25), s, GR[Math.floor(r * 5.99)]); });
+        P.trees.slice(0, nT).forEach(([e, n, t], i) => { if (key === 'bure' && Math.hypot(e - (-789), n - 2838) < 22) return; const r = ((Math.sin(i * 12.9898 + e * 0.37) * 43758.5453) % 1 + 1) % 1, s = (t ? 1.35 : 1.6) + r * 0.9; tr.add(e, n, 1.2, 0); cr.add(e, n, 1.95 + s * 0.65, r * 6, s, s * (1.0 + r * 0.25), s, GR[Math.floor(r * 5.99)]); });
         tr.build(g); cr.build(g); info.trees += nT;
         /* benches, bins, lamps */
         const seat = new Inst(unit, M(0x7a5a3a), 20), back = new Inst(unit, M(0x6a4c30), 20), leg = new Inst(unit, M(0x2b2f33), 20), bin = new Inst(new T.CylinderGeometry(0.28, 0.25, 0.95, 8), M(0x20352a), 20), lid = new Inst(new T.CylinderGeometry(0.3, 0.3, 0.08, 8), M(0x15221b), 20),
@@ -165,7 +174,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     fx.corrSolid = (e, n, r) => { for (const q of psolid) { if (e < q[0][0] - r || e > q[1][0] + r || n < q[0][1] - r || n > q[2][1] + r) continue; if (inP(q, e, n)) return true; for (let i = 0; i < 8; i++) { const a = i * 0.7853981633974483; if (inP(q, e + Math.cos(a) * r, n + Math.sin(a) * r)) return true; } } return false; };
     function inP(p, e, n) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; }
     /* undercroft shell: one ceiling slab per lane at the OSM clearance (16'6" = 5.03 m), outer side walls only, columns on the pillar grid, strip lights */
-    const CL = 5.05, g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 60), cols = new Inst(unit, M(0x8a8d92), 40);
+    const CL = 5.35, g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 60), cols = new Inst(unit, M(0x8a8d92), 40);
     UND.forEach((pl, li) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty);
       const w = warp(mx, my), mk = (sx, sy, sz, ox, oy, col) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), M(col)); m.position.set(w.x + Math.cos(ry) * ox, oy, w.z - Math.sin(ry) * ox); m.rotation.y = ry; g.add(m); };
       mk(HW * 2, 0.5, L + 0.8, 0, CL + 0.25 + li * 0.01, 0x4a4d52);
@@ -180,7 +189,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     const N = ROUTE.length, dense = []; for (let i = 0; i < N; i++) { const p0 = ROUTE[(i + N - 1) % N], p1 = ROUTE[i], p2 = ROUTE[(i + 1) % N], p3 = ROUTE[(i + 2) % N], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), SEG = Math.max(2, Math.ceil(L / 1.5)); for (let k = 0; k < SEG; k++) dense.push(cr(p0, p1, p2, p3, k / SEG)); }
     const pts = dense.concat([dense[0]]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const TOT = cum[cum.length - 1];
     const at = s => { s = ((s % TOT) + TOT) % TOT; let lo = 1, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m + 1; else hi = m; } const i = lo, f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
-    const buses = []; const NB = LITE ? 2 : 3;
+    const buses = []; const NB = (window.IE_V188 !== false) ? 0 : (LITE ? 2 : 3);
     for (let k = 0; k < NB; k++) { const b = new T.Group(); const body = new T.Mesh(new T.BoxGeometry(2.5, 2.5, 11.4), M(0x5b2a86)); body.position.y = 1.65; b.add(body);
       const win = new T.Mesh(new T.BoxGeometry(2.54, 0.85, 10.6), B(0x1b2733)); win.position.y = 2.15; b.add(win); const roof = new T.Mesh(new T.BoxGeometry(2.3, 0.15, 11), M(0xe8e8ea)); roof.position.y = 2.95; b.add(roof);
       const skirt = new T.Mesh(new T.BoxGeometry(2.52, 0.5, 11.4), M(0x2a2030)); skirt.position.y = 0.55; b.add(skirt);
