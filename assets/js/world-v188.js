@@ -39,7 +39,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         else if (/nintendo|switch|pro controller|joy-con|057e/i.test(padId)) this.padStyle = 'switch';
         else this.padStyle = 'xbox';
       }
-      document.body.dataset.ieInput = this.kind;
+      document.body.dataset.ieInput = this.kind; document.body.classList.toggle('touch', this.kind === 'touch');
     },
     hint(action) {
       if (this.kind === 'touch') return 'Tap';
@@ -85,6 +85,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       const mp = document.getElementById('v115panel');
       if (mp && !mp.hidden) { const b = document.getElementById('v115btn'); if (b) b.click(); else mp.hidden = true; e.preventDefault(); return; }
       if (window.__chat && window.__chat.info && window.__chat.info.open) { window.__chat.close(); e.preventDefault(); return; }
+      const pb = document.getElementById('pbody'); if (pb && !pb.hidden) { const pt = document.getElementById('ptoggle'); if (pt) pt.click(); else pb.hidden = true; e.preventDefault(); return; }
       if (ieInput.exitVehicle()) { e.preventDefault(); }
     }
   }, { capture: true });

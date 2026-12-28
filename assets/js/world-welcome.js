@@ -69,7 +69,17 @@ ${touch || small ? li('📱', `On a phone, landscape gives you more room.${lite 
     member = true; try { localStorage.setItem(MK, '1'); } catch (_) {} goBtn.textContent = 'ENTER THE WORLD'; sync(); enter(); });
   el.addEventListener('keydown', e => { if (e.key === 'Escape') { if (member) hide(); else enter(); } e.stopPropagation(); }); // v70: Escape always fail-opens
   for (const n of [el, help]) n.addEventListener('pointerdown', e => e.stopPropagation());
-  help.addEventListener('click', e => { e.stopPropagation(); show(); });
+  const helpBox = document.createElement('div'); helpBox.id = 'whelp-box'; helpBox.className = 'wwel'; helpBox.hidden = true; helpBox.setAttribute('role', 'dialog'); helpBox.setAttribute('aria-modal', 'true');
+  helpBox.innerHTML = '<div class="wwel-box"><button type="button" class="whelp-x" aria-label="Close help" style="float:right;min-width:44px;min-height:44px;border-radius:8px;border:1px solid #00ff9d;background:transparent;color:#00ff9d;font:700 20px/1 system-ui;cursor:pointer">×</button><h2>CONTROLS // QUICK HELP</h2><ul>'
+    + '<li><span class="ic">⌨</span><span><b>Keyboard + Mouse:</b> WASD/arrows move · drag look · <b>F</b> board/interact · <b>Esc</b> exit/close · <b>B</b> bus bell · <b>C</b> top/lower deck · <b>M</b> map · <b>T</b> chat</span></li>'
+    + '<li><span class="ic">📱</span><span><b>Touch:</b> left stick moves · drag looks · tap buttons to board/exit vehicles, toggle Ambience or open MENU</span></li>'
+    + '<li><span class="ic">🎮</span><span><b>Controller (Xbox/PS/Switch):</b> sticks move &amp; look · <b>A/✕</b> board/interact · <b>B/○</b> back/exit/land · <b>X/□</b> bell/sprint · <b>Y/△</b> deck/music · <b>Start</b> menu/map · <b>D-pad</b> HUD focus</span></li>'
+    + '</ul></div>';
+  helpBox.addEventListener('pointerdown', e => e.stopPropagation());
+  helpBox.querySelector('.whelp-x').addEventListener('click', () => { helpBox.hidden = true; });
+  document.body.appendChild(helpBox);
+  help.addEventListener('click', e => { e.stopPropagation(); helpBox.hidden = !helpBox.hidden; });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!helpBox.hidden) { helpBox.hidden = true; e.preventDefault(); return; } if (!el.hidden) { e.preventDefault(); if (member) hide(); else enter(); } }, true);
   // v42: the ? sits in the weather / day-night row (top right) so it never covers the playlists panel; falls back to its own corner until that row exists
   const dock = () => { const dn = document.getElementById('daynight'); if (!dn) return false; help.classList.add('docked'); dn.parentNode.appendChild(help); return true; };
   const hideHint = () => setTimeout(() => { const h = document.getElementById('hint'); if (h) h.classList.add('gone'); }, 9000); // the welcome screen covers the controls, so the top hint fades out

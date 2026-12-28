@@ -168,7 +168,7 @@ export function initTrain(o) {
     if (t - uiT > 0.25) { uiT = t; const ns = st.riding ? nextStop() : null, lbl = st.riding ? (st.hop ? '🔔 STOP REQUESTED' : '🔔 REQUEST STOP') : canBoard() ? '🚂 BOARD TRAIN' : '';
       const nx = st.riding ? 'NEXT STOP: ' + ((st.hop ? st.target : ns || st.target) || { name: '—' }).name.toUpperCase() : ''; if (nx !== bNext.textContent) { bNext.textContent = nx; bNext.hidden = !nx; }
       if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); if (bExit) bExit.hidden = !st.riding; }
-      floorG.visible = true; ui.style.display = window.__mapOpen ? 'none' : ''; }
+      const nearRoute = st.riding || canBoard() || nearestStop(P.pos.x, P.pos.z)[1] < 180 || trainDist() < 180; floorG.visible = true; ui.style.display = (window.__mapOpen || !nearRoute) ? 'none' : ''; }
   }
   drawTrain();
   const api = { get info() { return { length_m: Math.round(L), points: path.length, streets: ['North Drive', 'Marine Parade', 'South Beach Parade', 'South Denes (harbour spur)'], rideSpeed: +st.rideSpeed.toFixed(1), riding: st.riding, s: +st.s.toFixed(1), v: +st.v.toFixed(1), target: st.target && st.target.k, stops: stops.map(s => ({ k: s.k, name: s.name, s: Math.round(s.s), at: [+s.x.toFixed(1), +s.z.toFixed(1)] })) }; },

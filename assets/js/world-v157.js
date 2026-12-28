@@ -112,7 +112,7 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   function queue(list, done) { st.q = list.slice(); st.leg = null; st.s = 0; st.done = done; st.mode = 'auto'; }
   function nextLeg() { const l = st.q.shift(); if (!l) { st.leg = null; const d = st.done; st.done = null; d && d(); return false; } st.leg = curveOf(l); st.s = 0; return true; }
   const FLOOR = 50, CEIL = 400;
-  function land() { const L = legs[st.k]; queue(L.land, () => { st.mode = 'parked'; info.state = 'parked'; putDown(); hud(false); }); info.state = 'landing'; }
+  function land() { const L = legs[st.k]; if (!L) return; queue(L.land, () => { st.mode = 'parked'; info.state = 'parked'; putDown(); hud(false); }); info.state = 'landing'; nextLeg(); }
   function putDown() { const p = P(); const pk = PARK[st.k]; const [x, z] = W(pk.e, pk.n - (st.k === 'heli' ? 9 : 8)); window.__trainRiding = false; p.pos.set(x, 1.7 + gAt(x, z), z); p.pitch = 0; p.yaw = st.k === 'heli' ? 0 : 0; parkOne(st.k); st.k = null; }
   function parkOne(k) { const c = craft[k], [x, z] = W(PARK[k].e, PARK[k].n); c.position.set(x, gAt(x, z) + 0.1, z); c.rotation.set(0, PARK[k].yaw, 0); }
   function start(k, how) { st.k = k; const c = craft[k]; st.x = c.position.x; st.y = c.position.y; st.z = c.position.z; st.yaw = PARK[k].yaw; hud(true, how);

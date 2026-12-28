@@ -434,7 +434,8 @@ function makeStick(el) {
 const stickL = makeStick(document.getElementById('stickL')), stickR = makeStick(document.getElementById('stickR'));
 const setTouch = on => document.body.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window);
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(true); }, { capture: true, passive: true });
+addEventListener('pointerdown', e => { setTouch(e.pointerType === 'touch'); }, { capture: true, passive: true });
+addEventListener('keydown', () => setTouch(false), { capture: true });
 
 /* ---------- raycast: tap a hologram to play its lane (GoldBot opens its link) ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
