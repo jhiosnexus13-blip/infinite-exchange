@@ -1044,6 +1044,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     css.id = 'v188-amb-css';
     css.textContent = [
       '#v188-amb-hud{position:fixed;left:.6rem;top:6.35rem;z-index:55;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:20px;background:#00120dd9;border:1px solid #00ff9d55;backdrop-filter:blur(8px);font:600 11px/1 ui-monospace,monospace;color:#dff;box-shadow:0 3px 12px #0006}',
+      'body:not(.touch) #v188-amb-hud{display:none}',
       '#v188-amb-hud .amb-btn,#v188-amb-menu .amb-btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:4px 10px;border-radius:14px;border:1px solid #00ff9d77;background:#00ff9d22;color:#b8ffe3;font:700 11px/1 ui-monospace,monospace;cursor:pointer;white-space:nowrap}',
       '#v188-amb-hud .amb-btn.is-off,#v188-amb-menu .amb-btn.is-off{background:#1a1f24;border-color:#5a6670;color:#9aa6b2}',
       '#v188-amb-hud .amb-rng,#v188-amb-menu .amb-rng{width:76px;accent-color:#00ff9d;cursor:pointer;height:20px}',
