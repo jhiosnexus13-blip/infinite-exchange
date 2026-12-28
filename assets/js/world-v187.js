@@ -325,6 +325,89 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     const lvl = gfx(); if (lvl === 'neon') { propsDone = true; return; }
     const dens = lvl === 'lite' ? 2 : 1;
     const lamps = [], benches = [], bins = [], bollards = [], trees = [];
+    /* v190c: fast spatial grids for road-carriageway clearance & prop de-stacking */
+    const RCELL = 24, roadGrid = new Map();
+    for (let rj = 0; rj < roads.length; rj++) {
+      const rr = roads[rj], rf = rr[4]; if (!rf || rf.length < 4) continue;
+      const rhw = (rr[0] >= 4 ? 4.0 : 5.0) + 0.50;
+      for (let j = 2; j < rf.length; j += 2) {
+        const ax = rf[j - 2], ay = rf[j - 1], bx = rf[j], by = rf[j + 1];
+        const seg = [ax, ay, bx, by, rhw];
+        const gx0 = Math.floor((Math.min(ax, bx) - rhw) / RCELL), gx1 = Math.floor((Math.max(ax, bx) + rhw) / RCELL);
+        const gy0 = Math.floor((Math.min(ay, by) - rhw) / RCELL), gy1 = Math.floor((Math.max(ay, by) + rhw) / RCELL);
+        for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
+          const key = gx + ':' + gy;
+          let arr = roadGrid.get(key); if (!arr) { arr = []; roadGrid.set(key, arr); }
+          arr.push(seg);
+        }
+      }
+    }
+    const onAnyRoad = (pe, pn) => {
+      // Market Gates bus apron & Hall Quay Town Hall roadway apron
+      if (pe > -532 && pe < -472 && pn > 420 && pn < 496) return true;
+      const arr = roadGrid.get(Math.floor(pe / RCELL) + ':' + Math.floor(pn / RCELL));
+      if (!arr) return false;
+      for (let i = 0; i < arr.length; i++) {
+        const [ax, ay, bx, by, rhw] = arr[i];
+        if (Math.min(ax, bx) - rhw > pe || Math.max(ax, bx) + rhw < pe || Math.min(ay, by) - rhw > pn || Math.max(ay, by) + rhw < pn) continue;
+        const abx = bx - ax, aby = by - ay, ab2 = abx * abx + aby * aby || 1;
+        const tt = Math.max(0, Math.min(1, ((pe - ax) * abx + (pn - ay) * aby) / ab2));
+        if (Math.hypot(pe - (ax + abx * tt), pn - (ay + aby * tt)) < rhw) return true;
+      }
+      return false;
+    };
+    const PCELL = 12, propGrid = new Map();
+    const nearProp = (pe, pn, kind) => {
+      const gx = Math.floor(pe / PCELL), gy = Math.floor(pn / PCELL);
+      for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+        const arr = propGrid.get((gx + ox) + ':' + (gy + oy));
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const p = arr[i];
+          const minD = (p[2] === kind && kind === 'lamp') ? 7.5 : (p[2] === kind && kind === 'tree') ? 4.2 : 2.6;
+          if (Math.hypot(pe - p[0], pn - p[1]) < minD) return true;
+        }
+      }
+      return false;
+    };
+    const recordProp = (pe, pn, kind) => {
+      const key = Math.floor(pe / PCELL) + ':' + Math.floor(pn / PCELL);
+      let arr = propGrid.get(key); if (!arr) { arr = []; propGrid.set(key, arr); }
+      arr.push([pe, pn, kind]);
+    };
+    const isCleanSpot = (pe, pn, kind) => {
+      if (onAnyRoad(pe, pn)) return false;
+      if (fx.waterHit && fx.waterHit(pe, pn)) return false;
+      const [wx, wz] = W(pe, pn);
+      if (window.__collide && window.__collide(wx, wz, kind === 'tree' ? 0.8 : 0.5)) return false;
+      if (nearProp(pe, pn, kind)) return false;
+      return true;
+    };
+    const cleanup = { kept: 0, moved: 0, removed: 0, byKind: { lamp: [0,0,0], tree: [0,0,0], bin: [0,0,0], bench: [0,0,0], bollard: [0,0,0] } };
+    const placeOrRelocate = (e, n, dx, dn, halfW, side, kind, extraOut) => {
+      const baseOut = halfW + 1.2 + extraOut;
+      const e0 = e + (-dn * side) * baseOut, n0 = n + (dx * side) * baseOut;
+      if (isCleanSpot(e0, n0, kind)) {
+        recordProp(e0, n0, kind); cleanup.kept++; cleanup.byKind[kind][0]++;
+        return [e0, n0, side];
+      }
+      // Try nearby sensible pavement/verge spots before giving up
+      const tries = [
+        [side, baseOut + 0.9, 0], [side, baseOut + 1.8, 0], [side, baseOut + 2.7, 0],
+        [side, baseOut + 1.1, 3.5], [side, baseOut + 1.1, -3.5],
+        [-side, baseOut, 0], [-side, baseOut + 1.2, 0], [-side, baseOut + 2.2, 0],
+      ];
+      for (const [sd, outD, alongD] of tries) {
+        const ce = e + (-dn * sd) * outD + dx * alongD;
+        const cn = n + (dx * sd) * outD + dn * alongD;
+        if (isCleanSpot(ce, cn, kind)) {
+          recordProp(ce, cn, kind); cleanup.moved++; cleanup.byKind[kind][1]++;
+          return [ce, cn, sd];
+        }
+      }
+      cleanup.removed++; cleanup.byKind[kind][2]++;
+      return null;
+    };
     let ri = 0;
     for (const row of roads) {
       const cls = row[0]; if (cls < 2) continue; const f = row[4]; if (!f || f.length < 4) continue;
@@ -335,38 +418,31 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
         const step = 14;
         for (let s = step - acc; s < L; s += step, k++) {
           const t = s / L, e = e0 + (e1 - e0) * t, n = n0 + (n1 - n0) * t; const dx = (e1 - e0) / L, dn = (n1 - n0) / L;
-          const side = k % 2 ? 1 : -1, oe = -dn * side * (halfW + 1.2), on = dx * side * (halfW + 1.2);
+          const side = k % 2 ? 1 : -1;
           const idx = (ri * 7 + k) % (6 * dens);
-          const [x, z] = W(e + oe, n + on); if (window.__collide && window.__collide(x, z, 0.4)) continue;
           const yaw = Math.atan2(dx, -dn);
-          if (idx === 0) lamps.push([x, z, yaw + (side > 0 ? Math.PI : 0)]);
-          else if (idx === 1 && cls >= 3) {
-            const te = e + oe + (-dn * side) * 0.6, tn = n + on + (dx * side) * 0.6;
-            const inMG = te > -532 && te < -472 && tn > 420 && tn < 496;
-            let onRoad = inMG;
-            if (!onRoad) {
-              for (let rj = 0; rj < roads.length && !onRoad; rj++) {
-                const rr = roads[rj], rf = rr[4]; if (!rf || rf.length < 4) continue;
-                const rhw = (rr[0] >= 4 ? 4.2 : 5.2) + 0.5;
-                for (let j = 2; j < rf.length; j += 2) {
-                  const ax = rf[j - 2], ay = rf[j - 1], bx = rf[j], by = rf[j + 1];
-                  if (Math.min(ax, bx) - rhw > te || Math.max(ax, bx) + rhw < te || Math.min(ay, by) - rhw > tn || Math.max(ay, by) + rhw < tn) continue;
-                  const abx = bx - ax, aby = by - ay, ab2 = abx * abx + aby * aby || 1;
-                  const tt = Math.max(0, Math.min(1, ((te - ax) * abx + (tn - ay) * aby) / ab2));
-                  if (Math.hypot(te - (ax + abx * tt), tn - (ay + aby * tt)) < rhw) { onRoad = true; break; }
-                }
-              }
-            }
-            if (!onRoad) { const [tx, tz] = W(te, tn); trees.push([tx, tz]); }
+          if (idx === 0) {
+            const r = placeOrRelocate(e, n, dx, dn, halfW, side, 'lamp', 0);
+            if (r) { const [x, z] = W(r[0], r[1]); lamps.push([x, z, yaw + (r[2] > 0 ? Math.PI : 0)]); }
+          } else if (idx === 1 && cls >= 3) {
+            const r = placeOrRelocate(e, n, dx, dn, halfW, side, 'tree', 0.6);
+            if (r) { const [x, z] = W(r[0], r[1]); trees.push([x, z]); }
+          } else if (idx === 2) {
+            const r = placeOrRelocate(e, n, dx, dn, halfW, side, 'bin', 0);
+            if (r) { const [x, z] = W(r[0], r[1]); bins.push([x, z]); }
+          } else if (idx === 3 && cls >= 3) {
+            const r = placeOrRelocate(e, n, dx, dn, halfW, side, 'bench', 0);
+            if (r) { const [x, z] = W(r[0], r[1]); benches.push([x, z, yaw]); }
+          } else if (idx === 4) {
+            const r = placeOrRelocate(e, n, dx, dn, halfW, side, 'bollard', 0);
+            if (r) { const [x, z] = W(r[0], r[1]); bollards.push([x, z]); }
           }
-          else if (idx === 2) bins.push([x, z]);
-          else if (idx === 3 && cls >= 3) benches.push([x, z, yaw]);
-          else if (idx === 4) bollards.push([x, z]);
         }
         acc = (acc + L) % step;
       }
       ri++;
     }
+    info.propCleanup = cleanup;
     const put = (geo, mat, list, fn, name) => { if (!list.length) return; const im = new T.InstancedMesh(geo, mat, list.length); const o = new T.Object3D(); list.forEach((p, i) => { fn(o, p); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.name = name; im.frustumCulled = false; root.add(im); };
     /* lamp post: 5 m column + head */
     const lampGeo = new T.CylinderGeometry(0.06, 0.09, 5, 6); lampGeo.translate(0, 2.5, 0);

@@ -19,8 +19,8 @@ export function initV173({ T, S }) {
     if (!road || !pave) { if (performance.now() - t0 < 35000) setTimeout(tryApply, 600); else info.miss = true; return; }
     try {
       uvOf(road.geometry, 7); uvOf(pave.geometry, 4);
-      road.material = new T.MeshStandardMaterial({ color: 0x464a50, map: asphalt, roughness: 0.92, metalness: 0, envMapIntensity: 0.10, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      pave.material = new T.MeshStandardMaterial({ color: 0x98948b, map: concrete, roughness: 0.95, metalness: 0, envMapIntensity: 0.08, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      road.material = new T.MeshStandardMaterial({ color: 0x464a50, map: asphalt, roughness: 0.92, metalness: 0, envMapIntensity: 0.10, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+      pave.material = new T.MeshStandardMaterial({ color: 0x98948b, map: concrete, roughness: 0.95, metalness: 0, envMapIntensity: 0.08, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       info.done = true; info.src = 'ambientCG CC0 Asphalt010 + Concrete034';
     } catch (e) { info.err = String(e); }
   };
