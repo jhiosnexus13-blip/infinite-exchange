@@ -21,7 +21,7 @@ export function initV122({ T, S, CAM, P, LBL, CL, LITE, warp, fx }) {
     document.addEventListener('pointerdown', e => { down = e.target.closest && e.target.closest('.wmap-jumps button'); }, true);
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.wmap-jumps button'); if (!b) return;
-      if (e.isTrusted && (performance.now() - mut < 600 || (down && down !== b))) { e.preventDefault(); e.stopImmediatePropagation(); b.animate && b.animate([{ outline: '2px solid #ffd166' }, { outline: '0 solid transparent' }], 500); b.title = 'List was still updating — tap again'; return; }
+      if (e.isTrusted && ((down && down !== b) || (!down && performance.now() - mut < 150))) { e.preventDefault(); e.stopImmediatePropagation(); b.animate && b.animate([{ outline: '2px solid #ffd166' }, { outline: '0 solid transparent' }], 500); b.title = 'List was still updating — tap again'; return; }
       fx.jLabel = (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48) || null;
     }, true);
   }

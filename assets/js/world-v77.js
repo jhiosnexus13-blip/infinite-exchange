@@ -40,7 +40,7 @@ export function initV77(o) {
   info.fixes.push('jumping-toast', 'settle-lock');
   // ---- 5: jump order ----
   { let n = 0; const ord = () => { const nav = document.querySelector('.wmap-jumps'); if (nav) { const bf = nav.querySelector('[data-jump="barnard_field"]'), yc = nav.querySelector('[data-jump="youth_centre"]');
-      if (bf) nav.insertBefore(bf, nav.children[1] || null); if (yc) nav.insertBefore(yc, nav.children[2] || null); } if (++n < 20) setTimeout(ord, 900); }; ord(); info.fixes.push('jump-order'); }
+      if (bf && nav.children[1] !== bf) nav.insertBefore(bf, nav.children[1] || null); if (yc && nav.children[2] !== yc) nav.insertBefore(yc, nav.children[2] || null); } if (++n < 20) setTimeout(ord, 900); }; ord(); info.fixes.push('jump-order'); }
   // ---- 4: Tower octagon drum (pos from landmark if available) ----
   { let n = 0; const tw = () => { if (window.IE_V77_TOWER_DRUM !== true) { info.towerDrumGated = true; return; } /* v83 waste: v74/v76 octagon (world-v69) is the REAL massing; revert window.IE_V77_TOWER_DRUM=true */ const L = fx.landmarks && fx.landmarks.tower_complex; if (!L || !L.pos) { if (++n < 30) setTimeout(tw, 800); return; } const x = L.pos.x, z = L.pos.z, U = { fog: false, toneMapped: false };
       const drum = new T.Mesh(new T.CylinderGeometry(11.2, 11.2, 7.5, 8, 1, true), M(0x8fd4ff, Object.assign({ transparent: true, opacity: 0.75, side: T.DoubleSide }, U))); drum.position.set(x, 42.5, z); drum.rotation.y = Math.PI / 8; grp.add(drum);
