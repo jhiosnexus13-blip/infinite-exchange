@@ -165,7 +165,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     fx.corrSolid = (e, n, r) => { for (const q of psolid) { if (e < q[0][0] - r || e > q[1][0] + r || n < q[0][1] - r || n > q[2][1] + r) continue; if (inP(q, e, n)) return true; for (let i = 0; i < 8; i++) { const a = i * 0.7853981633974483; if (inP(q, e + Math.cos(a) * r, n + Math.sin(a) * r)) return true; } } return false; };
     function inP(p, e, n) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; }
     /* undercroft shell: one ceiling slab per lane at the OSM clearance (16'6" = 5.03 m), outer side walls only, columns on the pillar grid, strip lights */
-    const CL = 5.05, g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 60), cols = new Inst(unit, M(0x8a8d92), 40);
+    const CL = 5.35, g = new T.Group(); g.name = 'v138-undercroft'; S.add(g); const lights = new Inst(unit, B(0xfff0c0), 60), cols = new Inst(unit, M(0x8a8d92), 40);
     UND.forEach((pl, li) => { for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ry = Math.atan2(tx, -ty);
       const w = warp(mx, my), mk = (sx, sy, sz, ox, oy, col) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), M(col)); m.position.set(w.x + Math.cos(ry) * ox, oy, w.z - Math.sin(ry) * ox); m.rotation.y = ry; g.add(m); };
       mk(HW * 2, 0.5, L + 0.8, 0, CL + 0.25 + li * 0.01, 0x4a4d52);
@@ -180,7 +180,7 @@ export function initV138({ T, S, warp, fx, LITE, LOW, CAM }) {
     const N = ROUTE.length, dense = []; for (let i = 0; i < N; i++) { const p0 = ROUTE[(i + N - 1) % N], p1 = ROUTE[i], p2 = ROUTE[(i + 1) % N], p3 = ROUTE[(i + 2) % N], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), SEG = Math.max(2, Math.ceil(L / 1.5)); for (let k = 0; k < SEG; k++) dense.push(cr(p0, p1, p2, p3, k / SEG)); }
     const pts = dense.concat([dense[0]]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const TOT = cum[cum.length - 1];
     const at = s => { s = ((s % TOT) + TOT) % TOT; let lo = 1, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m + 1; else hi = m; } const i = lo, f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
-    const buses = []; const NB = LITE ? 2 : 3;
+    const buses = []; const NB = (window.IE_V188 !== false) ? 0 : (LITE ? 2 : 3);
     for (let k = 0; k < NB; k++) { const b = new T.Group(); const body = new T.Mesh(new T.BoxGeometry(2.5, 2.5, 11.4), M(0x5b2a86)); body.position.y = 1.65; b.add(body);
       const win = new T.Mesh(new T.BoxGeometry(2.54, 0.85, 10.6), B(0x1b2733)); win.position.y = 2.15; b.add(win); const roof = new T.Mesh(new T.BoxGeometry(2.3, 0.15, 11), M(0xe8e8ea)); roof.position.y = 2.95; b.add(roof);
       const skirt = new T.Mesh(new T.BoxGeometry(2.52, 0.5, 11.4), M(0x2a2030)); skirt.position.y = 0.55; b.add(skirt);

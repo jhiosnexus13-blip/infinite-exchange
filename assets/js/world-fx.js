@@ -389,7 +389,7 @@ function geo(G, grp) {
   /* v118: the Venetian Waterways channels (OSM water inside x100..170, n1100..1800) get a real water surface in world-v118.js,
      so they leave this flat 0.06 m layer (it sat under the LIDAR ground and never showed). IE_V118_WATERWAYS=false restores. */
   const isWW = c => { let a = 1e9, b = -1e9, d = 1e9, f = -1e9; for (let i = 0; i < c.length; i += 2) { a = Math.min(a, c[i]); b = Math.max(b, c[i]); d = Math.min(d, c[i + 1]); f = Math.max(f, c[i + 1]); } return a > 100 && b < 170 && d > 1100 && f < 1800; };
-  const wwOn = window.IE_V118_WATERWAYS !== false; fx.wwPolys = wwOn ? G.water.filter(c => !rivA(c) && isWW(c)) : [];
+  const wwOn = window.IE_V118_WATERWAYS !== false; fx.wwPolys = wwOn ? G.water.filter(c => !rivA(c) && isWW(c)) : []; fx.inlandWaterPolys = G.water.filter(c => !rivA(c) && !(wwOn && isWW(c)));
   flatMesh(G.water.filter(c => !rivA(c) && !(wwOn && isWW(c))), 0.06, 0x00b4ff, 0.55); { const bm = flatMesh(G.beach, 0.04, 0xffcf5a, 0.3); bm.material.dispose(); bm.material = sandMat(0xffcf5a, 0.42); } // v44/v45: golden sand with grain
   if (G.green && G.green.length) flatMesh(G.green, 0.03, 0x3dff7a, 0.22); // v44: OSM grass / parks / pitches / golf / racecourse turf = green
   // polylines (roads by class, piers raised, coastline bright)
@@ -990,14 +990,15 @@ function paths() {
     vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform float uTime; varying vec2 vU; void main(){ float edge = smoothstep(0.5, 0.0, abs(vU.x - 0.5)) ; float side = step(0.42, abs(vU.x - 0.5));
       float dash = step(0.6, fract(vU.y * 20.0 - uTime * 0.8)); gl_FragColor = vec4(vec3(0.0,1.0,0.62), 0.10 * edge + 0.5 * side + 0.25 * dash * edge); }` });
+  const pGrp = new T.Group(); pGrp.name = 'fx-neon-paths'; S.add(pGrp); fx.neonPaths = pGrp;
   for (const h of H) {
     const to = new T.Vector3(h.o.pos[0], 0, h.o.pos[1]), d = to.clone().sub(sp), L = d.length() - (h.o.w || 3.2) / 2 - 1.5;
     const geo = new T.PlaneGeometry(1.4, L, 1, 1); geo.rotateX(-Math.PI / 2); const m = new T.Mesh(geo, fx.pathMat);
     m.position.copy(sp).addScaledVector(d.normalize(), L / 2).setY(0.03); m.rotation.y = Math.atan2(d.x, d.z);
-    m.material = fx.pathMat; geo.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = v * L / 20; }); S.add(m);
+    m.material = fx.pathMat; geo.attributes.uv.array.forEach((v, i, a) => { if (i % 2) a[i] = v * L / 20; }); pGrp.add(m);
   }
   const ring = new T.Mesh(new T.RingGeometry(1.6, 2.0, 32), new T.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, 22); S.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, 22); pGrp.add(ring);
 }
 /* ---------- minimap (top-right canvas) ---------- */
 function minimap() {

@@ -316,13 +316,13 @@ export function initV139({ T, S, warp, fx, LITE, LOW }) {
       const a = [-506.1, 462.3], b = [-470, 466.1], L = len(a, b), nn = [0.105, -0.994], ry = ryN(nn[0], nn[1]), m = at(a, b, 0.5, 0.35, nn);
       I.tint2.add(m[0], m[1], 9.9, ry, L + 0.6, 4.6, 0.4, 0xa24a36); I.stone.add(m[0], m[1], 12.3, ry, L + 0.9, 0.3, 0.6); I.stone.add(m[0], m[1], 7.55, ry, L + 0.7, 0.25, 0.55);
       for (let t = 0.4; t < L; t += 0.8) { const q = at(a, b, t / L, 0.4, nn); I.tint2.add(q[0], q[1], 6.15, ry, 0.42, 2.6, 0.3, (Math.round(t / 0.8) % 2) ? 0x8f969c : 0x7b8288); }
-      I.tint2.add(m[0], m[1], 4.75, ry, L + 0.6, 0.3, 1.2, 0xb9b6ae);
-      for (const e of [-495, -482, -472.5]) { const t = (e - a[0]) / (b[0] - a[0]), q = at(a, b, t, 0.6, nn); I.tint2.add(q[0], q[1], 2.3, ry, 0.7, 4.6, 0.7, 0xb3b0a8); }
+      I.tint2.add(m[0], m[1], 5.35, ry, L + 0.6, 0.3, 1.2, 0xb9b6ae);
+      for (const e of [-495, -482, -472.5]) { const t = (e - a[0]) / (b[0] - a[0]), q = at(a, b, t, 0.6, nn); I.tint2.add(q[0], q[1], 2.525, ry, 0.7, 5.05, 0.7, 0xb3b0a8); }
       const sq = at(a, b, 0.62, 0.62, nn); sign('market gates', '#a24a36', '#ffffff', sq[0], sq[1], 10.2, ry, 9, 1.4);
       /* curved glass entrance at the SE corner (Regent Road end), overhanging the street */
       { const c = [-503.2, 409.6], w = warp(c[0], c[1]), th0 = Math.atan2(0.6, 0.8) - 0.95, g = new T.Mesh(new T.CylinderGeometry(6.5, 6.5, 6.2, 14, 1, true, th0, 1.9), new T.MeshLambertMaterial({ color: 0x86b4cf, transparent: true, opacity: 0.6, side: T.DoubleSide }));
-        g.position.set(w.x, 6.7, w.z); root.add(g); const lid = new T.Mesh(new T.CylinderGeometry(7.0, 7.0, 0.35, 14, 1, false, th0, 1.9), M(0xd8d8d4)); lid.position.set(w.x, 9.95, w.z); root.add(lid);
-        const sof = lid.clone(); sof.position.y = 3.45; root.add(sof); for (let k = 0; k <= 6; k++) { const th = th0 + k * 1.9 / 6; I.black.add(c[0] + Math.sin(th) * 6.55, c[1] - Math.cos(th) * 6.55, 6.7, 0, 0.1, 6.2, 0.1); } }
+        g.position.set(w.x, 8.5, w.z); root.add(g); const lid = new T.Mesh(new T.CylinderGeometry(7.0, 7.0, 0.35, 14, 1, false, th0, 1.9), M(0xd8d8d4)); lid.position.set(w.x, 11.75, w.z); root.add(lid);
+        const sof = lid.clone(); sof.position.y = 5.425; root.add(sof); for (let k = 0; k <= 6; k++) { const th = th0 + k * 1.9 / 6; I.black.add(c[0] + Math.sin(th) * 6.55, c[1] - Math.cos(th) * 6.55, 8.5, 0, 0.1, 6.2, 0.1); } }
       /* parked double-decker on the bus apron (clear of the moving-bus route and the v65 single-decker) */
       { const e = -494.5, n = 452; I.tint2.add(e, n, 2.25, Math.PI / 2, 11, 3.9, 2.55, 0xf2f2f0); I.tint2.add(e, n, 0.55, Math.PI / 2, 11.05, 0.6, 2.6, 0x5b2a86); I.tint2.add(e, n, 2.15, Math.PI / 2, 10.2, 0.85, 2.62, 0x1b2430); I.tint2.add(e, n, 3.6, Math.PI / 2, 10.2, 0.85, 2.62, 0x1b2430); I.tint2.add(e, n, 4.24, Math.PI / 2, 10.9, 0.12, 2.5, 0xdcdcd8); I.tint2.add(e, n - 5.52, 1.6, Math.PI / 2, 0.06, 2.0, 2.2, 0x1b2430); solid([[e - 1.3, n - 5.6], [e + 1.3, n - 5.6], [e + 1.3, n + 5.6], [e - 1.3, n + 5.6]]); }
     });

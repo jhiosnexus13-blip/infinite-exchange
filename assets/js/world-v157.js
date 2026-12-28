@@ -103,7 +103,7 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
       tourV: 45 },
     heli: {
       takeoff: [{ v: 5, pts: [[PADS[0][0], PADS[0][1], 0], [PADS[0][0], PADS[0][1], 25]] }, { v: 18, pts: [[PADS[0][0], PADS[0][1], 25], [-980, 3600, 50], [-1180, 3560, 70]] }],
-      land: [{ v: 32, pts: [['@'], [-750, 3560, 80], [PADS[0][0] + 20, PADS[0][1], 25], [PADS[0][0], PADS[0][1], 14]] }, { v: 4, pts: [[PADS[0][0], PADS[0][1], 14], [PADS[0][0], PADS[0][1], 0]] }],
+      land: [{ v: 32, pts: [['@'], [-750, 3560, 80]] }, { v: 18, pts: [[-750, 3560, 80], [PADS[0][0] + 20, PADS[0][1], 25], [PADS[0][0], PADS[0][1], 14]] }, { v: 4, pts: [[PADS[0][0], PADS[0][1], 14], [PADS[0][0], PADS[0][1], 0]] }],
       tourV: 35 } };
   const st = { mode: 'parked', k: null, q: [], leg: null, s: 0, yaw: 0, spd: 0, vy: 0, x: 0, y: 0, z: 0, keys: {}, done: null, t: 0 };
   info.st = st;

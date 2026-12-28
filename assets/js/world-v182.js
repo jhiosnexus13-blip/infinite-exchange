@@ -80,14 +80,16 @@ export function initV182({ T, S, warp, fx }) {
       info.tug = spot;
     }).catch(e => { tugTry = false; info.err = (info.err ? info.err + '; ' : '') + 'tug ' + e; });
   }
-  let wait = 0;
+  let wait = 0, retryAcc = 0;
   return { info, update(t, dt) {
-    wait += dt || 0;
-    if (wait > 40) return;
-    const plane = S.getObjectByName('v157-plane'), heli = S.getObjectByName('v157-heli');
-    dress(plane, '/assets/models/v182-light-plane.glb', name => /propeller/i.test(name) ? ['z', 40] : null);
-    dress(heli, '/assets/models/v182-light-heli.glb', name => /main[ _-]?rotor/i.test(name) ? ['y', 30] : /tail[ _-]?rotor/i.test(name) ? ['x', 50] : null);
-    if (wait > 4) { dressBoats(); placeTug(); }
+    wait += dt || 0; retryAcc += dt || 0;
+    if (wait < 40 || retryAcc >= 2.0) {
+      if (retryAcc >= 2.0) retryAcc = 0;
+      const plane = S.getObjectByName('v157-plane'), heli = S.getObjectByName('v157-heli');
+      dress(plane, '/assets/models/v182-light-plane.glb', name => /propeller/i.test(name) ? ['z', 40] : null);
+      dress(heli, '/assets/models/v182-light-heli.glb', name => /main[ _-]?rotor/i.test(name) ? ['y', 30] : /tail[ _-]?rotor/i.test(name) ? ['x', 50] : null);
+      if (wait > 2) { dressBoats(); placeTug(); }
+    }
     for (const [o, ax, w] of spins) o.rotation[ax] += w * (dt || 0);
   } };
 }

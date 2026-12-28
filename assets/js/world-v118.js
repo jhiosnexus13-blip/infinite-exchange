@@ -8,7 +8,7 @@
 export function initV118(o) {
   const { T, S, LITE, LOW, fx } = o;
   const info = { townhall: 0 };
-  if (window.IE_V118_TOWNHALL === false || window.IE_V139_TOWNHALL_OLD !== true) { /* v139: full Town Hall model in world-v139.js replaces this tower */ info.off = true; return { info, update() {} }; }
+  if (window.IE_V118_TOWNHALL !== false && window.IE_V139_TOWNHALL_OLD === true) {
   const g = new T.Group(); g.name = 'v118-townhall-tower'; window.__v118 = info;
   /* NE frontage edge (-773,298)->(-750,275); 2.5/7 along from the right-hand (NW) end, inset 1.8 m: world x=e, z=-n */
   g.position.set(-766.6, 0, -288.0); g.rotation.y = Math.PI / 4;
@@ -31,6 +31,7 @@ export function initV118(o) {
   const dome = new T.Mesh(new T.SphereGeometry(2.0, LOW ? 10 : 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), lead); dome.position.set(0, 31.9, 0); dome.scale.y = 0.9; g.add(dome);
   const fin = new T.Mesh(new T.ConeGeometry(0.18, 1.6, 8), lead); fin.position.set(0, 34.0 - 0.8 + 0.0, 0); g.add(fin); /* tip at ~34 m (110 ft) */
   S.add(g); info.townhall = 1;
+  }
   /* ---------- v118: one path past North Denes school, not two ----------
      v115 built a raised alley (up to ~0.9 m) from the Jellicoe underpass east to the Iron Duke; v116 then laid its own
      paved school path (~0.15 m) along almost the same line. Both were visible (overlap / waste) and the two walk-height
@@ -64,8 +65,10 @@ export function initV118(o) {
      One calm water surface per polygon, levelled to the LIDAR channel floor (+5 cm). Islets / footbridges (v85) stay. */
   if (window.IE_V118_WATERWAYS !== false) {
     const build = (tries = 0) => {
-      const polys = fx && fx.wwPolys; const H = fx && fx.earth && fx.earth.heightAt;
-      if (!polys || (!H && tries < 30)) return setTimeout(() => build(tries + 1), 500);
+      const wwPolys = (fx && fx.wwPolys) || []; const inlandPolys = (fx && fx.inlandWaterPolys) || [];
+      const polys = wwPolys.concat(inlandPolys); const H = fx && fx.earth && fx.earth.heightAt;
+      if (!polys.length && tries < 30) return setTimeout(() => build(tries + 1), 500);
+      if (!H && tries < 30) return setTimeout(() => build(tries + 1), 500);
       if (!polys.length) return;
       const mat = (LITE || LOW) ? new T.MeshLambertMaterial({ color: 0x2c5a60 }) : new T.MeshStandardMaterial({ color: 0x2b5960, roughness: 0.08, metalness: 0.15 });
       const ww = new T.Group(); ww.name = 'v118-waterways-water';

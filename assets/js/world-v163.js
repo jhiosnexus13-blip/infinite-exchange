@@ -8,7 +8,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const info = { errs: [], rides: [] }; window.__fx163 = info;
   if (window.IE_V163 === false) { info.off = true; return { info, update() {} }; }
   const grp = new T.Group(); grp.name = 'v163'; S.add(grp);
-  const gAt = (x, z) => { for (const f of window.__groundParts || []) { try { const v = f(x, z, 2); if (v != null) return v; } catch (e) {} } return 0; };
+  const gAt = (x, z, yRef = 2) => { for (const f of window.__groundParts || []) { try { const v = f(x, z, yRef); if (v != null) return v; } catch (e) {} } return 0; };
+  const roadY = (x, z, mode = 0) => gAt(x, z, mode === 1 ? 12 : mode === -1 ? 0.2 : 1.5);
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const BX = new T.BoxGeometry(1, 1, 1);
   const mat = c => new T.MeshBasicMaterial({ color: c });
@@ -19,8 +20,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 64px Arial,sans-serif';
     const lines = String(text).split('\n'); lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.5) / lines.length, c.width * 0.92));
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }));
-    const [x, z] = W(e, n); m.position.set(x, gAt(x, z) + lift, z); m.rotation.y = yaw; grp.add(m); return m;
+    const sg = new T.Group(); const sm = new T.MeshBasicMaterial({ map: t, side: T.FrontSide });
+    const f = new T.Mesh(new T.PlaneGeometry(w, h), sm); f.position.z = 0.02; sg.add(f);
+    const b = new T.Mesh(new T.PlaneGeometry(w, h), sm); b.position.z = -0.02; b.rotation.y = Math.PI; sg.add(b);
+    const [x, z] = W(e, n); sg.position.set(x, gAt(x, z) + lift, z); sg.rotation.y = yaw; grp.add(sg); return sg;
   };
   const ribbon = (pts, width, color, lift = 0.08) => { for (let i = 0; i < pts.length - 1; i++) {
     const [x0, z0] = W(pts[i][0], pts[i][1]), [x1, z1] = W(pts[i + 1][0], pts[i + 1][1]);
@@ -35,10 +38,11 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     const L = cum[cum.length - 1] || 1;
     const at = s => { s = ((s % L) + L) % L; let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
       const a = wpts[lo], b = wpts[Math.min(hi, wpts.length - 1)], f = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
-      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z }; };
+      const mode = (a.mode === -1 || b.mode === -1) ? -1 : (a.mode === 1 || b.mode === 1) ? 1 : 0;
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z, mode }; };
     return { L, at };
   }
-  const enPath = pts => fromWorld(pts.map(([e, n, y]) => { const [x, z] = W(e, n); return { x, z, y: y == null ? gAt(x, z) : y }; }));
+  const enPath = (pts, modes) => fromWorld(pts.map(([e, n, y], idx) => { const [x, z] = W(e, n); const mode = modes ? (modes[idx] || 0) : 0; return { x, z, y: y == null ? roadY(x, z, mode) : y, mode }; }));
   function loopPath(e, n, rx, rn, base, amp) {
     const [cx, cz] = W(e, n), pts = [];
     for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rn;
@@ -151,7 +155,8 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       if (!road || !road.path || road.path.length < 2) continue;
       const r = { id: s.id, name: s.name, open: s.open, speed: s.speed, stops: road.stops };
       const chain = road.path.concat(road.path.slice(1, -1).reverse());
-      r.path = enPath(chain);
+      const mArr = Array.isArray(road.modes) ? road.modes.concat(road.modes.slice(1, -1).reverse()) : null;
+      r.path = enPath(chain, mArr);
       r.worldStops = r.stops.map(([e, n, name]) => { const [x, z] = W(e, n); return { x, z, e, n, name }; });
       ROUTES.push(r);
       for (let k = 0; k < 2; k++) {
@@ -264,14 +269,14 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     cars.forEach(c => { if (!(seat && seat.ride === c)) c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); c.car.rotation.y = yawOf(q); });
     const rq = rail.at(railBus.s); dmu.position.set(rq.x, rq.y + 0.2, rq.z); dmu.rotation.y = yawOf(rq);
     if (railBus.wait > 0) railBus.wait -= dt; else railBus.s += dt * 9;
-    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const q2 = b.route.path.at(b.s + 8); b.g.position.set(q.x, q.y, q.z); b.g.rotation.y = Math.atan2(q2.x - q.x, q2.z - q.z); b.since += dt;
+    buses.forEach(b => { if (b.wait > 0) b.wait -= dt; else b.s += dt * b.route.speed; const q = b.route.path.at(b.s); const qF = b.route.path.at(b.s + 4.5); const qR = b.route.path.at(b.s - 4.5); const dx = qF.x - qR.x, dz = qF.z - qR.z, dl = Math.hypot(dx, dz) || 1; const off = q.mode === -1 ? 0 : 1.5; const lx = (dz / dl) * off, lz = (-dx / dl) * off; const yF = roadY(qF.x + lx, qF.z + lz, qF.mode), yR = roadY(qR.x + lx, qR.z + lz, qR.mode); b.g.position.set(q.x + lx, (yF + yR) * 0.5, q.z + lz); b.g.rotation.order = 'YXZ'; b.g.rotation.y = Math.atan2(dx, dz); b.g.rotation.x = -Math.atan2(yF - yR, 9); b.since += dt;
       if (b.wait <= 0) { const hit = b.route.worldStops.find(s => Math.hypot(s.x - q.x, s.z - q.z) < 7); if (hit && b.since > 12) { b.wait = 4; b.since = 0; b.at = hit.name; if (seat && seat.bus === b && b.bell) { b.bell = false; alight(); } } } });
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
     if (seat) {
       window.__trainRiding = true;
       if (seat.bus) { const b = seat.bus; b.g.updateMatrixWorld(true); const v = b.g.userData.seat.clone(); p.pos.copy(b.g.localToWorld(v));
         if (seat.busYaw == null) seat.busYaw = b.g.rotation.y; const look = p.yaw - seat.busYaw; p.yaw = b.g.rotation.y + look; seat.busYaw = b.g.rotation.y; }
-      else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 1.7, q.z); }
+      else if (seat.rail) { const q = rail.at(railBus.s); p.pos.set(q.x, q.y + 2.15, q.z); }
       else if (seat.ride === gallop) { const a = gallop.a, x = gallop.root.position.x + Math.cos(a) * 3.6, z = gallop.root.position.z + Math.sin(a) * 3.6; p.pos.set(x, gallop.root.position.y + 2.1, z); }
       else if (seat.ride && seat.ride.path) { const c = seat.ride; c.s += dt * c.speed; const q = c.path.at(c.s); c.car.position.set(q.x, q.y + 0.7, q.z); p.pos.set(q.x, q.y + 1.5, q.z); }
       else if (seat.ride === drop) { p.pos.set(drop.x, drop.car.position.y + 0.8, drop.z); }

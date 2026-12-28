@@ -325,6 +325,7 @@ export function initV116(o) {
     const sky = S.getObjectByName('skyline'); if (sky) take(sky);
     if (fx.clusters) fx.clusters.forEach(c => take(c.grp));
     if (fx.feature && fx.feature.grp) take(fx.feature.grp);
+    if (fx.neonPaths) take(fx.neonPaths);
     const nt = S.getObjectByName('newtown-streets'); /* keep streets; neon lines are scene-level */
     S.traverse(o => {
       if (o.userData && (o.userData.v116 || o.userData.v116keep)) return;
@@ -333,6 +334,7 @@ export function initV116(o) {
         const sc = (o.scale && Math.max(o.scale.x, o.scale.y)) || 1;
         if (sc > 2 || o.position.y > 8) take(o);
       }
+      if (o.isMesh && o.material && !Array.isArray(o.material) && (o.material === fx.pathMat || (o.material.blending === T.AdditiveBlending && o.position && Math.hypot(o.position.x, o.position.z - 22) < 60 && !(o.parent && o.parent.name && /v188|v116|lamp/i.test(o.parent.name))))) { take(o); }
       if (o.isLineSegments && o.material && o.material.blending === T.AdditiveBlending && !o.userData.v116) {
         /* neon rails / holo edges, not our furniture */
         if (o.parent && (o.parent.name === 'v69' || o.parent.name === 'v115-bridges' || o.parent.name === 'v116')) return;
@@ -993,8 +995,8 @@ export function initV116(o) {
         sky.material.uniforms.rayleigh.value = 0.25;
       }
       if (S.fog) { S.fog.color.setHex(0x141a28); S.fog.density = phone ? 0.0011 : 0.00085; }
-      if (R && R.toneMappingExposure != null) R.toneMappingExposure = Math.max(R.toneMappingExposure || 0, 0.72);
-      if (hemi) hemi.intensity = 0.16 + (1 - gloom) * 0.08;
+      if (R && R.toneMappingExposure != null) R.toneMappingExposure = Math.max(R.toneMappingExposure || 0, 0.85);
+      if (hemi) hemi.intensity = 0.38 + (1 - gloom) * 0.12;
       if (S.background && S.background.isColor) S.background.setHex(0x10141e);
     }
   }

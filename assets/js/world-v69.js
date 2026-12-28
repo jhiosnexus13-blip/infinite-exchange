@@ -155,7 +155,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       if (cut) { const m = Wpt(cut[0], cut[1]); wallQ(a, m, h, h + pitch.rise); wallQ(m, b, h + pitch.rise, h); continue; }
       if (!mgOpen) { wallQ(a, b, h, h); continue; }
       const L = Math.hypot(b.x - a.x, b.z - a.z), np = Math.max(1, Math.ceil(L / 1.0));
-      const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.0) return true; } return false; }); };
+      const open = f => { const e = a.x + (b.x - a.x) * f, nn = -(a.z + (b.z - a.z) * f); return MG_LANES.some(pl => { for (let q = 0; q < pl.length - 1; q++) { const A = pl[q], B = pl[q + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let u = ((e - A[0]) * dx + (nn - A[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; if (Math.hypot(e - A[0] - u * dx, nn - A[1] - u * dy) < 4.8) return true; } return false; }); };
       for (let q = 0; q < np; q++) { const f0 = q / np, f1 = (q + 1) / np; if (open((f0 + f1) / 2)) continue; wallQ({ x: a.x + (b.x - a.x) * f0, z: a.z + (b.z - a.z) * f0 }, { x: a.x + (b.x - a.x) * f1, z: a.z + (b.z - a.z) * f1 }, h, h); } }
     if (!pitch) {
       let tri; try { tri = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q.x, q.z)), []); } catch { tri = []; } const k = t.v.length / 3; for (const q of Q) { t.v.push(q.x, h + 0.02, q.z); t.c.push(C.r, C.g, C.b); } for (const q of tri) t.i.push(k + q[0], k + q[1], k + q[2]);

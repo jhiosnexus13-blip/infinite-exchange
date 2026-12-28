@@ -51,3 +51,8 @@ All new v188 assets are committed directly to this repository under **CC0 1.0 Un
   - Source: https://polyhaven.com/a/jacaranda_tree
   - Licence: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
   - Placed on the south grass bank of the Bure Park ornamental lake, in honour of Bobbie Evans.
+
+## 7. Ambient Audio Loops (Original Procedural Synthesis — CC0 1.0)
+- `assets/audio/v188/{seafront,pleasure-beach,town-centre,river-quay,park-day,park-night,main-roads}.mp3`
+  - Seamless 10-second ambient soundscape loops (64 kbps MP3, ~78 KB each) generated for Infinite Exchange Great Yarmouth areas.
+  - Licence: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/

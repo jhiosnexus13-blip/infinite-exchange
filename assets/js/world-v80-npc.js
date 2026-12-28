@@ -67,9 +67,9 @@ export function initNpc(o) {
   idler('quiet', 212, -488 + 0, 230, -488, { y: 1.5 }); walker('quiet', [[100, -492], [185, -492]], { y: 1.5, loop: false, style: 'jacket' });
   // ---- boats on real water: scan around the Yare (Haven Bridge) and the Bure (Acle New Road) for river cells ----
   const boats = []; const boatAt = (e0, n0) => { const H = fx.waterHit; if (!H) return false; for (let d = 0; d < 200; d += 6) for (const s of [1, -1]) { const e = e0 + s * d; if (H(e, n0) && H(e, n0 + 30) && H(e, n0 - 30)) {
-      const g = new T.Group(); const hull = new T.Mesh(BX, M(pick([0xf0f0ea, 0x2a5a8a, 0xb83a2a]))); hull.scale.set(1.6, 0.5, 4.2); hull.position.y = 0.2; g.add(hull); const p1 = person(pick(STY), 0.9); p1.g.position.set(0, -0.2, 0.6); p1.legs.forEach(l => l.rotation.x = -1.4); g.add(p1.g);
+      const g = new T.Group(); g.name = 'v80-boat'; g.userData.v80boat = true; const hull = new T.Mesh(BX, M(pick([0xf0f0ea, 0x2a5a8a, 0xb83a2a]))); hull.scale.set(1.6, 0.5, 4.2); hull.position.y = 0.2; g.add(hull); const p1 = person(pick(STY), 0.9); p1.g.position.set(0, -0.2, 0.6); p1.legs.forEach(l => l.rotation.x = -1.4); g.add(p1.g);
       if (rnd() < 0.6) { const p2 = person(undefined, 0.9); p2.g.position.set(0, -0.2, -0.9); p2.legs.forEach(l => l.rotation.x = -1.4); g.add(p2.g); } root.add(g); boats.push({ g, e, n0, ph: rnd() * 6 }); info.boats++; return true; } } return false; };
-  setTimeout(() => { for (const [e, n] of [[-967, 300], [-975, 420], [-960, 180], [-940, 973], [-930, 1060]]) boatAt(e, n); }, 4000);
+  const spawnBoats = (tries = 0) => { if (!fx.waterHit) { if (tries < 40) setTimeout(() => spawnBoats(tries + 1), 500); return; } if (boats.length) return; for (const [e, n] of [[-967, 300], [-975, 420], [-960, 180], [-940, 973], [-930, 1060]]) boatAt(e, n); }; setTimeout(spawnBoats, 1500);
   // ---- v114: generic repeated arcade fronts REMOVED (Joseph: seafront was flooded with filler).
   // Named Marine Parade fronts (Leisureland, Empire, Gold Rush, Magic City, Cash Casino, Joyland) stay in world-v85.
   // Gaps are the real OSM buildings / plain frontage. Restore the old glow strip with IE_V114_ARCADE_GLOW=true.

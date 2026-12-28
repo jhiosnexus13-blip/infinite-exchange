@@ -259,13 +259,14 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       const maxXZ = Math.max(sz.x, sz.z) || 1;
       const k = cm.targetLen / maxXZ;
       sc.scale.setScalar(k);
+      // Rotate BEFORE measuring box so centering/grounding is exact
+      if (sz.x > sz.z) sc.rotation.y = Math.PI / 2;
+      sc.updateMatrixWorld(true);
       const box2 = new T.Box3().setFromObject(sc);
       const c2 = box2.getCenter(new T.Vector3());
       sc.position.set(-c2.x, -box2.min.y, -c2.z);
       const wrap = new T.Group();
       wrap.add(sc);
-      // If length is along X, rotate 90 deg so length aligns with Z (same as v69 ry)
-      if (sz.x > sz.z) sc.rotation.y = Math.PI / 2;
       res({ wrap, van: cm.van });
     }, undefined, () => res(null));
   }))).then((loaded) => {
@@ -306,16 +307,50 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 4. ONE People Layer: CC0 Quaternius Rigged Animated Humanoid GLBs ---------------- */
   const walkGrp = new T.Group(); walkGrp.name = 'v188-walkers'; root.add(walkGrp);
-  const CLOTHES = [
-    { main: 0x2c3e50, joint: 0x1b242c }, // navy jacket, dark trousers
-    { main: 0x4a5568, joint: 0x23272e }, // slate coat
-    { main: 0x5c3a2e, joint: 0x2a2420 }, // brown jacket
-    { main: 0x2f4f3e, joint: 0x1e2622 }, // dark olive parka
-    { main: 0x6b2c35, joint: 0x222024 }, // burgundy coat
-    { main: 0x3b4d63, joint: 0x1d232b }, // steel blue hoodie
-    { main: 0x524b42, joint: 0x242220 }, // taupe coat
-    { main: 0x2a2e35, joint: 0x181a1e }, // charcoal jacket
+  // Varied everyday outfits (long sleeves, no visible tattoos), natural skin & hair tones, no real likenesses
+  const PEOPLE_PALETTES = [
+    { hair: 0x241912, skin: 0xe8be9e, top: 0x283a4e, bottom: 0x1e2530, shoe: 0x1a1a1c },
+    { hair: 0x6b4423, skin: 0xf0cbb0, top: 0x6e2b36, bottom: 0x252a34, shoe: 0x2e231c },
+    { hair: 0xc9a35a, skin: 0xf2cfb6, top: 0x2f4f3e, bottom: 0x2b3340, shoe: 0xd8d6d0 },
+    { hair: 0x141313, skin: 0x8d5a3b, top: 0xc29238, bottom: 0x1e2228, shoe: 0x18181a },
+    { hair: 0x3b2618, skin: 0xd49c74, top: 0x3b5978, bottom: 0x3a3630, shoe: 0x22201e },
+    { hair: 0x8c8a86, skin: 0xeac2a4, top: 0x4f4a44, bottom: 0x26282e, shoe: 0x1c1c1e },
+    { hair: 0x7c341d, skin: 0xf4d4bc, top: 0x224a52, bottom: 0x1c222a, shoe: 0x2d241e },
+    { hair: 0x1a1614, skin: 0x623b24, top: 0x8f3e2e, bottom: 0x22252b, shoe: 0xdcdad4 },
+    { hair: 0x4f3622, skin: 0xe4b592, top: 0x525866, bottom: 0x2a3548, shoe: 0x1a1b1e },
+    { hair: 0xa88248, skin: 0xedcab0, top: 0xd8d0c2, bottom: 0x2a384c, shoe: 0x332820 },
+    { hair: 0x2a1e17, skin: 0xc68e66, top: 0x3b4d3b, bottom: 0x202226, shoe: 0x19191b },
+    { hair: 0x563925, skin: 0xdfae8a, top: 0x563a5c, bottom: 0x242830, shoe: 0xc8c6c0 },
   ];
+
+  function makePersonMat(pal, refMinY, refH) {
+    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.03 });
+    const cHair = new T.Color(pal.hair), cSkin = new T.Color(pal.skin), cTop = new T.Color(pal.top), cBot = new T.Color(pal.bottom), cShoe = new T.Color(pal.shoe);
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uMinY = { value: refMinY };
+      sh.uniforms.uH = { value: refH };
+      sh.uniforms.uHair = { value: cHair };
+      sh.uniforms.uSkin = { value: cSkin };
+      sh.uniforms.uTop = { value: cTop };
+      sh.uniforms.uBot = { value: cBot };
+      sh.uniforms.uShoe = { value: cShoe };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vBindH;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindH = (position.y - uMinY) / max(0.01, uH);');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uMinY;\nuniform float uH;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vBindH;\nuniform vec3 uHair;\nuniform vec3 uSkin;\nuniform vec3 uTop;\nuniform vec3 uBot;\nuniform vec3 uShoe;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 pCol = uShoe;
+          if (vBindH > 0.895) pCol = uHair;
+          else if (vBindH > 0.785) pCol = uSkin;
+          else if (vBindH > 0.475) pCol = uTop;
+          else if (vBindH > 0.065) pCol = uBot;
+          diffuseColor.rgb *= pCol;`);
+    };
+    m.customProgramCacheKey = () => 'v188-person-bands';
+    return m;
+  }
 
   let walkerGltf = null;
   const animWalkers = [];
@@ -328,27 +363,61 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     info.errs.push('walker-glb: ' + (e && e.message || e));
   });
 
-  function roadData() {
-    return (fx.v69 && fx.v69.roads) || window.__roadsV69 || (fx.v121 && fx.v121.roads) || null;
-  }
-
-  // Fixed key-area pavement patrol loops (e0,n0 -> e1,n1) so Market Gates, Madden, Sturdee, Newtown Park & Seafront ALWAYS have live animated walkers
+  // Fixed pavement patrol loops (all verified clear of roads & buildings)
   const KEY_LOOPS = [
-    // Market Gates
+    // Market Gates open apron & paved walkways
     [-512, 444, -496, 444], [-510, 462, -496, 462], [-506, 434, -504, 476], [-494, 438, -494, 468],
-    // Regent Rd / Troll Cart
-    [-490, 386, -420, 386], [-450, 392, -390, 392],
-    // Seafront / Britannia Pier deck (y=1.5) & Marine Parade
-    [200, 514, 310, 514, 1.5], [210, 506, 295, 506, 1.5], [22, 480, 18, 360], [8, 460, 4, 320],
+    // Regent Rd clear pedestrian spine (clear of #443/#446)
+    [-485, 380, -420, 380], [-455, 382, -395, 382],
+    // Seafront / Britannia Pier clear deck edges (y=1.5, clear of #598) & Marine Parade promenades (off carriageway)
+    [205, 518.5, 305, 518.5, 1.5], [215, 503.5, 295, 503.5, 1.5], [28.5, 480, 25.0, 360], [13.5, 460, 10.5, 320],
     // Sturdee Avenue pavements (east & west kerb)
     [-128.0, 2450, -127.6, 2530], [-136.0, 2455, -135.6, 2535], [-139.0, 2436, -148.0, 2425],
     // Beatty Road / Madden Avenue corner
     [-217.5, 2555, -217.5, 2635], [-227.0, 2560, -227.0, 2638], [-218.0, 2395, -218.5, 2455],
-    // Newtown Park / Youth Centre
-    [-98, 2396, -62, 2396], [-92, 2418, -68, 2418], [-80, 2270, -42, 2270],
-    // Iron Duke / North Drive
+    // Newtown Park / Youth Centre & Bure Park
+    [-98, 2396, -62, 2396], [-92, 2418, -68, 2418], [-80, 2270, -42, 2270], [-795, 2836, -772, 2836],
+    // Iron Duke / North Drive pavement
     [152, 2665, 152, 2720], [140, 2675, 140, 2715],
   ];
+
+  // Dedicated chatting pairs (e, n, facing angle) & phone idlers
+  const CHAT_PAIRS = [
+    [-500, 446, 0.3], [-440, 381, 0.8], [26.5, 415, 1.4], [-86, 2404, 0.5]
+  ];
+  const PHONE_IDLERS = [
+    [-503, 456, 1.2], [27.0, 450, -1.3], [-131, 2472, 0.4], [-789, 2838, 0.1]
+  ];
+
+  function makeWalkerInstance(idx, refMinY, refH, walkClip, formalClip, idleClip) {
+    const clone = SkeletonUtils.clone(walkerGltf.scene);
+    const pal = PEOPLE_PALETTES[idx % PEOPLE_PALETTES.length];
+    const pMat = makePersonMat(pal, refMinY, refH);
+    clone.traverse((o) => {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.castShadow = !phone;
+        o.receiveShadow = true;
+        o.material = pMat;
+      }
+    });
+    const targetH = 1.63 + ((idx * 37) % 19) * 0.01;
+    clone.scale.setScalar(targetH / refH);
+    const bones = {};
+    clone.traverse((o) => {
+      if (o.isBone && /^(DEF-head|DEF-neck|DEF-upper_arm\.R|DEF-forearm\.R|DEF-hand\.R)$/.test(o.name)) {
+        bones[o.name] = o;
+      }
+    });
+    const mixer = new T.AnimationMixer(clone);
+    const walkAct = mixer.clipAction((idx % 3 === 0) ? formalClip : walkClip);
+    const idleAct = idleClip ? mixer.clipAction(idleClip) : walkAct;
+    walkAct.timeScale = 0.82 + ((idx * 13) % 9) * 0.05;
+    walkAct.time = (idx * 0.47) % (walkClip.duration || 1);
+    idleAct.time = (idx * 0.61) % ((idleClip && idleClip.duration) || 1);
+    walkGrp.add(clone);
+    return { clone, mixer, walkAct, idleAct, bones };
+  }
 
   function buildWalkers() {
     if (walkersBuilt || !walkerGltf) return;
@@ -357,56 +426,81 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       || walkerGltf.animations.find(a => a.name === 'Walk_Formal_Loop')
       || walkerGltf.animations[0];
     const formalClip = walkerGltf.animations.find(a => a.name === 'Walk_Formal_Loop') || walkClip;
+    const idleClip = walkerGltf.animations.find(a => a.name === 'Idle_Loop') || walkClip;
     if (!walkClip) { info.errs.push('walker-no-clip'); return; }
 
-    // Measure source height once
     const refBox = new T.Box3().setFromObject(walkerGltf.scene);
     const refH = (refBox.max.y - refBox.min.y) || 1.8;
+    const refMinY = refBox.min.y;
 
-    const total = phone ? 16 : LITE ? 20 : 32;
-    for (let i = 0; i < total; i++) {
-      const clone = SkeletonUtils.clone(walkerGltf.scene);
-      const pal = CLOTHES[i % CLOTHES.length];
-      const matMain = new T.MeshStandardMaterial({ color: pal.main, roughness: 0.82, metalness: 0.04 });
-      const matJoint = new T.MeshStandardMaterial({ color: pal.joint, roughness: 0.86, metalness: 0.04 });
-      clone.traverse((o) => {
-        if (o.isMesh) {
-          o.frustumCulled = false;
-          o.castShadow = !phone;
-          o.receiveShadow = true;
-          const mname = (o.material && o.material.name) || '';
-          o.material = /joint/i.test(mname) ? matJoint : matMain;
-        }
-      });
-      const targetH = 1.66 + ((i * 37) % 15) * 0.01;
-      clone.scale.setScalar(targetH / refH);
-
-      const mixer = new T.AnimationMixer(clone);
-      const clip = (i % 3 === 0) ? formalClip : walkClip;
-      const action = mixer.clipAction(clip);
-      action.timeScale = 0.88 + (i % 5) * 0.06;
-      action.time = (i * 0.43) % (clip.duration || 1);
-      action.play();
-
+    const totalWalkers = phone ? 14 : LITE ? 18 : 26;
+    let idx = 0;
+    for (let i = 0; i < totalWalkers; i++, idx++) {
+      const inst = makeWalkerInstance(idx, refMinY, refH, walkClip, formalClip, idleClip);
+      inst.walkAct.play();
       const loop = KEY_LOOPS[i % KEY_LOOPS.length];
       const a = W(loop[0], loop[1]), b = W(loop[2], loop[3]);
       const fixY = loop.length >= 5 ? loop[4] : null;
-      const t0 = ((i * 0.37) % 1);
-      walkGrp.add(clone);
       animWalkers.push({
-        obj: clone,
-        mixer,
-        ax: a[0], az: a[1],
-        bx: b[0], bz: b[1],
+        kind: 'walk',
+        state: 'walk',
+        stateT: 8 + (i % 7) * 3.5,
+        obj: inst.clone,
+        mixer: inst.mixer,
+        walkAct: inst.walkAct,
+        idleAct: inst.idleAct,
+        bones: inst.bones,
+        ax: a[0], az: a[1], bx: b[0], bz: b[1],
         fixY,
-        t: t0,
+        t: ((i * 0.37) % 1),
         dir: i % 2 ? 1 : -1,
-        sp: 1.15 + (i % 4) * 0.14
+        sp: 0.96 + ((i * 7) % 6) * 0.11,
+        ph: i * 1.37
+      });
+    }
+
+    // Chatting pairs (standing, facing each other, Idle_Loop + conversational gestures)
+    const pairCount = phone ? 2 : CHAT_PAIRS.length;
+    for (let p = 0; p < pairCount; p++) {
+      const [ce, cn, ang] = CHAT_PAIRS[p];
+      const sep = 0.58;
+      for (const side of [-1, 1]) {
+        const inst = makeWalkerInstance(idx++, refMinY, refH, walkClip, formalClip, idleClip);
+        inst.idleAct.play();
+        const [wx, wz] = W(ce + Math.cos(ang) * sep * side, cn + Math.sin(ang) * sep * side);
+        const yaw = Math.atan2(-Math.cos(ang) * side, Math.sin(ang) * side);
+        animWalkers.push({
+          kind: 'chat', state: 'chat', stateT: 0,
+          obj: inst.clone, mixer: inst.mixer, walkAct: inst.walkAct, idleAct: inst.idleAct, bones: inst.bones,
+          ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 1.9
+        });
+      }
+    }
+
+    // On-the-phone idlers (Idle_Loop + arm raised with small phone)
+    const phoneCount = phone ? 2 : PHONE_IDLERS.length;
+    const phoneMat = new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.35, metalness: 0.5 });
+    const phoneGeo = new T.BoxGeometry(0.075, 0.15, 0.015);
+    for (let k = 0; k < phoneCount; k++) {
+      const [pe, pn, yaw] = PHONE_IDLERS[k];
+      const inst = makeWalkerInstance(idx++, refMinY, refH, walkClip, formalClip, idleClip);
+      inst.idleAct.play();
+      if (inst.bones['DEF-hand.R']) {
+        const phMesh = new T.Mesh(phoneGeo, phoneMat);
+        phMesh.position.set(0, 0.05, 0.03);
+        inst.bones['DEF-hand.R'].add(phMesh);
+      }
+      const [wx, wz] = W(pe, pn);
+      animWalkers.push({
+        kind: 'phone', state: 'phone', stateT: 0,
+        obj: inst.clone, mixer: inst.mixer, walkAct: inst.walkAct, idleAct: inst.idleAct, bones: inst.bones,
+        ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 2.1
       });
     }
     info.walkers = animWalkers.length;
   }
 
+  let walkClock = 0;
   function stepWalkers(dt) {
     if (!animWalkers.length) return;
     const lvl = gfx();
@@ -416,27 +510,73 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const px = P && P.pos ? P.pos.x : 0;
     const pz = P && P.pos ? P.pos.z : 0;
     const dStep = Math.min(dt, 0.05);
+    walkClock += dStep;
 
     for (let i = 0; i < animWalkers.length; i++) {
       const w = animWalkers[i];
-      const L = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1;
-      w.t += w.dir * w.sp * dStep / L;
-      if (w.t > 1) { w.t = 1; w.dir = -1; }
-      else if (w.t < 0) { w.t = 0; w.dir = 1; }
-      const x = w.ax + (w.bx - w.ax) * w.t;
-      const z = w.az + (w.bz - w.az) * w.t;
+      let x = w.ax, z = w.az, yaw = w.yaw || 0;
+      if (w.kind === 'walk') {
+        w.stateT -= dStep;
+        if (w.stateT <= 0) {
+          if (w.state === 'walk') {
+            w.state = (i % 3 === 0) ? 'idle_phone' : 'idle_stand';
+            w.stateT = 4.0 + (i % 4) * 1.4;
+            w.walkAct.fadeOut(0.35);
+            w.idleAct.reset().fadeIn(0.35).play();
+          } else {
+            w.state = 'walk';
+            w.stateT = 10.0 + (i % 6) * 3.0;
+            w.idleAct.fadeOut(0.35);
+            w.walkAct.reset().fadeIn(0.35).play();
+          }
+        }
+        const L = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1;
+        if (w.state === 'walk') {
+          w.t += w.dir * w.sp * dStep / L;
+          if (w.t > 1) { w.t = 1; w.dir = -1; }
+          else if (w.t < 0) { w.t = 0; w.dir = 1; }
+        }
+        x = w.ax + (w.bx - w.ax) * w.t;
+        z = w.az + (w.bz - w.az) * w.t;
+        yaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
+      }
       const dist = Math.hypot(x - px, z - pz);
-      if (dist > 130) {
+      if (dist > 135) {
         w.obj.visible = false;
         continue;
       }
       w.obj.visible = true;
       const y = w.fixY != null ? w.fixY : gAt(x, z);
-      const dx = (w.bx - w.ax) / L * w.dir;
-      const dz = (w.bz - w.az) / L * w.dir;
       w.obj.position.set(x, y, z);
-      w.obj.rotation.y = Math.atan2(dx, dz);
+      w.obj.rotation.y = yaw;
       w.mixer.update(dStep);
+
+      // Subtle natural head turns & idle poses applied after mixer update
+      const head = w.bones['DEF-head'] || w.bones['DEF-neck'];
+      const uArmR = w.bones['DEF-upper_arm.R'];
+      const fArmR = w.bones['DEF-forearm.R'];
+      if (head) {
+        if (w.state === 'chat') {
+          head.rotation.x += Math.sin(walkClock * 2.4 + w.ph) * 0.12;
+          head.rotation.y += Math.sin(walkClock * 0.9 + w.ph) * 0.14;
+        } else if (w.state === 'phone' || w.state === 'idle_phone') {
+          head.rotation.x += 0.22;
+          head.rotation.z += -0.08;
+        } else {
+          head.rotation.y += Math.sin(walkClock * 0.65 + w.ph) * 0.22;
+          head.rotation.x += Math.sin(walkClock * 0.4 + w.ph * 1.7) * 0.05;
+        }
+      }
+      if (uArmR && fArmR) {
+        if (w.state === 'phone' || w.state === 'idle_phone') {
+          uArmR.rotation.x += -1.15;
+          fArmR.rotation.x += -1.25;
+        } else if (w.state === 'chat') {
+          const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph));
+          uArmR.rotation.x += -0.45 * gest;
+          fArmR.rotation.x += -0.65 * gest;
+        }
+      }
     }
   }
 
@@ -492,7 +632,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
-    const el = document.querySelector('#v150-ver, .v150-ver, #wver');
+    const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
     if (el && !/v188/.test(el.textContent || '')) {
       el.textContent = (el.textContent || '').replace(/v187b?/i, 'v188') || 'v188';
     }
@@ -657,12 +797,136 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     }
   }
 
+
+  /* ---------------- 7. Ambient Sounds by Area (CC0 loops, distance crossfades) ---------------- */
+  const AMB_TRACKS = ['seafront', 'pleasure-beach', 'town-centre', 'river-quay', 'park-day', 'park-night', 'main-roads'];
+  const amb = { started: false, els: {}, gains: {}, active: false };
+  info.ambient = { started: false, top: 'none' };
+
+  function startAmbient() {
+    if (amb.started || window.IE_AMBIENT === false) return;
+    amb.started = true;
+    info.ambient.started = true;
+    for (const k of AMB_TRACKS) {
+      try {
+        const a = new Audio('/assets/audio/v188/' + k + '.mp3?v=188');
+        a.loop = true;
+        a.preload = 'auto';
+        a.volume = 0;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+        amb.els[k] = a;
+        amb.gains[k] = 0;
+      } catch (_) {}
+    }
+  }
+  const ambUnlock = () => { startAmbient(); };
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, ambUnlock, { once: true, passive: true }));
+
+  function updateAmbient(dt) {
+    if (!amb.started || !P || !P.pos) return;
+    let muted = false, master = 0.28;
+    try {
+      muted = localStorage.getItem('jx_mute') === '1';
+      const sv = localStorage.getItem('jx_vol');
+      if (sv !== null && !isNaN(+sv)) master = Math.max(0, Math.min(1, +sv / 100)) * 0.30;
+    } catch (_) {}
+    if (window.JX && window.JX.playing) master *= 0.18; // duck cleanly when in-world music plays
+    if (muted || master < 0.002) {
+      for (const k of AMB_TRACKS) if (amb.els[k]) amb.els[k].volume = 0;
+      info.ambient.top = 'muted';
+      return;
+    }
+    const e = P.pos.x, n = -P.pos.z;
+    const day = skyDay();
+    const falloff = (d, r0, r1) => d <= r0 ? 1 : d >= r1 ? 0 : 1 - (d - r0) / (r1 - r0);
+    // Compute area weights
+    const w = { 'seafront': 0, 'pleasure-beach': 0, 'town-centre': 0, 'river-quay': 0, 'park-day': 0, 'park-night': 0, 'main-roads': 0.18 };
+    // Seafront (Marine Parade & beach & piers)
+    const dSea = Math.max(0, -e + 10) + (n < -1200 ? (-1200 - n) * 0.5 : n > 1900 ? (n - 1900) * 0.5 : 0);
+    w['seafront'] = Math.max(w['seafront'], falloff(dSea, 45, 260));
+    // Gorleston: quieter seafront
+    const dGorl = Math.hypot(e - (-420), n - (-2400));
+    w['seafront'] = Math.max(w['seafront'], falloff(dGorl, 250, 950) * 0.52);
+    // Pleasure Beach / arcades
+    const dPB = Math.min(Math.hypot(e - (-50), n - (-1000)), Math.hypot(e - 10, n - 180));
+    w['pleasure-beach'] = falloff(dPB, 80, 320);
+    // Town centre / Market Gates / Regent Rd
+    const dTown = Math.min(Math.hypot(e - (-505), n - 455), Math.hypot(e - (-540), n - 640));
+    w['town-centre'] = falloff(dTown, 90, 320);
+    // River & quay (+ boost near boats)
+    const dRiv = Math.min(Math.abs(e - (-940)) + Math.max(0, Math.abs(n - 350) - 900), Math.abs(e - (-710)) + Math.max(0, Math.abs(n - (-1165)) - 500));
+    w['river-quay'] = falloff(dRiv, 60, 260);
+    const npcGrp = S.getObjectByName('v80-npc');
+    if (npcGrp) {
+      for (const ch of npcGrp.children) {
+        if (ch.userData && ch.userData.v80boat) {
+          const db = Math.hypot(ch.position.x - P.pos.x, ch.position.z - P.pos.z);
+          if (db < 140) w['river-quay'] = Math.max(w['river-quay'], falloff(db, 25, 140));
+        }
+      }
+    }
+    // Parks: Bure Park / Evans'tree, Newtown Park, St George's Park, Venetian Waterways
+    const dPark = Math.min(
+      Math.hypot(e - (-784), n - 2844),
+      Math.hypot(e - (-80), n - 2400),
+      Math.hypot(e - (-390), n - 310),
+      Math.hypot(e - 135, n - 1450)
+    );
+    const pW = falloff(dPark, 90, 300);
+    w['park-day'] = pW * day;
+    w['park-night'] = pW * (1 - day);
+
+    let topK = 'main-roads', topV = 0;
+    const rate = Math.min(1, (dt || 0.05) * 2.5);
+    for (const k of AMB_TRACKS) {
+      const target = Math.min(1, w[k]) * master;
+      amb.gains[k] = (amb.gains[k] || 0) + (target - (amb.gains[k] || 0)) * rate;
+      if (amb.els[k]) amb.els[k].volume = Math.max(0, Math.min(1, amb.gains[k]));
+      if (w[k] > topV) { topV = w[k]; topK = k; }
+    }
+    info.ambient.top = topK;
+  }
+
+  /* Ensure river boats (v80-npc boats & v182-tug) stay visible in REAL and no DoubleSide text sign reads backwards */
+  function keepBoatsAndFixSigns() {
+    const npc = S.getObjectByName('v80-npc');
+    if (npc) {
+      npc.visible = true;
+      for (const ch of npc.children) {
+        if (ch.userData && ch.userData.v80boat) ch.visible = true;
+      }
+    }
+    const tug = S.getObjectByName('v182-tug');
+    if (tug) tug.visible = true;
+    S.traverse((ch) => {
+      if (!ch.isMesh || !ch.geometry || !ch.material || ch.userData.v116fixed || ch.userData.v188sign) return;
+      const mat = ch.material;
+      if (!mat || Array.isArray(mat) || !mat.map || mat.side !== T.DoubleSide) return;
+      if (ch.geometry.type !== 'PlaneGeometry') return;
+      ch.userData.v188sign = 1;
+      mat.side = T.FrontSide;
+      mat.needsUpdate = true;
+      const back = new T.Mesh(ch.geometry, mat);
+      back.userData.v188sign = 1;
+      back.position.copy(ch.position);
+      back.rotation.copy(ch.rotation);
+      back.scale.copy(ch.scale);
+      back.rotation.y += Math.PI;
+      const nx = Math.sin(ch.rotation.y), nz = Math.cos(ch.rotation.y);
+      back.position.x -= nx * 0.025; back.position.z -= nz * 0.025;
+      ch.position.x += nx * 0.012; ch.position.z += nz * 0.012;
+      (ch.parent || S).add(back);
+    });
+  }
+
   let acc = 0;
   const periodic = () => {
     safe('sky', applySky);
     safe('pbr', dressFlatBlocks);
     safe('cars', placeCars);
     safe('distort', fixDistortions);
+    safe('boatsSigns', keepBoatsAndFixSigns);
     safe('tag', tagVersion);
   };
   [1500, 4000, 9000, 18000].forEach(ms => setTimeout(periodic, ms));
@@ -682,6 +946,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       }
       safe('walkers', () => stepWalkers(dt));
       safe('evanstree', () => updateEvansTree(dt));
+      safe('ambient', () => updateAmbient(dt));
       acc += dt;
       if (acc >= 2.0 || gfx() !== lastGfx) {
         acc = 0;

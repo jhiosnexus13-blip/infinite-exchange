@@ -114,9 +114,10 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
         const clone = src.clone(true);
         /* both models already face +Z, doors on -X (UK kerb). Do not spin them. Wheels already sit on y=0. */
         clone.rotation.y = 0;
+        if (isOpen) clone.scale.set(2.55 / 2.96, 4.35 / 4.89, 1.0); else clone.scale.set(2.55 / 2.98, 1.0, 1.0);
         clone.position.y = 0;
         bus.add(clone);
-        bus.userData.seat = isOpen ? new T.Vector3(-0.35, 3.2, 0.2) : new T.Vector3(-0.42, 1.36, 2.15);
+        bus.userData.seat = isOpen ? new T.Vector3(-0.35, 3.65, 2.3) : new T.Vector3(-0.42, 1.72, 2.5);
         bus.userData.realBusV175 = true; bus.visible = true;
         n++;
       }
@@ -267,9 +268,9 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
   const retry = () => {
     tries++;
     let lvl = window.__gfx || window.IE_GFX; if (window.IE_V181 !== false && !lvl) { try { lvl = (location.search.match(/[?&]gfx=(neon|lite|solid|real)/) || [])[1] || localStorage.getItem('IE_GFX'); } catch (e) {} } /* v181: read the level before v116 sets it, so buses and train get the same choice */
-    const lite = window.IE_V179 !== false && lvl === 'lite'; /* v179: the LITE graphics level keeps the light procedural bus/train (the GLBs are ~5 MB each); SOLID/REAL still swap */
+    const lite = window.IE_V179 !== false && lvl === 'lite';
     info.liteBus = false;
-    if (lite) info.liteBus = true; else { swapBuses(); swapTrain(); }
+    swapBuses(); swapTrain();
     if (mats && (tries === 1 || tries === 8 || tries === 18)) dress();
     if (tries < 36 && !info.liteBus && (info.buses < 1 || !info.train)) setTimeout(retry, 700); else if (info.liteBus && tries < 18) setTimeout(retry, 700);
   };

@@ -15,7 +15,7 @@
 const RIVER_MIN_A = 40000, RIVER_MAX_W = -3000; // big polygons in the town's river corridor = Yare / Breydon / Bure
 export const BRIDGES = [ // [lat1, lon1, lat2, lon2, half-width m] real OSM bridge ways
   [52.60643, 1.721964, 52.606972, 1.72325, 11, 'Haven Bridge'],
-  [52.592965, 1.72505, 52.592965, 1.72705, 17, 'Herring Bridge'],
+  [52.592916, 1.724964, 52.593006, 1.727006, 17, 'Herring Bridge'],
   [52.61313, 1.716614, 52.611075, 1.714759, 9, 'Breydon Bridge'],
   [52.611576, 1.721763, 52.611325, 1.722, 5, 'Vauxhall Bridge'],
   [52.612517, 1.722192, 52.61204, 1.723116, 10, 'Acle New Road (Bure)'],
@@ -126,14 +126,14 @@ export function initRiver(o) {
   //  Breydon Bridge (A47 lifting bridge): grey concrete deck on slim piers, steel lifting span. Vauxhall Bridge (Victorian iron bowstring, now foot/cycle).
   //  Acle New Road over the Bure: concrete deck, brick-capped parapets.
   const BSTY = { 'Haven Bridge': { H: 2.2, hump: 0.5, piers: [0.3, 0.7], girder: 0x5f7383, deck: 0x6b6f73, rail: 0xe6e8e4, kind: 'haven' },
-    'Herring Bridge': { H: 2.6, hump: 0, piers: [], girder: 0x5e6c78, deck: 0x8c9096, rail: 0xb9c2c9, kind: 'herring' },
+    'Herring Bridge': { H: 6.8, hump: 0, R: 75, piers: [], girder: 0x5e6c78, deck: 0x8c9096, rail: 0xb9c2c9, kind: 'herring' },
     'Breydon Bridge': { H: 4.0, hump: 0.3, piers: [0.2, 0.4, 0.6, 0.8], girder: 0x56636e, deck: 0x9a9c98, rail: 0xb9c2c9, kind: 'breydon' },
     'Vauxhall Bridge': { H: 1.6, hump: 0.2, piers: [0.5], girder: 0x4e5a62, deck: 0x6a5e52, rail: 0x3c4a52, kind: 'vauxhall' },
     'Acle New Road (Bure)': { H: 2.0, hump: 0.2, piers: [0.33, 0.66], girder: 0x8a8c88, deck: 0x9a9c98, rail: 0x8a4a3a, kind: 'acle' } };
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const decks = [];
   for (const [la1, lo1, la2, lo2, hw, name] of BRIDGES) { const sty = BSTY[name]; if (!sty) continue;
-    const a = W(la1, lo1), b = W(la2, lo2), dx = b.x - a.x, dz = b.z - a.z, Lb = Math.hypot(dx, dz), R = sty.H * 9, H = sty.H;
+    const a = W(la1, lo1), b = W(la2, lo2), dx = b.x - a.x, dz = b.z - a.z, Lb = Math.hypot(dx, dz), R = sty.R || sty.H * 9, H = sty.H;
     const hp = s => s < 0 ? H * sm(1 + s / R) : s > Lb ? H * sm(1 - (s - Lb) / R) : H + sty.hump * Math.sin(Math.PI * s / Lb);
     const d = { a, ux: dx / Lb, uz: dz / Lb, Lb, R, hw: Math.min(hw, 14), hp, name }; decks.push(d);
     const ry = Math.atan2(-dz, dx), HW = d.hw;
@@ -141,7 +141,7 @@ export function initRiver(o) {
     const DECKC = sty.deck, ST = 2;
     for (let s0 = -R; s0 < Lb + R - 0.01; s0 += ST) { const s1 = Math.min(Lb + R, s0 + ST), sm0 = (s0 + s1) / 2, h0 = hp(s0), h1 = hp(s1), hm = (h0 + h1) / 2, sl = Math.atan2(h1 - h0, s1 - s0), len = (s1 - s0) / Math.cos(sl) + 0.05;
       if (sty.kind === 'herring' && Math.abs(sm0 - Lb / 2) < 64.5) continue; // the Herring model supplies its own span
-      const span = sm0 > 0 && sm0 < Lb;
+      const span = (sm0 > 0 && sm0 < Lb) || (sty.kind === 'herring' && sm0 > -17 && sm0 <= 2);
       if (span) A(new T.BoxGeometry(len, 1.1, HW * 2), DECKC, sm0, hm - 0.55, 0, 0, 0, sl); // deck slab with thickness
       else { A(new T.BoxGeometry(len, Math.max(0.2, hm + 0.05), HW * 2 + 1.2), 0x8a8478, sm0, Math.max(0.1, hm + 0.05) / 2 - 0.05, 0, 0, 0, 0); A(new T.BoxGeometry(len, 0.06, HW * 2 - 0.4), 0x4a4c50, sm0, hm + 0.02, 0, 0, 0, sl); } // ramp embankment + its surface
       if (sty.kind === 'haven') for (const z of [-1, 1]) A(new T.BoxGeometry(len, 0.1, 1.9), 0xa9a49a, sm0, hm + 0.08, z * (HW - 1.3), 0, 0, sl); // v137: footways + landing pavements
@@ -156,7 +156,7 @@ export function initRiver(o) {
       const pw = sty.kind === 'haven' ? 7 : 3, ph = h + 4; A(new T.BoxGeometry(pw, ph, HW * 2 + 1), sty.kind === 'haven' ? 0xa49c8c : 0x9a9c98, s, h - 1.1 - ph / 2 + 0.01, 0);
       for (const z of [-1, 1]) A(new T.CylinderGeometry(pw / 2, pw / 2, ph, 12, 1, false, 0, Math.PI).rotateY(z > 0 ? 0 : Math.PI), sty.kind === 'haven' ? 0xa49c8c : 0x9a9c98, s, h - 1.1 - ph / 2, z * (HW + 0.5));
       if (sty.kind === 'haven') for (const z of [-1, 1]) { A(new T.BoxGeometry(pw + 0.6, 0.4, 2), 0x8e8676, s, h + 1.3, z * (HW + 0.6)); A(new T.CylinderGeometry(0.1, 0.14, 5, 6), 0x2c3236, s, h + 3.5, z * (HW + 0.6)); A(new T.SphereGeometry(0.35, 8, 6), 0xfff2c0, s, h + 6.1, z * (HW + 0.6)); } } // pier caps + lamp standards
-    for (const s of [0, Lb]) A(new T.BoxGeometry(2.5, hp(s) + 3, HW * 2 + 2), 0x8a8478, s, (hp(s) + 3) / 2 - 3, 0); // abutments at the quays
+    for (const s of (sty.kind === 'herring' ? [-18, Lb] : [0, Lb])) A(new T.BoxGeometry(2.5, hp(s) + 3, HW * 2 + 2), 0x8a8478, s, (hp(s) + 3) / 2 - 3, 0); // abutments at the quays (Herring west abutment shifted clear of Southtown Rd)
     if (sty.kind === 'haven') { const m0 = 0.5 * Lb - 13.5, m1 = 0.5 * Lb + 13.5; A(new T.BoxGeometry(0.5, 0.09, HW * 2), 0xffd24a, (m0 + m1) / 2, hp((m0 + m1) / 2) + 0.03, 0); // v137: two 13.5 m leaves meeting at a centre joint
       for (const [a0, a1] of [[m0, (m0 + m1) / 2 - 0.4], [(m0 + m1) / 2 + 0.4, m1]]) A(new T.BoxGeometry(a1 - a0, 0.04, HW * 2 - 3.8), 0x5a5e64, (a0 + a1) / 2, hp((a0 + a1) / 2) + 0.045, 0); // leaf deck plates
       for (const x of [m0, m1]) A(new T.BoxGeometry(0.3, 0.1, HW * 2), 0xffd24a, x, hp(x) + 0.05, 0); // leaf root joints
@@ -167,7 +167,7 @@ export function initRiver(o) {
     done(); }
   { const hb = S.getObjectByName('herring-bridge'); if (hb) hb.position.y = BSTY['Herring Bridge'].H - 0.28; }
   // ground height for walking: bridge decks + approach ramps (world x / z)
-  fx.bridgeH = (x, z) => { let g = null; for (const d of decks) { const rx = x - d.a.x, rz = z - d.a.z, s = rx * d.ux + rz * d.uz; if (s < -d.R || s > d.Lb + d.R) continue; if (Math.abs(rx * d.uz - rz * d.ux) > d.hw + 0.3) continue; g = Math.max(g ?? 0, d.hp(s)); } return g; };
+  fx.bridgeH = (x, z, curY) => { let g = null; for (const d of decks) { const rx = x - d.a.x, rz = z - d.a.z, s = rx * d.ux + rz * d.uz; if (s < -d.R || s > d.Lb + d.R) continue; if (Math.abs(rx * d.uz - rz * d.ux) > d.hw + 0.3) continue; const h = d.hp(s); if (curY != null && curY < h - 2.0) continue; g = Math.max(g ?? 0, h); } return g; };
   (window.__groundParts = window.__groundParts || []).push(fx.bridgeH);
   out.bridges = decks.map(d => ({ name: d.name, len: Math.round(d.Lb), ramp: Math.round(d.R) }));
   return out;
