@@ -102,7 +102,8 @@ export function buildEnvironment(o) {
   if (window.IE_V159 !== false) import('./world-v159.js?v=160').then(m => { fx.v159 = m.initV159({ T, S, warp, LITE }); }).catch(e => worldErr('v159', e)); // v159: OSM greens and pitches (preview only)
   if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
   if (window.IE_V161 !== false) import('./world-v161.js?v=167').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
-  if (window.IE_V162 !== false) import('./world-v162.js?v=168').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
+  if (window.IE_V162 !== false) import('./world-v162.js?v=168').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e));
+      if (window.IE_V193_INTERIORS !== false) import('./world-v193-interiors.js?v=193').then(m => { fx.v193int = m.initV193Interiors({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v193-interiors', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
   if (window.IE_V163 !== false) import('./world-v163.js?v=181').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=169').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
@@ -1162,6 +1163,7 @@ export function updateWorldFX(t, dt) {
   if (fx.v160) { try { fx.v160.update(t, dt); } catch (e) { worldErr('v160', e); fx.v160 = null; } }
   if (fx.v161) { try { fx.v161.update(t, dt); } catch (e) { worldErr('v161', e); fx.v161 = null; } }
   if (fx.v162) { try { fx.v162.update(t, dt); } catch (e) { worldErr('v162', e); fx.v162 = null; } }
+    if (fx.v193int) { try { fx.v193int.update(t, dt); } catch (e) { worldErr('v193-interiors', e); fx.v193int = null; } }
   if (fx.v163) { try { fx.v163.update(t, dt); } catch (e) { worldErr('v163', e); fx.v163 = null; } }
   if (fx.v164) { try { fx.v164.update(t, dt); } catch (e) { worldErr('v164', e); fx.v164 = null; } }
   if (fx.v153) { try { fx.v153.update(t, dt); } catch (e) { worldErr('v153', e); fx.v153 = null; } }

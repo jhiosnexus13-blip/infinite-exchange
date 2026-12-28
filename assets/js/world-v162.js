@@ -143,9 +143,9 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
   const hang = new T.Mesh(new T.PlaneGeometry(4.2, 7), new T.MeshBasicMaterial({ map: ct, side: T.DoubleSide })); hang.position.set(-8.6, 5, -2); hang.rotation.y = Math.PI / 2; nave.add(hang);
   box(nave, 0x222, 0.08, 7.2, 0.08, -8.7, 5, -2);
 
+  /* v193: Great Yarmouth Minster interior moved to lazy-loaded world-v193-interiors.js (no duplicate room) */
   const doors = [
-    { key: 'mess', e: -536, n: -338, room: mess, x: -2400, z: -4200, face: 4 },
-    { key: 'minster', e: -668, n: 868, room: nave, x: -2900, z: -4200, face: 16 }
+    { key: 'mess', e: -536, n: -338, room: mess, x: -2400, z: -4200, face: 4 }
   ];
   doors.forEach(d => { const [x, z] = W(d.e, d.n); d.x0 = x; d.z0 = z; });
   let inside = null, busy = 0;
