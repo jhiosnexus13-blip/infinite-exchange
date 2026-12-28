@@ -1165,6 +1165,208 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     info.ambient.top = topK;
   }
 
+  /* ---------------- 8. Magdalen Way Parade & Co-op, Gorleston (OSM footprints + shop nodes) ---------------- */
+  const magGrp = new T.Group(); magGrp.name = 'v188-magdalen-parade'; S.add(magGrp);
+  let magBuilt = false;
+
+  function makeFasciaTex(title, bgHex, fgHex, subBadge) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = bgHex; g.fillRect(0, 0, 512, 96);
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, 512, 7);
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 88, 512, 8);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = fgHex;
+    const sz = title.length > 22 ? 26 : title.length > 15 ? 32 : 40;
+    g.font = '800 ' + sz + 'px system-ui, -apple-system, sans-serif';
+    g.fillText(title, subBadge ? 210 : 256, 49);
+    if (subBadge) {
+      g.fillStyle = '#c8102e'; g.fillRect(365, 16, 132, 64);
+      g.fillStyle = '#ffffff'; g.font = '800 20px system-ui, sans-serif';
+      g.fillText(subBadge, 431, 49);
+    }
+    const tx = new T.CanvasTexture(c);
+    tx.colorSpace = T.SRGBColorSpace;
+    tx.anisotropy = 4;
+    return tx;
+  }
+
+  function buildMagdalenParade() {
+    if (magBuilt) return;
+    magBuilt = true;
+    // Reference ground height along Magdalen Way parade (e=-1485, n=-3308 -> world x=-1485, z=3308)
+    const gyAt = (e, n) => { const [wx, wz] = W(e, n); return gAt(wx, wz); };
+    const baseY = gyAt(-1485, -3308);
+
+    const brickWarm = new T.MeshStandardMaterial({ color: 0x9b664c, roughness: 0.88, metalness: 0.02 });
+    const brickDark = new T.MeshStandardMaterial({ color: 0x734a39, roughness: 0.90, metalness: 0.02 });
+    const brickCoop = new T.MeshStandardMaterial({ color: 0x8d4c3b, roughness: 0.86, metalness: 0.03 });
+    const concrete  = new T.MeshStandardMaterial({ color: 0xb4b0a6, roughness: 0.92, metalness: 0.02 });
+    const paveMat   = new T.MeshStandardMaterial({ color: 0x9c988e, roughness: 0.95, metalness: 0.0 });
+    const kerbMat   = new T.MeshStandardMaterial({ color: 0x7e7c76, roughness: 0.92, metalness: 0.0 });
+    const roofFelt  = new T.MeshStandardMaterial({ color: 0x4b4e52, roughness: 0.95, metalness: 0.04 });
+    const frameDark = new T.MeshStandardMaterial({ color: 0x262b30, roughness: 0.45, metalness: 0.55 });
+    const upvcWhite = new T.MeshStandardMaterial({ color: 0xe9ecee, roughness: 0.42, metalness: 0.08 });
+    const shopGlass = new T.MeshStandardMaterial({ color: 0x5c7c8f, roughness: 0.14, metalness: 0.35, transparent: true, opacity: 0.62 });
+    const shopBack  = new T.MeshStandardMaterial({ color: 0xe8d9b8, roughness: 0.85, emissive: 0x3a2e1a, emissiveIntensity: 0.25 });
+    const flatGlass = new T.MeshStandardMaterial({ color: 0x2d3b46, roughness: 0.18, metalness: 0.42 });
+    const poleMat   = new T.MeshStandardMaterial({ color: 0x62686e, roughness: 0.5, metalness: 0.65 });
+    const binMat    = new T.MeshStandardMaterial({ color: 0x1c3629, roughness: 0.6, metalness: 0.25 });
+    const postRed   = new T.MeshStandardMaterial({ color: 0xc2181c, roughness: 0.38, metalness: 0.25 });
+    const lampGlow  = new T.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffd27a, emissiveIntensity: 0.85, roughness: 0.2 });
+
+    const box = (mat, e, n, y, w, h, d, ry = 0) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+      const [wx, wz] = W(e, n);
+      m.position.set(wx, baseY + y + h / 2, wz);
+      if (ry) m.rotation.y = ry;
+      m.castShadow = !phone;
+      m.receiveShadow = true;
+      magGrp.add(m);
+      return m;
+    };
+
+    // 1. Wide concrete parade forecourt & kerb along Magdalen Way (n=-3348..-3220)
+    box(paveMat, -1489.5, -3284, -0.02, 8.6, 0.14, 128.5);
+    box(kerbMat, -1493.85, -3284, -0.02, 0.28, 0.18, 128.5);
+
+    // 2. Main Magdalen Way Parade (OSM way 219444988: frontage e=-1485.5, depth 15.5 m, n=-3269..-3346.8)
+    // Exact shop bays from north (-3269) to south (-3346.8), real OSM business names only
+    const SHOPS = [
+      { n0: -3269.0, n1: -3276.5, name: 'WELL PHARMACY',     bg: '#0b4a5a', fg: '#ffffff' },
+      { n0: -3276.5, n1: -3282.5, name: '',                  bg: '#32383e', fg: '#ffffff' },
+      { n0: -3282.5, n1: -3288.8, name: "JOE'S CHIPPY",      bg: '#163e72', fg: '#ffd54a' },
+      { n0: -3288.8, n1: -3295.0, name: 'MAGDALEN HARDWARE', bg: '#8c1d18', fg: '#fff5d6' },
+      { n0: -3295.0, n1: -3301.0, name: 'ERAZOR',            bg: '#202429', fg: '#f0f4f8' },
+      { n0: -3301.0, n1: -3311.0, name: 'MORRISONS DAILY',   bg: '#0f5932', fg: '#ffd833', badge: 'POST OFFICE' },
+      { n0: -3311.0, n1: -3316.2, name: 'CORAL',             bg: '#004fa3', fg: '#ffffff' },
+      { n0: -3316.2, n1: -3321.5, name: 'YUMMIES',           bg: '#a61c24', fg: '#ffdf40' },
+      { n0: -3321.5, n1: -3328.0, name: "BARNARDO'S",        bg: '#3b872a', fg: '#ffffff' },
+      { n0: -3328.0, n1: -3333.0, name: '',                  bg: '#343a40', fg: '#ffffff' },
+      { n0: -3333.0, n1: -3339.0, name: 'BUSHELLS',          bg: '#4e301d', fg: '#f9ebd2' },
+      { n0: -3339.0, n1: -3346.8, name: 'THE MAJESTIC',      bg: '#5e1726', fg: '#f3d27a' },
+    ];
+
+    const frontE = -1485.4;
+    const depth = 15.2;
+    const midE = frontE + depth / 2;
+    const paradeLen = 77.8;
+    const midN = -3307.9;
+
+    // Ground-floor main structural core (recessed 0.55 m behind shopfront glass) & rear service extensions
+    box(brickDark, midE + 0.3, midN, 0, depth - 0.6, 3.6, paradeLen);
+    box(brickDark, -1463.5, -3305, 0, 13.0, 3.5, 12.0); // rear wing by Morrisons/Post Office
+    box(brickDark, -1463.0, -3327, 0, 12.0, 3.5, 14.0); // rear wing south
+    box(brickDark, -1465.0, -3344, 0, 12.0, 3.5, 5.2);  // south end wing
+
+    // Projecting concrete parade canopy over the walkway (y=3.55..3.88)
+    box(concrete, frontE - 0.85, midN, 3.55, 2.0, 0.32, paradeLen + 0.4);
+
+    // First-floor flats block above the parade (y=3.87..7.40) + flat roof & coping parapet
+    box(brickWarm, midE, midN, 3.87, depth, 3.53, paradeLen);
+    box(roofFelt,  midE, midN, 7.40, depth - 0.5, 0.14, paradeLen - 0.5);
+    box(concrete,  frontE + 0.18, midN, 7.40, 0.36, 0.32, paradeLen);
+    box(concrete,  frontE + depth - 0.18, midN, 7.40, 0.36, 0.32, paradeLen);
+    box(concrete,  midE, -3269.18, 7.40, depth, 0.32, 0.36);
+    box(concrete,  midE, -3346.62, 7.40, depth, 0.32, 0.36);
+
+    // Individual shopfronts, pilasters, glazed windows, doors, fascia signs & first-floor flat windows
+    for (const sh of SHOPS) {
+      const len = Math.abs(sh.n0 - sh.n1);
+      const cn = (sh.n0 + sh.n1) / 2;
+      // Dividing brick pilaster at north edge of unit
+      box(brickDark, frontE + 0.12, sh.n0, 0, 0.45, 3.55, 0.38);
+      // Stallriser under glass
+      box(brickDark, frontE + 0.22, cn, 0, 0.35, 0.55, len - 0.38);
+      // Warm interior shop backing + glazed shopfront
+      box(shopBack,  frontE + 0.48, cn, 0.55, 0.12, 2.25, len - 0.44);
+      box(shopGlass, frontE + 0.20, cn, 0.55, 0.08, 2.25, len - 0.42);
+      // Dark aluminium top/bottom transom & doorway frame
+      box(frameDark, frontE + 0.16, cn, 2.74, 0.14, 0.10, len - 0.38);
+      box(frameDark, frontE + 0.16, cn, 0.55, 0.14, 0.08, len - 0.38);
+      const doorN = cn + len * 0.24;
+      box(frameDark, frontE + 0.15, doorN - 0.55, 0.55, 0.14, 2.22, 0.08);
+      box(frameDark, frontE + 0.15, doorN + 0.55, 0.55, 0.14, 2.22, 0.08);
+      // Fascia signboard facing West (-X)
+      const fMat = sh.name
+        ? new T.MeshStandardMaterial({ map: makeFasciaTex(sh.name, sh.bg, sh.fg, sh.badge), roughness: 0.42, metalness: 0.06 })
+        : new T.MeshStandardMaterial({ color: sh.bg, roughness: 0.65 });
+      const sign = new T.Mesh(new T.PlaneGeometry(len - 0.36, 0.68), fMat);
+      const [sx, sz] = W(frontE - 0.04, cn);
+      sign.position.set(sx, baseY + 3.18, sz);
+      sign.rotation.y = -Math.PI / 2; // faces -X (Magdalen Way)
+      sign.userData.v188sign = 1;
+      magGrp.add(sign);
+      // Backing box behind fascia
+      box(frameDark, frontE + 0.08, cn, 2.84, 0.22, 0.70, len - 0.34);
+
+      // First-floor flat windows (2 neat white uPVC windows per shop bay, no labels)
+      const winCount = len > 8.5 ? 3 : 2;
+      for (let wi = 0; wi < winCount; wi++) {
+        const wn = sh.n1 + (wi + 0.5) * (len / winCount);
+        box(upvcWhite, frontE - 0.03, wn, 4.95, 0.10, 1.38, 1.65);
+        box(flatGlass, frontE - 0.06, wn, 5.05, 0.06, 1.18, 1.45);
+        box(concrete,  frontE - 0.08, wn, 4.86, 0.20, 0.10, 1.78);
+      }
+    }
+    // South end closing pilaster
+    box(brickDark, frontE + 0.12, -3346.8, 0, 0.45, 3.55, 0.42);
+
+    // 3. North Block: East of England Co-op (OSM way 219444883: e=-1489..-1451, n=-3222..-3260)
+    const coopFrontE = -1489.0;
+    box(brickCoop, -1479.0, -3241.0, 0, 20.0, 5.2, 37.5);
+    box(brickCoop, -1460.0, -3252.5, 0, 19.0, 4.8, 14.0);
+    box(roofFelt,  -1479.0, -3241.0, 5.2, 19.4, 0.14, 36.8);
+    box(concrete,  coopFrontE + 0.2, -3241.0, 5.2, 0.4, 0.32, 37.5);
+    // Co-op glazed entrance frontage & projecting canopy
+    box(shopBack,  coopFrontE + 0.35, -3243.5, 0.35, 0.15, 2.85, 16.0);
+    box(shopGlass, coopFrontE + 0.05, -3243.5, 0.35, 0.08, 2.85, 16.0);
+    box(frameDark, coopFrontE - 0.80, -3243.5, 3.25, 1.85, 0.28, 18.0);
+    const coopSign = new T.Mesh(
+      new T.PlaneGeometry(14.0, 0.95),
+      new T.MeshStandardMaterial({ map: makeFasciaTex('EAST OF ENGLAND CO-OP', '#004c6d', '#ffffff'), roughness: 0.42 })
+    );
+    const [cx, cz] = W(coopFrontE - 0.06, -3243.5);
+    coopSign.position.set(cx, baseY + 4.15, cz);
+    coopSign.rotation.y = -Math.PI / 2;
+    coopSign.userData.v188sign = 1;
+    magGrp.add(coopSign);
+
+    // 4. Street furniture: Royal Mail Post Box (OSM node -1487.23, -3273.77), litter bins & street lamps
+    const [pbx, pbz] = W(-1487.23, -3273.77);
+    const pbox = new T.Mesh(new T.CylinderGeometry(0.24, 0.26, 1.38, 12), postRed);
+    pbox.position.set(pbx, baseY + 0.75, pbz); pbox.castShadow = !phone; magGrp.add(pbox);
+    const pcap = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.12, 12), postRed);
+    pcap.position.set(pbx, baseY + 1.44, pbz); magGrp.add(pcap);
+
+    // Litter bins (OSM waste_basket by Co-op + 3 along the parade)
+    for (const [be, bn] of [[-1493.3, -3236.5], [-1492.6, -3280.0], [-1492.6, -3308.0], [-1492.6, -3336.0]]) {
+      const [bx, bz] = W(be, bn);
+      const bm = new T.Mesh(new T.CylinderGeometry(0.23, 0.20, 0.92, 10), binMat);
+      bm.position.set(bx, baseY + 0.52, bz); bm.castShadow = !phone; magGrp.add(bm);
+    }
+
+    // Street lamps along Magdalen Way parade kerb
+    for (const ln of [-3232, -3256, -3276, -3298, -3320, -3342]) {
+      const [lx, lz] = W(-1493.3, ln);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.06, 0.10, 6.4, 8), poleMat);
+      pole.position.set(lx, baseY + 3.2, lz); magGrp.add(pole);
+      const arm = new T.Mesh(new T.BoxGeometry(1.3, 0.08, 0.08), poleMat);
+      arm.position.set(lx - 0.55, baseY + 6.35, lz); magGrp.add(arm);
+      const head = new T.Mesh(new T.BoxGeometry(0.45, 0.12, 0.22), lampGlow);
+      head.position.set(lx - 1.15, baseY + 6.28, lz); magGrp.add(head);
+    }
+
+    // Bollards outside Co-op
+    for (const bn of [-3236, -3239, -3242, -3245, -3248]) {
+      const [bx, bz] = W(-1491.8, bn);
+      const bol = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.85, 8), frameDark);
+      bol.position.set(bx, baseY + 0.48, bz); magGrp.add(bol);
+    }
+    info.magdalenParade = { shops: SHOPS.filter(s => s.name).length, coop: true };
+  }
+  safe('magdalen-parade', buildMagdalenParade);
+
   /* Ensure river boats (v80-npc boats & v182-tug) stay visible in REAL and no DoubleSide text sign reads backwards */
   function keepBoatsAndFixSigns() {
     const npc = S.getObjectByName('v80-npc');

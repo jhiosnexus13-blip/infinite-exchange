@@ -38,6 +38,7 @@ LOCATIONS = {
   'assembly-rooms-hatch': {'lat': 52.599305, 'lon': 1.73484, 'height_m': 5, 'note': 'Fictional JHIOS floor hatch beside the Royal Assembly Rooms, plate "JHIOS // VERSIONS OF REALITY · FICTION". Story prop only: not a real facility and not affiliated with CERN.'},
   'north-denes-beach-campfire': {'lat': 52.627305, 'lon': 1.742710, 'height_m': 8, 'note': 'Beach campfire scaffold on North Denes beach (world-v65.js) for the Dance Of The Ancients album. No lyric captions.'},
   'land-train-north-drive': {'lat': 52.624799, 'lon': 1.738186, 'height_m': 9, 'note': 'Above the land-train route at its North Drive end (world-train.js), the train listening spot.'},
+  'magdalen-coral': {'lat': 52.573522, 'lon': 1.714583, 'height_m': 10, 'note': 'Coral, Magdalen Way parade, Gorleston (OSM node 2286053093).'},
   'scroby-sands-beach': {'lat': 52.631797, 'lon': 1.742564, 'height_m': 8, 'note': 'North Denes beach opposite the Scroby Sands wind farm (30 turbines modelled from OSM generator:source=wind nodes, world-v63.js).'},
 }
 # Approved placements this batch (Joseph, world wave 26 Oct 2026). Track ids are tracks.json ids.
