@@ -520,7 +520,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     g.fillStyle = '#b59a63'; g.fillRect(14, 14, 484, 292);
     g.strokeStyle = '#5e4d30'; g.lineWidth = 8; g.strokeRect(18, 18, 476, 284);
     g.fillStyle = '#2a2114'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 78px Georgia, "Times New Roman", serif'; g.fillText("Evans'tree", 256, 125);
+    g.font = '700 62px Georgia, "Times New Roman", serif'; g.fillText("The Evans'tree", 256, 125);
     g.font = 'italic 40px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 256, 215);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   }
