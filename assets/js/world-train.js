@@ -156,7 +156,7 @@ export function initTrain(o) {
     if (ray.intersectObject(hit, false).length) { if (st.riding) hopOff(); else if (trainDist() < 60) { const [h, d] = nearestStop(P.pos.x, P.pos.z); if (d < 16 || trainDist() < 12) board(null); else if (trainDist() < 60) { st.s = project(P.pos.x, P.pos.z)[0]; board(null); } } } });
   let uiT = 0, lastLabel = '';
   function update(t, dt) {
-    window.__trainRiding = st.riding;
+    window.__trainRiding = st.riding || !!(window.__jhiosOffice && window.__jhiosOffice.crowFly); /* v189c: crow flight keeps the free camera */
     if (st.riding && st.lastSet && Math.hypot(P.pos.x - st.lastSet[0], P.pos.z - st.lastSet[1]) > 4) { st.riding = false; st.hop = false; st.mode = 'dwell'; st.wait = 3; st.v = 0; P.pos.y = 1.7; st.lastSet = null; } // jumped away via the map
     if (st.riding) { const rem = Math.abs(st.target.s - st.s), vmax = st.rideSpeed, acc = vmax / 6;
       st.v = Math.min(vmax, st.v + acc * dt, Math.sqrt(2 * acc * rem) + 1); st.s += st.dir * Math.min(rem, st.v * dt);

@@ -7,7 +7,7 @@
    Lean: MeshBasic / additive only, no lights, shared box/cylinder geometry, a handful
    of cached materials, canvas textures, merged static geometry per material. */
 
-export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
+export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CAM }) {
   const H = 7.2;                       /* ceiling height (office scale, not the old 24 m hangar) */
   const root = new T.Group(); root.name = 'v189-cyber-hq'; g.add(root);
 
@@ -99,7 +99,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
         yy += s * 0.625;
       }
     });
-    if (!o.noFrame) put(BOX, mat(0x0b1018), x - Math.sin(ry) * 0.04, y, z - Math.cos(ry) * 0.04, ry % Math.PI ? 0.06 : w + 0.12, h + 0.12, ry % Math.PI ? w + 0.12 : 0.06);
+    if (!o.noFrame) put(BOX, mat(0x0b1018), x - Math.sin(ry) * 0.04, y, z - Math.cos(ry) * 0.04, w + 0.12, h + 0.12, 0.06, ry); /* v189c: frame rotates with the panel */
     return { mesh: plane(t.tex, w, h, x, y, z, ry, o.mat || {}), t };
   }
 
@@ -299,7 +299,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     const cw = o.cw || 384, ch = o.ch || Math.round(cw * h / w);
     const t = canvasTex(cw, ch);
     const m = plane(t.tex, w, h, x, y, z, ry); s_mesh = m;
-    if (!o.noFrame) put(BOX, mat(0x070a10), x - Math.sin(ry) * 0.05, y, z - Math.cos(ry) * 0.05, Math.abs(Math.cos(ry)) > 0.5 ? w + 0.14 : 0.08, h + 0.14, Math.abs(Math.cos(ry)) > 0.5 ? 0.08 : w + 0.14);
+    if (!o.noFrame) put(BOX, mat(0x070a10), x - Math.sin(ry) * 0.05, y, z - Math.cos(ry) * 0.05, w + 0.14, h + 0.14, 0.08, ry); /* v189c: frame rotates with the screen */
     const s = { mesh: s_mesh, kind, t, cw, ch, seed: screens.length * 1.7, title: o.title || '', accent: o.accent || '#35e6ff', lines: o.lines || [] };
     screens.push(s);
     paintScreen(s, 0);
@@ -545,7 +545,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   const tacRim = new T.Mesh(new T.RingGeometry(1.62, 1.74, 48), new T.MeshBasicMaterial({ color: 0x7ff0ff, fog: false, side: T.DoubleSide })); tacRim.rotation.x = -Math.PI / 2; tacRim.position.set(-16.5, 1.006, 0); root.add(tacRim);
   const tacHolo = live(CYL, glow(0x35e6ff, 0.12), -16.5, 1.9, 0, 1.7, 1.8, 1.7);
   /* side consoles filling the floor around the table */
-  for (const [cx, cz, cry] of [[-21.6, -3.6, Math.PI / 2], [-21.6, 3.6, Math.PI / 2], [-12.2, -5.2, -Math.PI / 2 + 0.5]]) {
+  for (const [cx, cz, cry] of [[-21.6, -3.6, Math.PI / 2], [-21.6, 3.6, Math.PI / 2], [-12.2, -5.2, -Math.PI / 2]]) {
     put(BOX, mat(0x3a465c), cx, 0.5, cz, 2.2, 1.0, 0.9, cry);
     put(BOX, mat(C.steelHi), cx, 1.02, cz, 2.3, 0.05, 1.0, cry);
     put(BOX, mat(C.cyan), cx + Math.sin(cry) * 0.46, 0.8, cz + Math.cos(cry) * 0.46, 2.0, 0.03, 0.02, cry);
@@ -556,8 +556,8 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; chair(-16.5 + Math.cos(a) * 2.9, Math.sin(a) * 2.9, Math.atan2(-Math.cos(a), -Math.sin(a)) + Math.PI, 0x232b3a); }
   /* floating curved status screens on the west wall */
   screen('status', 3.2, 1.9, -23.7, 3.6, 0, Math.PI / 2, { title: 'WAR ROOM · FLEET', lines: [['Social drafts', 'DRAFT ONLY'], ['World', 'PREVIEW PR', '#ffb15a'], ['Hub', '1BOT V2'], ['Scouts', 'STANDBY', '#cfd8ff'], ['Approvals', 'JOE ONLY', '#ff7a59']] });
-  screen('tele', 2.6, 1.6, -23.7, 3.5, -4.0, Math.PI / 2 + 0.35, { title: 'SIGNAL', accent: '#a66bff' });
-  screen('code', 2.6, 1.6, -23.7, 3.5, 4.0, Math.PI / 2 - 0.35, { title: 'SYSTEMS', accent: '#3dffb0' });
+  screen('tele', 2.6, 1.6, -23.7, 3.5, -4.0, Math.PI / 2, { title: 'SIGNAL', accent: '#a66bff' });
+  screen('code', 2.6, 1.6, -23.7, 3.5, 4.0, Math.PI / 2, { title: 'SYSTEMS', accent: '#3dffb0' });
   zoneSign('02 · WAR ROOM', 'TACTICAL HOLO-TABLE', -16.5, 5.9, -7.6, 0, '#a66bff');
   put(BOX, mat(C.purple), -16.5, 6.45, -7.62, 3.6, 0.04, 0.04);
 
@@ -757,21 +757,33 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     '@media (max-width:760px),(pointer:coarse){',
     '#v189zones{width:124px;top:calc(9.6rem + env(safe-area-inset-top));padding:6px}#v189zones button{padding:6px 7px;font-size:11px}',
     '#v189comms{width:170px;right:calc(56px + env(safe-area-inset-right));top:calc(112px + env(safe-area-inset-top));padding:7px}#v189feed{max-height:96px}',
-    '#v189comms.col .body,#v189zones.col .body{display:none}',
     '}',
+    '#v189comms.col .body,#v189zones.col .body,#v189comms.hid{display:none}',
+    '#v189comms .hd{cursor:move;touch-action:none}',
+    '#v189comms .tog{border:1px solid #2a3a5c!important;border-radius:6px;padding:2px 7px!important;color:#dfe8ff!important;font-size:11px!important}',
+    '#v189reopen{pointer-events:auto;position:absolute;right:calc(60px + env(safe-area-inset-right));top:calc(166px + env(safe-area-inset-top));display:none;padding:8px 11px;background:rgba(9,12,24,.9);color:#ffb15a;border:1px solid #ffb15a}',
+    '#v189reopen.on{display:block}',
+    '#v189card{pointer-events:auto;position:absolute;left:50%;top:calc(5.2rem + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,86vw);display:none;padding:10px 12px;background:rgba(9,12,24,.93);border:1px solid rgba(255,177,90,.6);border-radius:12px;color:#dfe8ff;font-size:12px;line-height:1.4}',
+    '#v189card.on{display:block}#v189card h4{margin:0 18px 4px 0;color:#ffb15a;font-size:13px}#v189card .x{position:absolute;right:6px;top:4px;background:transparent;border:0;color:#dfe8ff;font-size:16px}',
+    '#v189use{pointer-events:auto;position:absolute;left:50%;bottom:calc(var(--player-h,64px) + 118px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;padding:9px 14px;background:#070d18ee;color:#ffb15a;border:1px solid #ffb15a}',
+    '#v189use.on{display:block}',
   ].join('\n');
   document.head.appendChild(css);
 
   const hud = document.createElement('div'); hud.id = 'v189hud';
   hud.innerHTML = '<div class="pnl" id="v189zones"><div class="hd"><span>JHIOS HQ</span><button type="button" class="tog" data-col="z" aria-label="Collapse zones">≡</button></div><div class="body">' +
     Object.entries(ZONES).map(([k, z]) => '<button type="button" data-z="' + k + '">' + z.label + '</button>').join('') +
-    '<button type="button" class="exit" data-exit>Exit to World</button></div></div>' +
-    '<div class="pnl" id="v189comms"><div class="hd"><span>HQ COMMS</span><button type="button" class="tog" data-col="c" aria-label="Collapse comms">≡</button></div><div class="body">' +
+    '<button type="button" class="exit" data-exit>Exit to World</button><button type="button" data-invite>Invite a guest</button></div></div>' +
+    '<div class="pnl" id="v189comms"><div class="hd"><span>HQ COMMS</span><button type="button" class="tog" data-hide="c" aria-label="Hide HQ menu">Hide ✕</button></div><div class="body">' +
     '<button type="button" class="rel" id="v189rel">▶ Release the Bots</button>' +
     '<div class="bots">' + PODS.map(p => '<span style="color:' + p.hex + '">' + p.name + '</span>').join('') + '</div>' +
     '<div id="v189feed" aria-live="polite"></div>' +
-    '<form id="v189form"><input id="v189msg" maxlength="180" placeholder="Message HQ comms…" autocomplete="off"><button type="submit">Send</button></form>' +
-    '</div></div>';
+    '<div id="v189pair" style="display:none;font-size:11px;line-height:1.4;margin:6px 0;padding:6px;border:1px dashed #ffb15a;border-radius:8px"></div>' +
+    '<form id="v189form"><select id="v189to" aria-label="Send to" style="max-width:84px;background:#060a14;color:#dfe8ff;border:1px solid #2a3a5c;border-radius:8px;font:11px ui-monospace,monospace"><option value="all">All bots</option>' + ['1Bot V2','AngelIntel','Facebook Bot','Instagram Bot','YouTube Bot','World Scouts'].map(n => '<option>' + n + '</option>').join('') + '</select><input id="v189msg" maxlength="180" placeholder="Message HQ comms…" autocomplete="off"><button type="submit">Send</button></form>' +
+    '</div></div>' +
+    '<button type="button" id="v189reopen">☰ HQ Menu</button>' +
+    '<div class="pnl" id="v189card" role="dialog"><button type="button" class="x" aria-label="Close">✕</button><h4></h4><div class="txt"></div></div>' +
+    '<button type="button" id="v189use"></button>';
   document.body.appendChild(hud);
   const feed = hud.querySelector('#v189feed');
   const stamp = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
@@ -795,46 +807,128 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === k));
     return true;
   }
-  const REPLIES = [
-    ['1BOT V2', 'Hub synced. All lanes checked in.', '#3dffb0'],
-    ['ANGELINTEL', 'Intel desk online.', '#a66bff'],
-    ['FACEBOOK BOT', 'Drafts ready for review, nothing posted.', '#4d7cff'],
-    ['INSTAGRAM BOT', 'Reel drafts standing by.', '#ff5fbf'],
-    ['YOUTUBE BOT', 'Shorts queue checked.', '#ff4d4d'],
-    ['SCOUT NORTH', 'North sector clear.', '#7fe9ff'],
-    ['SCOUT SEAFRONT', 'Seafront pass logged.', '#ff8a3d'],
-    ['SCOUT SYSTEMS', 'Preview deploy watched.', '#66ffaa'],
-    ['SCOUT FREE ROAM', 'Patrol on standby.', '#9b7bff'],
-    ['SCOUT UX', 'HUD notes filed.', '#ffe066'],
-    ['SCOUT MUSIC', 'Stage audio nominal.', '#ff6ad5'],
-    ['JOE', 'Operator has the floor.', '#ffb15a'],
-  ];
-  let relTimers = [];
-  function releaseBots() {
+    function releaseBots() {
     pulseT = performance.now() / 1000;
-    relTimers.forEach(clearTimeout); relTimers = [];
-    post('HQ', 'Release the Bots: sync pulse sent across all pods.', '#ffb15a');
-    REPLIES.forEach((r, i) => relTimers.push(setTimeout(() => { if (isInside()) post(r[0], r[1], r[2]); }, 350 + i * 260)));
+        post('HQ', 'Release the Bots: sync pulse sent across all pods.', '#ffb15a');
     info.releases = (info.releases || 0) + 1;
   }
+  /* v189c: HQ menu hide/show + drag, remembered in this browser */
+  const commsEl = hud.querySelector('#v189comms'), reopenEl = hud.querySelector('#v189reopen');
+  const LSKEY = 'ie_hq_menu_v189';
+  let menuState = {};
+  try { menuState = JSON.parse(localStorage.getItem(LSKEY) || '{}') || {}; } catch (_) { menuState = {}; }
+  const saveMenu = () => { try { localStorage.setItem(LSKEY, JSON.stringify(menuState)); } catch (_) {} };
+  function placeComms(x, y) {
+    const w = commsEl.offsetWidth || 220, h = commsEl.offsetHeight || 200;
+    x = Math.max(4, Math.min(innerWidth - w - 4, x)); y = Math.max(4, Math.min(innerHeight - Math.min(h, 80) - 4, y));
+    commsEl.style.left = x + 'px'; commsEl.style.top = y + 'px'; commsEl.style.right = 'auto';
+  }
+  function setHidden(h) {
+    commsEl.classList.toggle('hid', h); reopenEl.classList.toggle('on', h && shown);
+    menuState.hidden = h; saveMenu();
+  }
+  if (menuState.pos && Number.isFinite(menuState.pos.x)) requestAnimationFrame(() => placeComms(menuState.pos.x, menuState.pos.y));
+  if (menuState.hidden) commsEl.classList.add('hid');
+  addEventListener('resize', () => { if (menuState.pos) placeComms(menuState.pos.x, menuState.pos.y); });
+  (() => {
+    const hd = commsEl.querySelector('.hd'); let drag = null;
+    hd.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      const r = commsEl.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+      try { hd.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault(); e.stopPropagation();
+    });
+    hd.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; placeComms(e.clientX - drag.dx, e.clientY - drag.dy); e.stopPropagation(); });
+    const end = (e) => { if (!drag) return; drag = null; const r = commsEl.getBoundingClientRect(); menuState.pos = { x: Math.round(r.left), y: Math.round(r.top) }; saveMenu(); };
+    hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  })();
+  reopenEl.addEventListener('click', (e) => { e.stopPropagation(); setHidden(false); });
+
   hud.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopPropagation();
+    if (b.dataset.hide) { setHidden(true); return; }
+    if (b.hasAttribute('data-invite')) {
+      const link = location.origin + '/world?invite=office';
+      const done = () => post('HQ', 'Invite link copied: ' + link, '#3dffb0');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => showCard('Invite link', link)); else showCard('Invite link', link);
+      return;
+    }
+    if (b.classList.contains('x') && b.closest('#v189card')) { card.classList.remove('on'); return; }
     if (b.dataset.z) goZone(b.dataset.z);
     else if (b.hasAttribute('data-exit')) { if (exitFn) exitFn(); }
     else if (b.id === 'v189rel') releaseBots();
     else if (b.dataset.col) { (b.dataset.col === 'z' ? hud.querySelector('#v189zones') : hud.querySelector('#v189comms')).classList.toggle('col'); }
   });
-  hud.querySelector('#v189form').addEventListener('submit', (e) => {
+  /* v189d: real private HQ chat via /api/hq (per-user channels, paired devices only) */
+  const hq = { token: null, approved: false, since: 0, timer: null, paired: false };
+  try { hq.token = localStorage.getItem('ie_hq_device'); } catch (_) {}
+  if (!hq.token || !/^[A-Za-z0-9_-]{24,128}$/.test(hq.token)) {
+    const a = new Uint8Array(24); crypto.getRandomValues(a);
+    hq.token = [...a].map(x => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('ie_hq_device', hq.token); } catch (_) {}
+  }
+  async function hqCall(body) {
+    const r = await fetch('/api/hq', { method: 'POST', headers: { 'content-type': 'application/json', 'X-HQ-Device': hq.token }, body: JSON.stringify(body) });
+    let j = {}; try { j = await r.json(); } catch (_) {}
+    return { status: r.status, j };
+  }
+  const pairBox = hud.querySelector('#v189pair');
+  function showPair(code) {
+    pairBox.style.display = 'block'; pairBox.textContent = '';
+    const d = document.createElement('div');
+    d.textContent = code ? 'This device is not paired. Pairing code: ' + code + '. Tell 1Bot V2 that code to approve it.' : 'This device is not paired.';
+    pairBox.appendChild(d);
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'v189newch'; b.textContent = 'Create my own channel'; b.style.marginTop = '5px';
+    pairBox.appendChild(b);
+  }
+  async function hqInit() {
+    if (hq.paired) return;
+    hq.paired = true;
+    try {
+      const { j } = await hqCall({ action: 'pair' });
+      hq.approved = !!j.approved;
+      if (hq.approved) { pairBox.style.display = 'none'; startPoll(); }
+      else showPair(j.code);
+    } catch (_) { hq.paired = false; showPair(null); }
+  }
+  function startPoll() { if (hq.timer) return; hq.timer = setInterval(pollReplies, 4000); pollReplies(); }
+  async function pollReplies() {
+    if (!hq.approved || !isInside() || document.hidden) return;
+    try {
+      const { j } = await hqCall({ action: 'poll', since: hq.since });
+      for (const r of j.replies || []) { hq.since = Math.max(hq.since, r.k); post(r.from || 'Bot', r.text, '#3dffb0'); }
+    } catch (_) {}
+  }
+  pairBox.addEventListener('click', async (e) => {
+    if (!e.target.closest('#v189newch')) return;
+    e.stopPropagation();
+    const { status, j } = await hqCall({ action: 'create_channel' });
+    if (status !== 200) { post('HQ', j.error || 'Could not create a channel.', '#ff7a59'); return; }
+    hq.approved = true; pairBox.style.display = 'block';
+    pairBox.textContent = 'Your private channel is ready. Your channel admin key (shown once, give it only to your own bot so it can connect its webhook): ' + j.adminKey;
+    startPoll();
+  });
+  hud.querySelector('#v189form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const inp = hud.querySelector('#v189msg'); const v = inp.value.trim(); if (!v) return;
-    post('You', v, '#35e6ff'); inp.value = '';
+    if (!hq.approved) { await hqInit(); if (!hq.approved) { post('HQ', 'Pair this device before sending.', '#ffb15a'); return; } }
+    const to = hud.querySelector('#v189to').value;
+    inp.value = '';
+    post('You → ' + (to === 'all' ? 'All bots' : to), v, '#35e6ff');
+    try {
+      const { status, j } = await hqCall({ action: 'send', to, text: v });
+      if (status === 403) { hq.approved = false; hq.paired = false; showPair(null); post('HQ', 'This device is not paired.', '#ffb15a'); }
+      else if (status === 429) post('HQ', 'Slow down a moment before sending again.', '#ffb15a');
+      else if (status !== 200) post('HQ', 'Message not sent (' + (j.error || status) + ').', '#ff7a59');
+      else if (j.connected === false) post('HQ', j.note || "The bot link isn't connected yet.", '#ffb15a');
+      else if (j.forwarded === false) post('HQ', 'Saved, but the bot link did not accept it.', '#ffb15a');
+    } catch (_) { post('HQ', 'Message not sent (offline?).', '#ff7a59'); }
   });
   /* collapse comms by default on small screens so the view stays clear */
   if (Math.min(innerWidth, innerHeight) < 760 || matchMedia('(pointer:coarse)').matches) hud.querySelector('#v189comms').classList.add('col');
 
   /* debug / test hook (read-only helpers) */
-  info.v189 = { zones: Object.keys(ZONES), goZone, releaseBots, moonPhase: phase, moonName: phaseName(phase), pods: PODS.map(p => p.name), get zone() { return curZone; } };
 
   let shown = false, lastScreen = 0, lastStars = 0;
   const clockTick = () => {
@@ -847,12 +941,144 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   };
   clockTick();
 
+  /* ================================================================
+     v189c: interactions — click / tap a screen, console, desk, pod, table, archive or the crow perch,
+     or walk up and press F / Enter / tap the USE button. Info cards use public JHIOS facts only.
+     ================================================================ */
+  const card = hud.querySelector('#v189card'), useBtn = hud.querySelector('#v189use');
+  const spots = [];
+  const hitMat = new T.MeshBasicMaterial({ visible: false });
+  function spot(id, label, x, y, z, r, text, act) {
+    const hit = new T.Mesh(BOX, hitMat); hit.position.set(x, y, z); hit.scale.set(r[0], r[1], r[2]);
+    hit.userData.v189spot = id; hit.userData.reach = 9;
+    const sp = { id, label, x, z, text, act, hit, used: 0 };
+    hit.userData.action = () => { activate(sp); };
+    root.add(hit); if (CL) CL.push(hit);
+    spots.push(sp); return sp;
+  }
+  function showCard(title, text) {
+    card.querySelector('h4').textContent = title; card.querySelector('.txt').textContent = text; card.classList.add('on');
+    clearTimeout(showCard.t); showCard.t = setTimeout(() => card.classList.remove('on'), 9000);
+  }
+  function activate(sp) {
+    sp.used++; info.v189.lastUse = sp.id;
+    if (sp.act) sp.act(sp); else showCard(sp.label, sp.text);
+  }
+  spot('lounge-telemetry', 'HQ Telemetry', -6.75, 1.55, 2.78, [1.4, 0.9, 0.3], 'Live-style telemetry for the JHIOS HQ. Figures here are illustrative, not a live feed.');
+  spot('lounge-ops', 'JHIOS // OPS', -5.25, 1.55, 2.78, [1.4, 0.9, 0.3], 'Operations desk for the Infinite Exchange 3D world at infiniteexchange.online/world.');
+  spot('lounge-desk', 'Operator Desk', -6.0, 0.8, 2.4, [3.4, 0.9, 1.2], 'Joe\'s operator desk. Social posts stay draft-only until Joe approves them.');
+  spot('vinyl-deck', 'JHIOS Soundtracks Deck', -5.6, 1.0, -2.6, [2.3, 1.2, 1.0], 'JHIOS Soundtracks and SCR3WFAC3. Music by Joseph Hrabec, released through Ditto and DistroKid.');
+  spot('war-table', 'War Room Holo-Table', -16.5, 1.0, 0, [3.6, 1.4, 3.6], 'Holographic map of Great Yarmouth and the Infinite Exchange world. World changes go to a preview first and only go live when Joe says so.');
+  spot('war-console-1', 'War Room Console', -21.6, 1.2, -3.6, [1.2, 2.0, 2.4], 'Signal console. Fleet status: social bots prepare drafts only.');
+  spot('war-console-2', 'War Room Console', -21.6, 1.2, 3.6, [1.2, 2.0, 2.4], 'Systems console. Watches preview deploys of the world.');
+  spot('war-console-3', 'War Room Console', -12.2, 1.2, -5.2, [2.4, 2.0, 1.4], 'Planning console for the JHIOS team.');
+  spot('war-screen', 'War Room Fleet Screen', -23.6, 3.6, 0, [0.4, 2.0, 3.3], 'Fleet board: hub 1Bot V2, social drafts only, approvals by Joe only.');
+  spot('sound-console', 'Sound & Media Console', 16.2, 1.0, -0.6, [3.7, 1.2, 1.6], 'Mixing console for JHIOS Soundtracks and SCR3WFAC3 productions.');
+  spot('sound-screens', 'Sound Lab Waveform Screens', 16.4, 2.3, 0.35, [5.6, 1.6, 0.4], 'Waveform monitors for JHIOS Soundtracks and SCR3WFAC3 visualisers.');
+  spot('archive', 'The Archive', -15.5, 1.4, 13.2, [2.0, 2.4, 2.0], 'The JHIOS archive: the keeper codex, entries 1 to 665.');
+  spot('archive-racks', 'Archive Codex Racks', -16.9, 2.1, 18.4, [13.5, 4.2, 1.2], 'Illuminated data-monolith shelves holding the JHIOS codex.');
+  PODS.forEach((b, i) => {
+    const { x, z } = podPos[i];
+    spot('pod-' + i, b.name, x, 1.2, z, [2.4, 2.4, 2.2], b.name + ' · ' + b.role + '. ' + (b.name.includes('BOT') && /FACEBOOK|INSTAGRAM|YOUTUBE/.test(b.name) ? 'Prepares drafts for Joe to review; nothing posts without his yes.' : 'Part of Joe\'s JHIOS team.'));
+  });
+  spot('crow-perch', 'Crow Perch · Fly', 6.6, 1.4, 1.4, [1.4, 2.6, 1.4], '', () => startCrow());
+  info.v189 = { spots: spots.map(s => s.id), activate: (id) => { const s = spots.find(q => q.id === id); if (s) activate(s); return !!s; }, zones: Object.keys(ZONES), goZone, releaseBots, moonPhase: phase, moonName: phaseName(phase), pods: PODS.map(p => p.name), get zone() { return curZone; } };
+
+  /* nearest spot for the USE button / F key */
+  let nearSpot = null;
+  useBtn.addEventListener('click', (e) => { e.stopPropagation(); if (nearSpot) activate(nearSpot); });
+  addEventListener('keydown', (e) => {
+    if (!isInside() || crowFly.on || !nearSpot || e.repeat) return;
+    if (e.code !== 'KeyF' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+    const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return;
+    if (Math.hypot(P.pos.x - OX, P.pos.z - (OZ - 12.4)) < 3.6) return; /* exit pad keeps F */
+    e.preventDefault(); e.stopImmediatePropagation(); activate(nearSpot);
+  }, true);
+
+  /* ================================================================
+     v189c: crow flight — take control of the robotic crow and fly over Great Yarmouth, bird's-eye view.
+     Reuses the world's touch sticks / keys like the v157 free flight. Exit returns to the office by the perch.
+     ================================================================ */
+  const crowFly = { on: false, yaw: 0, pitch: -0.75, spd: 0 };
+  info.crow = crowFly;
+  const flyUI = document.createElement('div'); flyUI.id = 'v189fly';
+  flyUI.style.cssText = 'position:fixed;z-index:150;left:50%;top:calc(4.6rem + env(safe-area-inset-top));transform:translateX(-50%);display:none;gap:8px;align-items:center;font:600 12px ui-monospace,Menlo,monospace';
+  flyUI.innerHTML = '<span style="padding:7px 10px;background:#070d18dd;color:#dfe8ff;border:1px solid #35e6ff;border-radius:8px">🐦 Crow flight · W/S fly · A/D turn · R/F up/down · drag to look</span>' +
+    '<button type="button" data-up style="padding:9px 12px;border-radius:8px;border:1px solid #35e6ff;background:#070d18ee;color:#35e6ff">▲ Up</button>' +
+    '<button type="button" data-dn style="padding:9px 12px;border-radius:8px;border:1px solid #35e6ff;background:#070d18ee;color:#35e6ff">▼ Down</button>' +
+    '<button type="button" data-land style="padding:9px 12px;border-radius:8px;border:1px solid #ffb15a;background:#1a120aee;color:#ffb15a">Exit crow · back to office</button>';
+  document.body.appendChild(flyUI);
+  const hold = (sel, key) => { const b = flyUI.querySelector(sel); const on = (e) => { e.preventDefault(); e.stopPropagation(); crowFly[key] = 1; }; const off = () => { crowFly[key] = 0; };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
+  hold('[data-up]', 'up'); hold('[data-dn]', 'dn');
+  flyUI.querySelector('[data-land]').addEventListener('click', (e) => { e.stopPropagation(); stopCrow(); });
+  const FK = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'up', KeyF: 'dn' };
+  addEventListener('keydown', (e) => { if (!crowFly.on) return; if (e.code === 'Escape') { stopCrow(); return; } if (FK[e.code]) { crowFly[FK[e.code]] = 1; if (e.code === 'KeyF') { e.stopImmediatePropagation(); } } }, true);
+  addEventListener('keyup', (e) => { if (FK[e.code]) crowFly[FK[e.code]] = 0; }, true);
+  let lookDrag = null;
+  addEventListener('pointerdown', (e) => { if (crowFly.on && e.target && e.target.tagName === 'CANVAS') lookDrag = { x: e.clientX, y: e.clientY }; }, true);
+  addEventListener('pointermove', (e) => { if (!crowFly.on || !lookDrag) return; crowFly.yaw -= (e.clientX - lookDrag.x) * 0.005; crowFly.pitch = Math.max(-1.45, Math.min(0.6, crowFly.pitch - (e.clientY - lookDrag.y) * 0.004)); lookDrag = { x: e.clientX, y: e.clientY }; }, true);
+  addEventListener('pointerup', () => { lookDrag = null; }, true);
+  const stickY = (id) => { const el = document.getElementById(id); const k = el && el.querySelector('.knob'); const m = k && /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(k.style.transform || ''); return m ? [Math.max(-1, Math.min(1, parseFloat(m[1]) / 34)), Math.max(-1, Math.min(1, parseFloat(m[2]) / 34))] : [0, 0]; };
+  /* start above the office hatch area, high over town */
+  const HOME = (() => { try { const h = document.getElementById('v109office'); } catch (_) {} return null; })();
+  let hatchXZ = null;
+  function startCrow() {
+    if (crowFly.on || !isInside()) return;
+    crowFly.on = true; info.crowFly = true;
+    card.classList.remove('on'); useBtn.classList.remove('on');
+    g.visible = false;
+    if (fx0clear()) { /* keep collisions off while flying */ }
+    const start = hatchXZ || [P.pos.x, P.pos.z];
+    crowFly.yaw = 0; crowFly.pitch = -0.8; crowFly.spd = 0;
+    P.pos.set(crowFly.hx ?? 0, 95, (crowFly.hz ?? 0) + 40); P.yaw = crowFly.yaw; P.pitch = crowFly.pitch;
+    window.__trainRiding = true;
+    flyUI.style.display = 'flex'; hud.classList.remove('on');
+    info.crowStarts = (info.crowStarts || 0) + 1;
+  }
+  const fx0clear = () => true;
+  function stopCrow() {
+    if (!crowFly.on) return;
+    crowFly.on = false; info.crowFly = false; crowFly.up = crowFly.dn = crowFly.fwd = crowFly.back = 0;
+    window.__trainRiding = false;
+    g.visible = true;
+    P.pos.set(OX + 6.6, FY + 1.7, OZ + 3.6); P.yaw = Math.PI; P.pitch = 0.02;
+    flyUI.style.display = 'none'; hud.classList.add('on');
+    info.crowExits = (info.crowExits || 0) + 1;
+  }
+  info.v189crow = { start: startCrow, stop: stopCrow, setHatch(x, z) { crowFly.hx = x; crowFly.hz = z; } };
+  let lastFlyT = performance.now();
+  function flyStep() {
+    const now = performance.now(); const dt = Math.min(0.05, (now - lastFlyT) / 1000); lastFlyT = now;
+    let fwd = (crowFly.fwd ? 1 : 0) - (crowFly.back ? 1 : 0), turn = (crowFly.right ? 1 : 0) - (crowFly.left ? 1 : 0);
+    const [lx, ly] = stickY('stickL'); if (!fwd && Math.abs(ly) > 0.15) fwd = -ly; if (!turn && Math.abs(lx) > 0.15) turn = lx;
+    crowFly.yaw -= turn * 1.4 * dt;
+    const spd = 42;
+    P.pos.x += -Math.sin(crowFly.yaw) * fwd * spd * dt; P.pos.z += -Math.cos(crowFly.yaw) * fwd * spd * dt;
+    P.pos.y += ((crowFly.up ? 1 : 0) - (crowFly.dn ? 1 : 0)) * 22 * dt;
+    P.pos.y = Math.max(12, Math.min(420, P.pos.y));
+    P.pos.x = Math.max(-1900, Math.min(900, P.pos.x)); P.pos.z = Math.max(-4900, Math.min(3800, P.pos.z));
+    P.yaw = crowFly.yaw; P.pitch = crowFly.pitch;
+    if (CAM) { CAM.position.copy(P.pos); CAM.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); }
+  }
+
+
   function update(t, inside) {
     if (inside !== shown) {
       shown = inside; hud.classList.toggle('on', inside);
-      if (inside) { curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
+      if (inside) { hqInit(); curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
     }
-    if (!inside) return;
+    if (crowFly.on) { flyStep(); return; }
+    if (!inside) { useBtn.classList.remove('on'); card.classList.remove('on'); reopenEl.classList.remove('on'); return; }
+    reopenEl.classList.toggle('on', !!menuState.hidden);
+    { /* nearest interactive spot */
+      let best = null, bd = 3.4;
+      for (const sp of spots) { const d = Math.hypot(P.pos.x - (OX + sp.x), P.pos.z - (OZ + sp.z)); if (d < bd) { bd = d; best = sp; } }
+      const nearExitPad = Math.hypot(P.pos.x - OX, P.pos.z - (OZ - 12.4)) < 3.6;
+      nearSpot = nearExitPad ? null : best;
+      if (nearSpot) { useBtn.textContent = (nearSpot.id === 'crow-perch' ? '🐦 Fly the crow' : 'Use · ' + nearSpot.label) + ' — tap / F'; useBtn.classList.add('on'); }
+      else useBtn.classList.remove('on');
+    }
     const now = performance.now() / 1000;
     /* screens */
     if (now - lastScreen > (LITE ? 0.33 : 0.16)) { lastScreen = now; for (const s of screens) paintScreen(s, now); }

@@ -6,7 +6,7 @@ import { buildCyberOffice } from './world-v189-cyber-office.js?v=189';
    terminal accents. Gate: IE_V109_OFFICE=false disables. Password: window.IE_OFFICE_PASS
    (default below). Lean: MeshBasic + additive beams, instanced skyline, shared
    geometry, no point lights. Phones get the same layout with fewer instances. */
-export function initV109Office({ T, S, LITE, warp, fx, P }) {
+export function initV109Office({ T, S, LITE, warp, fx, P, CL, CAM }) {
   const info = { ready: false, rooms: [], inside: null, unlocked: false, plan: 'v117-trading-city' };
   window.__jhiosOffice = info;
   if (window.IE_V109_OFFICE === false) { info.off = true; info.ready = true; return { info, update() {} }; }
@@ -63,7 +63,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
 
   /* v189: cyber-robotic JHIOS HQ interior replaces the v117 synthwave trading-city arena. */
   let cyber = null;
-  try { cyber = buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }); }
+  try { cyber = buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info, CL, CAM }); }
   catch (e) { console.warn('[IE] v189 cyber office failed', e); }
 
   /* ---------- surface hatch (unchanged world spot) ---------- */
@@ -141,8 +141,25 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
   fx.clearRoomState = () => { const a = clearRoomState(); const b = prevClear ? prevClear() : false; return a || b; };
 
   if (cyber) cyber.setExit(() => exit());
+  if (cyber && info.v189crow) info.v189crow.setHatch(hp.x, hp.z);
   info.plan = cyber ? 'v189-cyber-hq' : info.plan;
   /* v189: ?office=1 deep link. Preview deploys + localhost land inside the Cyber Lounge; the live site only warps to the hatch and uses the normal gate. */
+  /* v189d: ?invite=office guest link — always go to the hatch and use the normal password gate (never auto-enters, on any host). */
+  if (/[?&]invite=office(&|$)/.test(location.search)) {
+    let it = 0;
+    const goInv = () => {
+      if (!window.__worldReady && it++ < 120) { setTimeout(goInv, 250); return; }
+      setTimeout(() => {
+        info.deepLink = 'invite-hatch';
+        P.pos.set(hp.x, 1.7, hp.z + 3.2); P.yaw = 0; P.pitch = 0.05;
+        /* v189e: the welcome guide (z-index 2000) covers the password prompt (200); wait until the guide is closed. */
+        const prompt = () => { if (!info.unlocked) showPass(); else enter(false); };
+        const welOpen = () => { const w = document.querySelector('.wwel:not(#whelp-box)'); return !!((w && !w.hidden) || window.__welcomeOpen); };
+        if (!welOpen()) prompt(); else { const iv = setInterval(() => { if (!welOpen()) { clearInterval(iv); setTimeout(prompt, 150); } }, 250); }
+      }, 600);
+    };
+    setTimeout(goInv, 300);
+  } else
   if (/[?&]office=1(&|$)/.test(location.search)) {
     const host = location.hostname;
     const previewHost = host.startsWith('deploy-preview-') || host === 'localhost' || host === '127.0.0.1';
@@ -165,6 +182,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
 
   function update(t) {
     if (cyber) { try { cyber.update(t, !!cur); } catch (e) { console.warn('[IE] v189 update', e); cyber = null; } }
+    if (cur && info.crowFly) { btn.style.display = 'none'; return; } /* v189c: crow flight owns the camera */
     if (cur) {
       P.pos.x = Math.max(OX - W / 2 + 0.8, Math.min(OX + W / 2 - 0.8, P.pos.x));
       P.pos.z = Math.max(OZ - D / 2 + 0.8, Math.min(OZ + D / 2 - 0.8, P.pos.z));
