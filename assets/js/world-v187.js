@@ -78,7 +78,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 3. lighting, sky, wet ---------------- */
   let clouds = null;
-  function sky() {
+  function sky() { if (window.IE_V188 !== false) return;
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
     g.clearRect(0, 0, 512, 256);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -376,7 +376,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 8. pavement walkers ---------------- */
   let walkers = [], walkDone = false;
-  function makeWalkers() {
+  function makeWalkers() { if (window.IE_V188 !== false) { walkDone = true; return; }
     if (walkDone) return; const roads = roadData(); if (!roads) return;
     const lvl = gfx(); const cap = lvl === 'neon' ? 0 : lvl === 'lite' ? 40 : phone ? 70 : 140;
     if (!cap) { walkDone = true; return; }

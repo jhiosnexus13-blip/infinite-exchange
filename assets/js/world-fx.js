@@ -556,6 +556,19 @@ function foodCard() {
   document.body.appendChild(c); window.__foodCard = c;
 }
 function foodBasket() {
+  if (window.IE_V188 !== false) {
+    /* v188: replace floating rings/spheres/46m beam in middle of Sturdee Ave with a neat ground-level noticeboard by Newtown Community Centre */
+    const c = warp(-88, 2418), g = new T.Group(); g.name = 'v188-food-plaque'; g.position.set(c.x, 0, c.z); S.add(g);
+    const postM = new T.MeshStandardMaterial({ color: 0x262b30, roughness: 0.7 });
+    const post = new T.Mesh(new T.BoxGeometry(0.14, 1.5, 0.14), postM); post.position.y = 0.75; g.add(post);
+    const boardM = new T.MeshStandardMaterial({ color: 0x1b2430, roughness: 0.5 });
+    const board = new T.Mesh(new T.BoxGeometry(1.4, 0.9, 0.08), boardM); board.position.y = 1.65; g.add(board);
+    const lab = LBL(FOOD.label, '#ffcf8a', 0.55); lab.position.set(0, 2.35, 0); g.add(lab);
+    const hit = new T.Mesh(new T.BoxGeometry(2.0, 2.6, 1.0), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 1.3;
+    hit.userData = { popup: foodCard, title: FOOD.label, id: 'gynet-food-basket' }; g.add(hit); CL.push(hit);
+    fx.food = window.__food = { pos: [c.x, c.z], url: FOOD.url, bank: FOOD.bank }; window.__foodPopup = foodCard;
+    return;
+  }
   const c = W(FOOD.lat, FOOD.lon), g = new T.Group(); g.position.copy(c); S.add(g);
   const A = (col, o = 0.9) => new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false });
   const L = col => new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false });
@@ -1165,6 +1178,8 @@ export function updateWorldFX(t, dt) {
   if (fx.v168) { try { fx.v168.update(t, dt); } catch (e) { worldErr('v168 manhunt', e); fx.v168 = null; } } /* v187: Manhunt's update was never called, so rounds never ran */
   if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=187b').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
   if (fx.v187) { try { fx.v187.update(t, dt); } catch (e) { worldErr('v187', e); fx.v187 = { update() {} }; } }
+    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=188').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
+    if (fx.v188) { try { fx.v188.update(t, dt); } catch (e) { worldErr('v188', e); fx.v188 = { update() {} }; } }
   if (fx.v184) { try { fx.v184.update(t, dt); } catch (e) { worldErr('v184', e); fx.v184 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }
   if (fx.v177r) { try { fx.v177r.update(t, dt); } catch (e) { worldErr('v177r', e); fx.v177r = null; } }

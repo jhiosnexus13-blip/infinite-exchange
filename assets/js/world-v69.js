@@ -214,6 +214,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
       cars.push([w, Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), CARCOL[Math.floor(R() * CARCOL.length)], R() < 0.22]); } }
   const addCars = list => {
     if (!list.length) return;
+    if (window.IE_V188 !== false) { window.__v188CarSpots = (window.__v188CarSpots || []).concat(list); return; }
     const M = new T.Matrix4(), Qt = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), One = new T.Vector3(1, 1, 1), sc = new T.Vector3(), tmp = new T.Vector3();
     /* v123: low-poly instanced cars/vans (body colour, glass, roof, wheels, lights). IE_V123_CARS=false restores the old two-box slabs. */
     if (window.IE_V123_CARS === false) {
@@ -437,7 +438,7 @@ export function initV69({ T, S, LBL, LITE, warp, fx, G: G0 }) {
     { const yb = []; const e0 = BE + 1.2, e1 = BE + 3.5, n0 = s.n - 9, n1 = s.n + 9; for (const [a, b] of [[[e0, n0], [e1, n0]], [[e1, n0], [e1, n1]], [[e1, n1], [e0, n1]], [[e0, n0], [e0, n1]]]) yb.push(warp(...a).setY(0.11), warp(...b).setY(0.11)); board('BUS STOP', 2.0, 0.6, (e0 + e1) / 2, s.n, 0.12, 0, '#33373c', '#f2c230').rotation.set(-Math.PI / 2, 0, Math.PI / 2); grp.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(yb), new T.LineBasicMaterial({ color: 0xf2c230 }))); }
     board('BEATTY ROAD', 1.8, 0.38, s.e + 3.5, s.n - 6, 1.0, -Math.PI / 2, '#ffffff', '#111111', 0.7); AB(0x22262c, 0.08, 1.0, 0.08, s.e + 3.5, s.n - 6.8, 0.5); AB(0x22262c, 0.08, 1.0, 0.08, s.e + 3.5, s.n - 5.2, 0.5);
     CY(0x3b2a1e, 0.25, 0.35, 4, BE + 6.2, 2560, 2, 6); CY(0x2f4d26, 0.6, 3.2, 5, BE + 6.2, 2560, 6, 8); AB(0x6b4a30, 0.5, 0.1, 1.8, BE + 6.2, 2565, 0.5); AB(0x6b4a30, 0.1, 0.5, 1.8, BE + 6.45, 2565, 0.8);
-    { const de = BE - 2.0, dn = 2638; AB(0xc8102e, 2.55, 4.2, 10.8, de, dn, 2.3); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 1.9); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 3.7); AB(0xf2f2f2, 2.6, 0.2, 10.85, de, dn, 2.8); AB(0x111111, 2.4, 0.5, 0.3, de, dn - 5.4, 4.0); } // double-deck bus in Coastal Red-style red (no operator logo)
+    if (window.IE_V188 === false) { const de = BE - 2.0, dn = 2638; AB(0xc8102e, 2.55, 4.2, 10.8, de, dn, 2.3); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 1.9); AB(0x1b2430, 2.6, 0.9, 10.2, de, dn, 3.7); AB(0xf2f2f2, 2.6, 0.2, 10.85, de, dn, 2.8); AB(0x111111, 2.4, 0.5, 0.3, de, dn - 5.4, 4.0); } // double-deck bus in Coastal Red-style red (no operator logo)
     const m = D.madden; AB(0x22262c, 0.1, 1.2, 0.1, m.e - 0.8, m.n, 0.6); AB(0x22262c, 0.1, 1.2, 0.1, m.e + 0.8, m.n, 0.6); board(m.sign, 1.8, 0.4, m.e, m.n, 1.15, 0, '#1d4f9c', '#ffffff', 0.7);
     for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2, ce = m.e + 6, cn = m.n - 6, e = ce - Math.cos(a) * 6, n = cn + Math.sin(a) * 6; AB(0x9b6b46, 1.0, 1.0, 0.3, e, n, 0.5, a); if (i % 2) CY(0x2f4d26, 0.5, 0.6, 1.0, e + 0.6, n - 0.6, 1.1, 6); if (i % 3 === 1) CY(0x8a1a2a, 0.12, 0.12, 0.12, e + 0.8, n - 0.4, 1.5, 4); }
     AB(0x2b2f35, 0.16, 6, 0.16, m.e + 2.5, m.n - 2.2, 3); AB(0xffcf7a, 0.5, 0.2, 0.5, m.e + 2.5, m.n - 2.2, 6);

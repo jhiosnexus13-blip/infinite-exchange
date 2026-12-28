@@ -325,7 +325,7 @@ export function initV177({ T, S, warp, fx, LITE }) {
       block(pts, b.cn < 2688 ? 'front' : b.cn < 2712 ? 'barn' : 'shed');
     }
     for (const run of [[-530, -492], [-466, -400], [-374, -258], [-178, -110]]) terrace(run[0], run[1], n0);
-    cars(e0, e1, n0, zebraE);
+    if (window.IE_V188 === false) cars(e0, e1, n0, zebraE);
     /* belisha beacons */
     for (const [e, n] of [[zebraE - 4.6, n0 - 1.3], [zebraE + 4.6, n1 + 1.3]]) {
       for (const [y, colr] of [[0.15, 'kerb'], [1.15, 'carA']]) addBox(colr, e, n, y, 0.16, 1.0, 0.16, 1);

@@ -94,7 +94,7 @@ export function initV181({ T, S, warp, fx, CAM }) {
         const glb = o.children.find(c => !(o.userData.v175proc || []).includes(c));
         if (glb && !glb.userData.v181ok) {
           if (okModel(glb)) { glb.userData.v181ok = true; glb.userData.v181 = false; prepRoot(glb); }
-          else if (o.userData.v175proc) { o.remove(glb); for (const c of o.userData.v175proc) o.add(c); o.userData.realBusV175 = false; o.userData.v181fallback = true; info.fallback++; }
+          else if (window.IE_V188 === false && o.userData.v175proc) { o.remove(glb); for (const c of o.userData.v175proc) o.add(c); o.userData.realBusV175 = false; o.userData.v181fallback = true; info.fallback++; }
         }
       }
       prepRoot(o); info.checked++;
@@ -184,13 +184,13 @@ function staticBuses(T, S, warp, info) {
   const mkProc = deck => { const g = new T.Group(), M = c => new T.MeshLambertMaterial({ color: c });
     const add = (c, w, h, d, y) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c)); m.position.y = y; g.add(m); };
     add(0x5b2a86, 2.55, deck ? 3.9 : 2.6, 11.0, deck ? 2.25 : 1.6); add(0x1b2430, 2.6, 0.85, 10.2, 2.15); if (deck) add(0x1b2430, 2.6, 0.85, 10.2, 3.6); return g; };
-  const placed = spots.map(s => { const g = new T.Group(), proc = mkProc(s.e === -494.5); g.add(proc); const p = warp(s.e, s.n); g.position.set(p.x, 0, p.z); g.rotation.y = s.ry; grp.add(g); return { g, proc, s }; });
+  const placed = spots.map(s => { const g = new T.Group(), proc = mkProc(s.e === -494.5); if (window.IE_V188 === false) g.add(proc); else { proc.visible = false; g.visible = false; } const p = warp(s.e, s.n); g.position.set(p.x, 0, p.z); g.rotation.y = s.ry; grp.add(g); return { g, proc, s }; });
   out.placed = placed.length;
   import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load('/assets/models/city-bus.glb', gl => {
     const src = gl.scene; let n = 0; src.traverse(c => { if (c.isMesh) n++; }); const L = new T.Box3().setFromObject(src).getSize(new V()).length();
     if (!n || !(L > 2 && L < 80)) { out.glb = 'invalid, procedural kept'; return; }
     const R = window.__fx181R; const pend = [];
-    for (const q of placed) { const c = src.clone(true); c.traverse(o => { o.frustumCulled = false; }); q.g.add(c); pend.push({ q, c, drawn: 0, t0: performance.now() }); }
+    for (const q of placed) { const c = src.clone(true); c.traverse(o => { o.frustumCulled = false; }); q.g.add(c); if (window.IE_V188 !== false) { q.proc.visible = false; q.g.visible = true; out.swapped.push([q.s.e, q.s.n]); } else pend.push({ q, c, drawn: 0, t0: performance.now() }); }
     const tick = () => { for (let i = pend.length - 1; i >= 0; i--) { const P = pend[i];
         if (!P.hooked) { P.hooked = true; P.c.traverse(m => { if (m.isMesh) { const pa = m.onAfterRender; m.onAfterRender = function () { P.drawn++; if (pa) pa.apply(this, arguments); }; } }); continue; }
         if (P.drawn >= 2) { P.q.proc.visible = false; out.swapped.push([P.q.s.e, P.q.s.n]); pend.splice(i, 1); }
