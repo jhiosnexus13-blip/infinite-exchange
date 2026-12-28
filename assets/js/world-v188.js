@@ -1051,6 +1051,33 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   });
 
   let walkClock = 0;
+
+  function snapOffRoad(x, z) {
+    const D = window.__ieFx && window.__ieFx.v121Data;
+    if (!D || !D.roads) return [x, z];
+    let best = null;
+    for (const road of D.roads) {
+      const cls = road[0], width = road[1], pts = road[4];
+      if (cls < 1 || !pts) continue;
+      const hw = width / 2;
+      for (let i = 0; i < pts.length - 2; i += 2) {
+        const ax = pts[i], an = pts[i + 1], bx = pts[i + 2], bn = pts[i + 3];
+        const az = -an, bz = -bn;
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        let t = ((x - ax) * dx + (z - az) * dz) / L2;
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + dx * t, pz = az + dz * t;
+        const d = Math.hypot(x - px, z - pz);
+        if (d < hw + 0.15 && (!best || d < best.d)) best = { d, px, pz, dx, dz, hw, L: Math.sqrt(L2) };
+      }
+    }
+    if (!best) return [x, z];
+    let nx = -best.dz / best.L, nz = best.dx / best.L;
+    const side = ((x - best.px) * nx + (z - best.pz) * nz) >= 0 ? 1 : -1;
+    const off = best.hw + 1.35;
+    return [best.px + nx * side * off, best.pz + nz * side * off];
+  }
+
   function stepWalkers(dt) {
     if (!animWalkers.length) return;
     const lvl = gfx();
@@ -1118,6 +1145,10 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       }
       const dist = Math.hypot(x - px, z - pz);
       w.obj.visible = true;
+      if (w.fixY == null) {
+        if (!w.snap || Math.hypot(x - w.snap.x, z - w.snap.z) > 0.45) { const sn = snapOffRoad(x, z); w.snap = { x, z, ox: sn[0], oz: sn[1] }; }
+        x = w.snap.ox; z = w.snap.oz;
+      }
       const y = w.fixY != null ? w.fixY : gAt(x, z);
       w.obj.position.set(x, y, z);
       w.obj.rotation.y = yaw;
@@ -1310,37 +1341,53 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   function addEvansBlossom() {
     if (!et.sway || et.blossom) return;
     const g = new T.Group(); g.name = 'evanstree-blossom';
-    const pink = new T.MeshStandardMaterial({ color: 0xf4b6c8, roughness: 0.78, metalness: 0 });
-    const white = new T.MeshStandardMaterial({ color: 0xfff6f8, roughness: 0.74, metalness: 0 });
-    const puff = new T.IcosahedronGeometry(1, 0);
-    const spots = [];
-    for (let i = 0; i < 70; i++) {
+    const geo = new T.SphereGeometry(0.22, 5, 4);
+    const pink = new T.MeshBasicMaterial({ color: 0xf3a0bc });
+    const white = new T.MeshBasicMaterial({ color: 0xfff4f7 });
+    const N = 420;
+    const pinkMesh = new T.InstancedMesh(geo, pink, N);
+    const whiteMesh = new T.InstancedMesh(geo, white, N);
+    pinkMesh.name = 'evanstree-blossom-pink'; whiteMesh.name = 'evanstree-blossom-white';
+    pinkMesh.frustumCulled = false; whiteMesh.frustumCulled = false;
+    const dummy = new T.Object3D();
+    let ip = 0, iw = 0;
+    for (let i = 0; i < N * 2; i++) {
+      const a = i * 2.399963;
+      const u = (i % 17) / 16;
+      const rad = 0.8 + u * 10.2 + (i % 5) * 0.22;
+      const y = 7.2 + ((i * 7) % 13) * 0.78 + Math.sin(i * 1.3) * 0.4;
+      const sc = 1.05 + (i % 4) * 0.22;
+      dummy.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad * 0.92);
+      dummy.scale.set(sc * 1.25, sc * 0.85, sc * 1.15);
+      dummy.rotation.set(0, a, 0);
+      dummy.updateMatrix();
+      if (i % 2 === 0) pinkMesh.setMatrixAt(ip++, dummy.matrix);
+      else whiteMesh.setMatrixAt(iw++, dummy.matrix);
+    }
+    pinkMesh.count = ip; whiteMesh.count = iw;
+    pinkMesh.instanceMatrix.needsUpdate = true; whiteMesh.instanceMatrix.needsUpdate = true;
+    g.add(pinkMesh); g.add(whiteMesh);
+    const flowerGeo = new T.SphereGeometry(0.12, 5, 4);
+    const flowerMat = new T.MeshBasicMaterial({ color: 0xf0a0b8 });
+    const flowers = new T.InstancedMesh(flowerGeo, flowerMat, 36);
+    for (let i = 0; i < 36; i++) {
       const a = i * 2.399;
-      const rad = 2.2 + (i % 8) * 0.85;
-      const y = 10.4 + (i % 7) * 1.05 + Math.sin(i * 1.7) * 0.5;
-      spots.push([Math.cos(a) * rad, y, Math.sin(a) * rad, 0.55 + (i % 4) * 0.12, i % 3 === 0]);
+      const rad = 1.15 + (i % 6) * 0.32;
+      dummy.position.set(Math.cos(a) * rad, 0.12, Math.sin(a) * rad);
+      dummy.scale.set(1.15, 0.55, 1.15);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      flowers.setMatrixAt(i, dummy.matrix);
     }
-    for (const [x, y, z, sc, isPink] of spots) {
-      const m = new T.Mesh(puff, isPink ? pink : white);
-      m.position.set(x, y, z); m.scale.set(sc * 1.15, sc * 0.82, sc * 1.15);
-      m.castShadow = false; g.add(m);
-    }
-    const flowerGeo = new T.SphereGeometry(0.16, 5, 4);
-    const cols = [0xf2a0b8, 0xfff4f6, 0xe989a8, 0xf7d0dc];
-    for (let i = 0; i < 28; i++) {
-      const a = i * 2.399;
-      const rad = 1.3 + (i % 5) * 0.38;
-      const m = new T.Mesh(flowerGeo, new T.MeshStandardMaterial({ color: cols[i % 4], roughness: 0.8 }));
-      m.position.set(Math.cos(a) * rad, 0.16, Math.sin(a) * rad);
-      m.scale.set(1.1, 0.55, 1.1); g.add(m);
-    }
-    const petalGeo = new T.PlaneGeometry(0.16, 0.10);
-    const petalMat = new T.MeshBasicMaterial({ color: 0xf7c6d4, side: T.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
+    flowers.instanceMatrix.needsUpdate = true;
+    g.add(flowers);
+    const petalGeo = new T.PlaneGeometry(0.14, 0.09);
+    const petalMat = new T.MeshBasicMaterial({ color: 0xf7c0d2, side: T.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false });
     const petals = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 12; i++) {
       const m = new T.Mesh(petalGeo, petalMat);
       m.userData.ph = i * 0.7;
-      m.userData.rad = 1.4 + (i % 5) * 0.7;
+      m.userData.rad = 1.6 + (i % 5) * 0.75;
       m.userData.ang = i * 0.9;
       g.add(m); petals.push(m);
     }
