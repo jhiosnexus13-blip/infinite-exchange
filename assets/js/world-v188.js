@@ -585,12 +585,16 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const fitClip = (clip) => {
       if (!clip) return clip;
       /* v188f: keep ONLY .quaternion rotation tracks so woman-casual metre-scale .position tracks never explode cm-scale (scale=100) man/woman-formal armatures into 100x giant stretched beings */
-      const tracks = clip.tracks.filter(tr => {
+      const tracks = [];
+      for (const tr of clip.tracks) {
         const dot = tr.name.lastIndexOf('.');
         const node = dot > 0 ? tr.name.slice(0, dot) : tr.name;
         const prop = dot > 0 ? tr.name.slice(dot + 1) : '';
-        return prop === 'quaternion' && nodeNames.has(node);
-      });
+        if (prop !== 'quaternion') continue;
+        if (nodeNames.has(node)) { tracks.push(tr); continue; }
+        const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
+        if (alt !== node && nodeNames.has(alt)) { const cTr = tr.clone(); cTr.name = alt + '.' + prop; tracks.push(cTr); }
+      }
       return new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
     };
     const mixer = new T.AnimationMixer(clone);
@@ -627,6 +631,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     w.chatAct = chatAct;
     w.bones = bones;
     w.loadedModel = modelKey;
+    const initY = w.fixY != null ? w.fixY : gAt(w.ax, w.az);
+    clone.position.set(w.ax, initY, w.az);
+    clone.rotation.y = w.yaw || 0;
+    clone.visible = true;
+    mixer.update(0.016);
     walkGrp.add(clone);
   }
 
@@ -814,14 +823,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
       }
       const dist = Math.hypot(x - px, z - pz);
-      if (dist > 260) {
-        w.obj.visible = false;
-        continue;
-      }
       w.obj.visible = true;
       const y = w.fixY != null ? w.fixY : gAt(x, z);
       w.obj.position.set(x, y, z);
       w.obj.rotation.y = yaw;
+      if (dist > 320) continue;
       w.mixer.update(dStep);
 
       // Subtle natural head turns & idle/phone/chat poses applied after mixer update
@@ -1045,7 +1051,27 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
   let etT = 0;
+  let cleanTimer = 0;
+  function hideStrayBoards(dt) {
+    if (window.__spawnGrid) window.__spawnGrid.visible = (gfx() === 'neon');
+    cleanTimer += dt; if (cleanTimer < 1.2) return; cleanTimer = 0;
+    const wp = new T.Vector3();
+    S.traverse(o => {
+      if (!(o.isMesh || o.isSprite) || !o.visible || o.userData.v188Keep) return;
+      o.getWorldPosition(wp);
+      const e = wp.x, n = -wp.z;
+      if (e > -860 && e < -710 && n > 2780 && n < 2910 && wp.y > 4.2) {
+        let anc = o; while (anc) { if (anc.name === 'evanstree') return; anc = anc.parent; }
+        if (o.isSprite || (o.geometry && o.geometry.type === 'PlaneGeometry')) o.visible = false;
+      }
+      if (gfx() !== 'neon' && e > -180 && e < 180 && n < 60 && n > -650 && wp.y > 18 && wp.y < 80) {
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (m && m.transparent && m.opacity < 0.65 && o.geometry && o.geometry.type === 'PlaneGeometry') o.visible = false;
+      }
+    });
+  }
   function updateEvansTree(dt) {
+    hideStrayBoards(dt);
     if (!et.group) safe('evanstree-props', buildEvansTreeProps);
     if (!et.group || !P || !P.pos) return;
     const d = Math.hypot(P.pos.x - ET.e, P.pos.z + ET.n);

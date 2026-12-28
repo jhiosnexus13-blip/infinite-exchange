@@ -216,7 +216,7 @@ export function initV114Earth(o) {
       if (E) { E.fogD0 = lite ? 0.00115 : 0.0009; if (E.fogC0) E.fogC0.set(S.fog.color); }
     }
     if (E && E.amb) for (const a of E.amb) a.intensity = 0.16 + day * 0.22;
-    if (window.IE_V114_OLDSEA !== true && fx.sea && fx.sea.visible) { fx.sea.visible = false; info.oldSeaHidden = true; }
+    if (window.IE_V114_OLDSEA === false && fx.sea && fx.sea.visible) { fx.sea.visible = false; info.oldSeaHidden = true; }
     /* plaza neon PointLight — keep a little glow, don't wash the aerial */
     if (!info.dimmedPlaza) {
       S.traverse(obj => { if (obj.isPointLight && obj.color && obj.color.getHex() === 0x00ff9d) { obj.intensity = Math.min(obj.intensity, 8); obj.distance = obj.distance || 40; } });

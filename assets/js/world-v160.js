@@ -11,7 +11,9 @@ export function initV160({ T, S, warp, LITE }) {
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const mat = (hex, off) => new T.MeshStandardMaterial({ color: hex, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
-  const GRASS = { track: mat(0x6d9440, -2), infield: mat(0x3f7a32, -3), bure: mat(0x3c7430, -2), putt: mat(0x4e8638, -3), field: mat(0x3e8a34, -3), fisher: mat(0x468038, -3), yard: mat(0x3a6b30, -2) };
+  const bureTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#3c7430'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 900; i++) { const x = (Math.sin(i * 12.9898) * 43758.5453) % 1; const y = (Math.sin(i * 78.233) * 43758.5453) % 1; const px = ((x + 1) % 1) * 128, py = ((y + 1) % 1) * 128; g.fillStyle = (i % 3 === 0) ? 'rgba(84,132,58,0.22)' : (i % 3 === 1 ? 'rgba(42,88,34,0.22)' : 'rgba(104,138,68,0.14)'); g.fillRect(px, py, 3 + (i % 5), 2 + (i % 4)); } const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(0.04, 0.04); tx.colorSpace = T.SRGBColorSpace; return tx; })();
+  const bureMat = mat(0xffffff, -2); bureMat.map = bureTex;
+  const GRASS = { track: mat(0x6d9440, -2), infield: mat(0x3f7a32, -3), bure: bureMat, putt: mat(0x4e8638, -3), field: mat(0x3e8a34, -3), fisher: mat(0x468038, -3), yard: mat(0x3a6b30, -2) };
   const snaps = [];
   let waterHoles = [];
   function lay(pts, material, lift, cutWater) {
@@ -19,8 +21,10 @@ export function initV160({ T, S, warp, LITE }) {
     if (cutWater && waterHoles.length) {
       let minE = 1e9, maxE = -1e9, minN = 1e9, maxN = -1e9;
       for (const [e, n] of pts) { if (e < minE) minE = e; if (e > maxE) maxE = e; if (n < minN) minN = n; if (n > maxN) maxN = n; }
+      const ptIn = (pe, pn) => { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if (((yi > pn) !== (yj > pn)) && (pe < (xj - xi) * (pn - yi) / (yj - yi + 1e-12) + xi)) ins = !ins; } return ins; };
       for (const wp of waterHoles) {
         if (wp.minE > maxE || wp.maxE < minE || wp.minN > maxN || wp.maxN < minN) continue;
+        if (!wp.pts.every(([e, n]) => ptIn(e, n))) continue;
         const hp = new T.Path(wp.pts.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); }));
         sh.holes.push(hp);
       }

@@ -29,7 +29,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   function fixJumps() {
     const PJ = fx.pj81 = fx.pj81 || {};
     for (const [k, [e, n, fe, fn]] of Object.entries(JUMP)) { const a = W(e, n), f = W(fe, fn); PJ[k] = [a[0], a[1], [f[0], f[1], 0.06]]; info.jumps[k] = [e, n]; }
-    PJ.britannia_pier = [250, -511, [330, -511, 0.05], true]; info.jumps.britannia_pier = [250, -511];
+    PJ.britannia_pier = [250, -511, [330, -511, 0.05], true]; (fx.extraJumps = fx.extraJumps || {}).britannia_pier = PJ.britannia_pier; info.jumps.britannia_pier = [250, -511];
     { const a = W(-88, 2423), f = W(-83, 2411); PJ.youth_centre = [a[0], a[1], [f[0], f[1], 0.04], true]; info.jumps.youth_centre = [-88, 2423]; }
   }
 

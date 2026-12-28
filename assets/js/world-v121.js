@@ -57,7 +57,7 @@ export function initV121(o) {
         const c2 = W[i + 2]; let n2x = 0, n2z = 0; if (c2) { const ex = c2.x - b.x, ez = c2.z - b.z, l2 = Math.hypot(ex, ez) || 1; n2x = -ez / l2; n2z = ex / l2; }
         if (i === 0 && a.orig) cap(Vv, I, a.x, a.z, ya + yo, hw, nx, nz);
         if (b.orig && i === W.length - 2) cap(Vv, I, b.x, b.z, yb + yo, hw, nx, nz); else if (b.orig && bend(i + 1)) join(Vv, I, b, yb + yo, hw, nx, nz, n2x, n2z);
-        if (cls >= 1 && !bridge && !(flags & 4)) for (const s of [1, -1]) {
+        if (cls >= 1) for (const s of [1, -1]) {
           const r0 = hw * s, rk = (hw + 0.20) * s, r1 = (hw + (cls >= 2 ? 2.05 : 1.15)) * s;
           const kh = cls >= 2 ? 0.12 : 0.08;
           const a0x = a.x + nx * r0, a0z = a.z + nz * r0, b0x = b.x + nx * r0, b0z = b.z + nz * r0;

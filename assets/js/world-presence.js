@@ -32,7 +32,7 @@ export function initPresence(o) {
     const d = window.__detail ?? (LITE ? 1 : 1);
     return Math.max(1, Math.min(2, d || 1));
   };
-  const SETS = [], mk = (g, m, col) => { const im = new T.InstancedMesh(g, m, MAX); if (col) im.setColorAt(0, new T.Color(0x6fd8e8)); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.name = 'presence'; S.add(im); return im; };
+  const SETS = [], mk = (g, m, col) => { const im = new T.InstancedMesh(g, m, MAX); if (col) { const c0 = new T.Color(0x6fd8e8); for (let j = 0; j < MAX; j++) im.setColorAt(j, c0); if (im.instanceColor) im.instanceColor.needsUpdate = true; } im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.name = 'presence'; S.add(im); return im; };
   /* v122: SOLID/REAL visitors were too faint at distance: brighter emissive body, never fogged, plus the glow shell on L1 too.
      IE_V122_FIGS=false restores the v120 materials. */
   const BRIGHT = window.IE_V122_FIGS !== false, shell = () => mk(geo.clone().scale(1.05, 1.02, 1.05), mat);

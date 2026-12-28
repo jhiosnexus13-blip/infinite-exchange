@@ -20,7 +20,7 @@ export function initV177R({ T, S, warp, fx, LITE }) {
   const TL = new T.TextureLoader();
   const tex = (u, srgb = true) => { const t = TL.load(u); if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
   const P = '/assets/textures/cc0/';
-  const std = (base, color, off) => new T.MeshStandardMaterial({ map: tex(P + base + '-color.jpg'), normalMap: tex(P + base + '-normal.jpg', false), roughnessMap: tex(P + base + '-rough.jpg', false), color, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const std = (base, color, off) => new T.MeshStandardMaterial({ map: tex(P + base + '-color.jpg'), normalMap: tex(P + base + '-normal.jpg', false), envMapIntensity: 0.03, color, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
   const ASPH = std('asphalt', 0xffffff, -5), CONC = std('concrete', 0xe6e2da, -5), BRICK = std('brick', 0xffffff, 0), BUFF = std('brick', 0xe8c89a, -6), GRASS = std('grass', 0xd8e8c8, -1);
   const paint = (c = 0xf7f7f2) => new T.MeshBasicMaterial({ color: c, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 });
   const WHITE = paint(), BLACK = paint(0x161616);

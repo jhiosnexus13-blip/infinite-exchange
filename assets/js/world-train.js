@@ -93,7 +93,7 @@ export function initTrain(o) {
     at(st.s - st.dir * TLEN / 2, p1); hit.position.set(p1.x, 2, p1.z); hit.rotation.y = Math.atan2(p1.dx, p1.dz); }
   const nearestStop = (x, z) => { let b = null, bd = 1e9; for (const s of stops) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return [b, bd]; };
   const trainDist = () => { at(st.s - st.dir * TLEN / 2, p1); return Math.hypot(p1.x - P.pos.x, p1.z - P.pos.z); };
-  const canBoard = () => { const [, d] = nearestStop(P.pos.x, P.pos.z); if (d < 20 || trainDist() < 14) return true; const xj = fx.extraJumps && fx.extraJumps.britannia_pier; if (xj && Math.hypot(P.pos.x - xj[0], P.pos.z - xj[1]) < 35) return true; return false; }; // v62: prompt only when you are actually at a stop or beside the train
+  const canBoard = () => { const [, d] = nearestStop(P.pos.x, P.pos.z); if (d < 36 || trainDist() < 16) return true; const xj = (fx.extraJumps && fx.extraJumps.britannia_pier) || (fx.pj81 && fx.pj81.britannia_pier); if (xj && Math.hypot(P.pos.x - xj[0], P.pos.z - xj[1]) < 45) return true; if (Math.hypot(P.pos.x - 250, P.pos.z - (-511)) < 45) return true; return false; }; // v62: prompt only when you are actually at a stop or beside the train
   // ---- UI: touch-friendly buttons, bottom centre above the player bar ----
   const css = document.createElement('style'); css.textContent = `.wtrain{position:fixed;z-index:26;left:50%;transform:translateX(-50%);bottom:calc(var(--player-h,64px) + 1.4rem + env(safe-area-inset-bottom));display:flex;gap:.4rem;font-family:ui-monospace,monospace}
 .wtrain button{min-height:48px;min-width:48px;padding:0 .9rem;border-radius:24px;border:2px solid #00e5ff;background:rgba(0,10,14,.82);color:#bff8ff;font:inherit;font-size:.8rem;letter-spacing:.05em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.45);touch-action:manipulation}
@@ -126,9 +126,9 @@ export function initTrain(o) {
   const atBritPier = () => Math.hypot(P.pos.x - 250, P.pos.z - (-511)) < 95;
   function board(dest) { if (window.__mapOpen) return; let [here, d] = nearestStop(P.pos.x, P.pos.z);
     if (atBritPier()) { const bp = stops.find(s => s.k === 'britannia_pier'); if (bp) { here = bp; d = 0; } }
-    if (d < 16) { if (Math.abs(st.s - here.s) > 1) { st.s = here.s; } } // the train pulls up at your stop
-    else if (trainDist() > 12) return;
-    if (!dest || dest === here && d < 16) dest = Math.abs(st.s - stops[0].s) > Math.abs(st.s - stops[stops.length - 1].s) ? stops[0] : stops[stops.length - 1];
+    if (d < 36 || atBritPier()) { if (Math.abs(st.s - here.s) > 1) { st.s = here.s; } } // the train pulls up at your stop
+    else if (trainDist() > 16) return;
+    if (!dest || (dest === here && (d < 36 || atBritPier()))) dest = Math.abs(st.s - stops[0].s) > Math.abs(st.s - stops[stops.length - 1].s) ? stops[0] : stops[stops.length - 1];
     if (Math.abs(dest.s - st.s) < 2) return;
     st.riding = true; st.v = 0; setTarget(dest); st.s = st.s + 0; // lead car is where you sit
     P.yaw = Math.atan2(-at(st.s, tmp).dx * st.dir, -tmp.dz * st.dir); P.pitch = -0.04; camInit = false; place(); fx.trainLog = (fx.trainLog || 0) + 1;

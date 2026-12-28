@@ -151,7 +151,7 @@ function update(t, dt) {
   const wp = E.marine ? E.wavePeriod : Math.max(3.5, 7.5 - w * 3.0);
   const wd = E.marine ? E.waveDir : (E.dir || 0.75);
   if (fx.sea && fx.sea.uniforms) {
-    if (fx.sea.uniforms.uAmp) fx.sea.uniforms.uAmp.value = Math.max(0.35, Math.min(3.2, wh * 0.95 + w * 0.35 + E.storm * 0.45));
+    if (fx.sea.uniforms.uAmp) fx.sea.uniforms.uAmp.value = Math.max(0.45, Math.max(0.35, Math.min(3.2, wh * 0.95 + w * 0.35 + E.storm * 0.45)));
     if (fx.sea.uniforms.uWaveDir) fx.sea.uniforms.uWaveDir.value.set(-Math.sin(wd), -Math.cos(wd));
     if (fx.sea.uniforms.uWaveSpeed) fx.sea.uniforms.uWaveSpeed.value = Math.max(0.55, Math.min(2.4, 6.283 / wp));
     if (fx.sea.uniforms.uSurf) fx.sea.uniforms.uSurf.value = Math.max(0.3, Math.min(1.8, wh * 0.8 + w * 0.3));
