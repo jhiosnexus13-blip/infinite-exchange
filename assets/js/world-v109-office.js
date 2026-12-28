@@ -1,4 +1,4 @@
-import { buildCyberOffice } from './world-v189-cyber-office.js?v=189';
+import { buildCyberOffice } from './world-v189-cyber-office.js?v=191';
 /* JHIOS world v117 — SECRET UNDERGROUND JHIOS OFFICE (password-gated enterable).
    Neon synthwave trading-city: each bot is a tower with a beam + floating card,
    a central Mainframe dome shows fleet totals (demo values), a timeline strip
@@ -101,7 +101,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     modal.querySelector('form').onsubmit = e => {
       e.preventDefault();
       const v = modal.querySelector('[name=pw]').value;
-      if (v === PASS) { info.unlocked = true; try { sessionStorage.setItem('ie_office_ok', '1'); } catch (_) {} hidePass(); enter(true); }
+      if (v === PASS) { info.unlocked = true; try { sessionStorage.setItem('ie_office_ok', '1'); sessionStorage.setItem('ie_office_role', 'operator'); } catch (_) {} hidePass(); enter(true); }
       else { modal.querySelector('.err').textContent = 'ACCESS DENIED'; modal.querySelector('[name=pw]').value = ''; }
     };
   }
@@ -123,7 +123,7 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     if (!authed && !info.unlocked) { showPass(); return; }
     if (cur || busy) return; busy = 1; fadeOn(); info.enters = (info.enters || 0) + 1;
     setTimeout(() => { cur = true; info.inside = 'jhios-office'; g.visible = true;
-      fx.clear = fx.clear || []; const clr = [OX, OZ, 45]; fx.clear.push(clr); enter._clr = clr;
+      fx.clear = fx.clear || []; const clr = [OX, OZ, 70]; fx.clear.push(clr); enter._clr = clr;
       P.pos.set(spawnX, FY + 1.7, spawnZ); P.yaw = spawnYaw; P.pitch = 0.08; fx.cullT = 0; busy = 0; }, 180);
   }
   function exit() {
@@ -150,7 +150,11 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     const go = () => {
       if (!window.__worldReady && tries++ < 120) { setTimeout(go, 250); return; }
       setTimeout(() => {
-        if (previewHost) { info.deepLink = 'preview-enter'; enter(true); }
+        if (previewHost) {
+          info.deepLink = 'preview-enter';
+          try { sessionStorage.setItem('ie_office_role', /[?&]guest=1(&|$)/.test(location.search) ? 'guest' : 'operator'); } catch (_) {}
+          enter(true);
+        }
         else {
           info.deepLink = 'live-hatch';
           P.pos.set(hp.x, 1.7, hp.z + 3.2); P.yaw = 0; P.pitch = 0.05;
@@ -166,8 +170,18 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
   function update(t) {
     if (cyber) { try { cyber.update(t, !!cur); } catch (e) { console.warn('[IE] v189 update', e); cyber = null; } }
     if (cur) {
-      P.pos.x = Math.max(OX - W / 2 + 0.8, Math.min(OX + W / 2 - 0.8, P.pos.x));
-      P.pos.z = Math.max(OZ - D / 2 + 0.8, Math.min(OZ + D / 2 - 0.8, P.pos.z));
+      const lx = P.pos.x - OX, lz = P.pos.z - OZ;
+      const halfX = W / 2 - 0.7, halfZ = D / 2 - 0.7;
+      let inside = Math.abs(lx) <= halfX && Math.abs(lz) <= halfZ;
+      if (!inside && cyber && cyber.rects) {
+        for (const r of cyber.rects) {
+          if (lx >= r.x0 && lx <= r.x1 && lz >= r.z0 && lz <= r.z1) { inside = true; break; }
+        }
+      }
+      if (!inside) {
+        P.pos.x = Math.max(OX - W / 2 + 0.8, Math.min(OX + W / 2 - 0.8, P.pos.x));
+        P.pos.z = Math.max(OZ - D / 2 + 0.8, Math.min(OZ + D / 2 - 0.8, P.pos.z));
+      }
       if (P.pos.y < FY + 1) P.pos.y = FY + 1.7;
       const nearExit = Math.hypot(P.pos.x - OX, P.pos.z - (OZ - 12.4)) < 3.6;
       if (nearExit) show('EXIT OFFICE — tap / Enter / F', exit); else btn.style.display = 'none';

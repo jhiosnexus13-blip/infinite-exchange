@@ -1,11 +1,14 @@
 /* JHIOS world v189 — CYBER-ROBOTIC JHIOS HQ (preview).
    Replaces the v117 synthwave trading-city interior of the underground JHIOS office
    (world-v109-office.js keeps the hatch, password gate, enter/exit and containment).
+   v191 adds wing rooms (approval, memory, world lab, music, screening, hangar, lookout, guest).
    Inspired by the FunHouse / NeuroForge shared-space layout: central lounge, war room,
    sound & media lab, archive, glass bot pods, panoramic night window with the real
    moon phase, plus an in-office HQ HUD (zone switcher + HQ comms).
    Lean: MeshBasic / additive only, no lights, shared box/cylinder geometry, a handful
    of cached materials, canvas textures, merged static geometry per material. */
+
+import { buildHqWings } from './world-v191-hq-wings.js?v=191';
 
 export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   const H = 7.2;                       /* ceiling height (office scale, not the old 24 m hangar) */
@@ -721,6 +724,10 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
 
   flush();
 
+  let hqWings = { zones: {}, rects: [], update() {} };
+  try { hqWings = buildHqWings({ T, root, LITE, info, P, OX, OZ }); }
+  catch (e) { console.warn('[IE] v191 wings failed', e); }
+
   /* ================================================================
      HQ HUD — zone switcher (left) + HQ comms (right)
      ================================================================ */
@@ -730,6 +737,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     sound: { label: 'Sound Lab', x: 16.4, z: -6.6, yaw: Math.PI },
     archive: { label: 'The Archive', x: -15.5, z: 10.2, yaw: Math.PI },
     pods: { label: 'Bot Pods', x: 15.4, z: 12.9, yaw: Math.PI, pitch: 0.2 },
+    ...hqWings.zones,
   };
   const css = document.createElement('style');
   css.id = 'v189css';
@@ -738,6 +746,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     '#v189hud.on{display:block}',
     '#v189hud .pnl{pointer-events:auto;position:absolute;background:rgba(9,12,24,.86);border:1px solid rgba(53,230,255,.45);border-radius:12px;color:#dfe8ff;box-shadow:0 0 18px rgba(53,230,255,.12);backdrop-filter:blur(4px)}',
     '#v189zones{left:calc(.6rem + env(safe-area-inset-left));top:calc(13rem + env(safe-area-inset-top));width:150px;padding:8px}',
+    '#v189zones .body{max-height:46vh;overflow:auto}',
     '#v189zones .hd,#v189comms .hd{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:#35e6ff;margin-bottom:6px}',
     '#v189hud button{font:600 12px ui-monospace,Menlo,monospace;cursor:pointer;border-radius:8px}',
     '#v189zones button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 9px;background:#121a2e;color:#dfe8ff;border:1px solid #2a3a5c}',
@@ -852,8 +861,9 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
       shown = inside; hud.classList.toggle('on', inside);
       if (inside) { curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
     }
-    if (!inside) return;
+    if (!inside) { try { hqWings.update(0, false); } catch (_) {} return; }
     const now = performance.now() / 1000;
+    try { hqWings.update(now, true); } catch (e) { console.warn('[IE] v191 update', e); hqWings.update = () => {}; }
     /* screens */
     if (now - lastScreen > (LITE ? 0.33 : 0.16)) { lastScreen = now; for (const s of screens) paintScreen(s, now); }
     /* twinkling stars: subtle brightness shimmer on the window */
@@ -899,5 +909,5 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     if (Math.floor(now) % 30 === 0) clockTick();
   }
 
-  return { update, goZone, releaseBots, setExit(fn) { exitFn = fn; }, hud };
+  return { update, goZone, releaseBots, setExit(fn) { exitFn = fn; }, hud, get rects() { return hqWings.rects; } };
 }
