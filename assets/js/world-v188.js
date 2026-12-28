@@ -87,8 +87,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }, { capture: true });
   if (!document.getElementById('v188-uni-css')) {
     const ucss = document.createElement('style'); ucss.id = 'v188-uni-css';
-    ucss.textContent = '#v163-bar button,#v164-bar button,.wtrain button,.wsoc button,#v188-amb-hud button,#v188-amb-menu button{min-height:44px;min-width:44px;touch-action:manipulation;cursor:pointer}
-#v163-bar button:focus-visible,#v164-bar button:focus-visible,#v188-amb-hud button:focus-visible,#v188-amb-menu button:focus-visible{outline:3px solid #ffe14a!important;outline-offset:2px!important}';
+    ucss.textContent = '#v163-bar button,#v164-bar button,.wtrain button,.wsoc button,#v188-amb-hud button,#v188-amb-menu button{min-height:44px;min-width:44px;touch-action:manipulation;cursor:pointer} #v163-bar button:focus-visible,#v164-bar button:focus-visible,#v188-amb-hud button:focus-visible,#v188-amb-menu button:focus-visible{outline:3px solid #ffe14a!important;outline-offset:2px!important}';
     document.head.appendChild(ucss);
   }
   if (window.IE_V188 === false) { info.off = true; return { info, update() {} }; }
