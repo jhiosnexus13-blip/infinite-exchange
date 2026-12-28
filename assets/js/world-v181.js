@@ -215,7 +215,7 @@ function deviceUI(info) {
   st.textContent = `
   .wtrain-menu{max-height:min(60dvh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .v181x{display:block;position:sticky;top:0;float:right;min-width:44px;min-height:44px;margin:0 0 2px 6px;border-radius:10px;border:1px solid #00e5ff;background:#04141a;color:#e8fbff;font:700 22px/1 system-ui;z-index:2}
-  #v181hud{position:fixed;z-index:95;right:calc(.5rem + env(safe-area-inset-right));top:calc(158px + env(safe-area-inset-top));min-width:44px;min-height:44px;border-radius:10px;border:1px solid #00ff9d;background:rgba(4,16,12,.85);color:#dffff0;font:700 12px system-ui}
+  #v181hud{position:fixed;z-index:95;right:calc(.5rem + env(safe-area-inset-right));top:calc(222px + env(safe-area-inset-top));min-width:44px;min-height:44px;border-radius:10px;border:1px solid #00ff9d;background:rgba(4,16,12,.85);color:#dffff0;font:700 12px system-ui}
   body.v181-hudoff .hud,body.v181-hudoff .wpanel,body.v181-hudoff #minimap,body.v181-hudoff .wtrain,body.v181-hudoff .wchips,body.v181-hudoff #wxhud,body.v181-hudoff .wcredits,body.v181-hudoff #v66op,body.v181-hudoff .wpresence,body.v181-hudoff .wsoc,body.v181-hudoff #wlite{visibility:hidden!important}`;
   document.head.appendChild(st);
   /* STOPS menu: tap-sized × and Esc */
