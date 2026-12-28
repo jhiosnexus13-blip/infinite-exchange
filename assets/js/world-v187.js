@@ -23,12 +23,13 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     sturdee_curve: [-136.5, 2446, -142.7, 2428.2],
     sturdee_ave: [-132.0, 2472, -131.6, 2512],
     iron_duke: [150, 2686, 124, 2692],
+    arc_cinema: [68, 645.5, 38.7, 645.5],
   };
   /* v187b: Britannia Pier on the plank deck (world x 178..330, z -521..-501), facing seaward toward the pier head/sign.
      Youth centre: north of the building (footprint e -95..-70, n 2403..2411; sign and windows on the north face) looking south at its front. */
   function fixJumps() {
     const PJ = fx.pj81 = fx.pj81 || {};
-    for (const [k, [e, n, fe, fn]] of Object.entries(JUMP)) { const a = W(e, n), f = W(fe, fn); PJ[k] = [a[0], a[1], [f[0], f[1], 0.06]]; info.jumps[k] = [e, n]; }
+    for (const [k, [e, n, fe, fn]] of Object.entries(JUMP)) { const a = W(e, n), f = W(fe, fn); PJ[k] = [a[0], a[1], [f[0], f[1], 0.02]]; info.jumps[k] = [e, n]; }
     PJ.britannia_pier = [250, -511, [330, -511, 0.05], true]; (fx.extraJumps = fx.extraJumps || {}).britannia_pier = PJ.britannia_pier; info.jumps.britannia_pier = [250, -511];
     { const a = W(-88, 2423), f = W(-83, 2411); PJ.youth_centre = [a[0], a[1], [f[0], f[1], 0.04], true]; info.jumps.youth_centre = [-88, 2423]; }
   }
