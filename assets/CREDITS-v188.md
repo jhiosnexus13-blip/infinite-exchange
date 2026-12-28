@@ -44,3 +44,10 @@ All new v188 assets are committed directly to this repository under **CC0 1.0 Un
 - **City Bus, Open-Top Tour Bus, Commuter Train, Boats & Aircraft** (`assets/models/*.glb`): by vinish.dev (https://vinish.dev/free-3d-models/), Licence: **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
 - **v116 Poly Haven textures** (`assets/img/v116/`): **CC0 1.0** (see `assets/img/v116/CREDITS.txt`).
 - **ambientCG textures** (`assets/textures/cc0/`): **CC0 1.0** (see `assets/textures/cc0/LICENSE.txt`).
+
+## 6. Evans'tree, Bure Park (Poly Haven — CC0 1.0)
+- `assets/models/v188/evanstree.glb`
+  - Asset: **Jacaranda Tree** (glTF), simplified and compressed with meshopt + WebP textures (9.4 MB)
+  - Source: https://polyhaven.com/a/jacaranda_tree
+  - Licence: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+  - Placed on the south grass bank of the Bure Park ornamental lake, in honour of Bobbie Evans.

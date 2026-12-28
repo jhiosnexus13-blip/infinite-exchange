@@ -42,6 +42,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   /* ---------------- 1. Poly Haven CC0 HDRI Sky & Environment ---------------- */
   let envTex = null;
+  const skyNightU = { value: 0 }, skyCoverU = { value: 0 };
   let skyDome = null;
   let lastGfx = '';
   const R = fx.renderer;
@@ -58,8 +59,34 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           const domeMat = new T.MeshBasicMaterial({ map: hdr, side: T.BackSide, depthWrite: false, fog: false, toneMapped: true });
           /* v188b: pin the sky just inside the far plane, so a shortened draw distance (v187 auto quality sets CAM.far = 1600)
              can no longer clip the centre of the 1800 m dome into a grey faceted disc. Depth stays behind every real object. */
-          domeMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999995;'); };
-          domeMat.customProgramCacheKey = () => 'v188-sky-far';
+          domeMat.onBeforeCompile = (sh) => {
+            sh.uniforms.uNight = skyNightU;
+            sh.uniforms.uCoverN = skyCoverU;
+            sh.vertexShader = sh.vertexShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vSkyDir;')
+              .replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999995;\n  vSkyDir = normalize(position);');
+            sh.fragmentShader = sh.fragmentShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vSkyDir;\nuniform float uNight;\nuniform float uCoverN;\nfloat v188hash(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }')
+              .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  if (uNight > 0.0005) {
+    vec3 v188day = gl_FragColor.rgb;
+    float v188lum = dot(v188day, vec3(0.2126, 0.7152, 0.0722));
+    vec3 v188dir = normalize(vSkyDir);
+    float v188h = smoothstep(-0.05, 0.55, v188dir.y);
+    vec3 v188navy = mix(vec3(0.045, 0.065, 0.125), vec3(0.012, 0.022, 0.060), v188h);
+    float v188cloud = smoothstep(0.30, 0.80, v188lum);
+    vec3 v188cloudC = vec3(0.085, 0.100, 0.140) * (0.8 + 0.5 * uCoverN);
+    vec3 v188night = mix(v188navy, v188cloudC, v188cloud * 0.85);
+    vec3 v188cell = floor(v188dir * 220.0);
+    float v188r = v188hash(v188cell);
+    vec3 v188f = fract(v188dir * 220.0) - 0.5;
+    float v188star = step(0.990, v188r) * smoothstep(0.42, 0.08, length(v188f)) * (0.45 + 0.55 * v188hash(v188cell + 7.0));
+    v188star *= smoothstep(-0.02, 0.15, v188dir.y) * (1.0 - smoothstep(0.45, 0.90, uCoverN)) * (1.0 - v188cloud * 0.9);
+    v188night += vec3(0.80, 0.86, 1.0) * v188star;
+    gl_FragColor.rgb = mix(v188day, v188night, clamp(uNight, 0.0, 1.0));
+  }`);
+          };
+          domeMat.customProgramCacheKey = () => 'v188-sky-far-night';
           skyDome = new T.Mesh(new T.SphereGeometry(1800, 32, 16), domeMat);
           skyDome.name = 'v188-hdri-sky';
           skyDome.renderOrder = -10;
@@ -100,13 +127,21 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     info.skyDrift = +drift.toFixed(4); info.skyCover = +cover.toFixed(2); info.skyLive = live;
   }
 
+  /* v188c: real Great Yarmouth day value from world-env (v116 holds its phase to real solar time; ?sky=day|night overrides). */
+  function skyDay() {
+    const E = fx.env && fx.env.state;
+    if (!E || typeof E.day !== 'number') return 1;
+    const d = Math.min(1, Math.max(0, E.day));
+    return d * d * (3 - 2 * d);
+  }
+
   function applySky() {
     const lvl = gfx();
-    const isDay = !(fx.isNight || window.__isNight);
-    const wantHdri = envTex && skyDome && isDay && (lvl === 'real' || lvl === 'solid');
+    /* v188c: the HDRI dome stays up at night too; its shader blends it to a dark navy night sky from the real GY day value. */
+    const wantHdri = envTex && skyDome && (lvl === 'real' || lvl === 'solid');
     if (wantHdri) {
       if (S.environment !== envTex) S.environment = envTex;
-      if ('environmentIntensity' in S) S.environmentIntensity = lvl === 'real' ? 1.05 : 0.85;
+      if ('environmentIntensity' in S) S.environmentIntensity = (lvl === 'real' ? 1.05 : 0.85) * (0.07 + 0.93 * skyDay());
       skyDome.visible = true;
       if (CAM && CAM.position) skyDome.position.copy(CAM.position);
       if (fx.skyMesh) fx.skyMesh.visible = false;
@@ -463,6 +498,135 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     }
   }
 
+
+  /* ---------------- v188d: Evans'tree, Bure Park ornamental lake (for Bobbie Evans) ----------------
+     Poly Haven "Jacaranda Tree" (CC0), meshopt + WebP GLB, 9.4 MB, loaded only when the player is within 700 m.
+     Spot: grass bank on the south shore of the lake, from Esri World Imagery + OSM paths (e -784, n 2844.5).
+     The lake itself is not built in the world yet, so the bank is open grass here. */
+  const EVANSTREE_READ_URL = '';            // paste the link here later (book, poem, or the B.E.L.I.E.V.E. album drop)
+  const EVANSTREE_READ_LABEL = 'Sit and read'; // shown on the bench prompt once a URL is set; empty URL shows "Coming soon"
+  const ET = { e: -784, n: 2844.5, benchE: -784, benchN: 2841.3, plaqueE: -781.3, plaqueN: 2842.6 };
+  const et = { group: null, sway: null, loaded: false, loading: false, prompt: null, bench: null };
+  info.evanstree = { loaded: false };
+  function etReadUrl() { const u = String(window.EVANSTREE_READ_URL ?? EVANSTREE_READ_URL ?? '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+  function etReadLabel() { return etReadUrl() ? String(window.EVANSTREE_READ_LABEL ?? EVANSTREE_READ_LABEL) : 'Coming soon'; }
+  function etOpen() { const u = etReadUrl(); if (!u) { etFlash('Coming soon'); return; } try { window.open(u, '_blank', 'noopener'); } catch (_) { location.href = u; } }
+  let etFlashT = 0;
+  function etFlash(msg) { if (!et.prompt) return; et.prompt.textContent = msg; clearTimeout(etFlashT); etFlashT = setTimeout(() => { etFlashT = 0; if (et.prompt) et.prompt.textContent = etReadLabel(); }, 1600); }
+
+  function etPlaqueTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
+    g.fillStyle = '#8d7a55'; g.fillRect(0, 0, 512, 320);
+    g.fillStyle = '#b59a63'; g.fillRect(14, 14, 484, 292);
+    g.strokeStyle = '#5e4d30'; g.lineWidth = 8; g.strokeRect(18, 18, 476, 284);
+    g.fillStyle = '#2a2114'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 78px Georgia, "Times New Roman", serif'; g.fillText("Evans'tree", 256, 125);
+    g.font = 'italic 40px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 256, 215);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+
+  function buildEvansTreeProps() {
+    const g = new T.Group(); g.name = 'evanstree';
+    const gy = gAt(...W(ET.e, ET.n));
+    g.position.set(ET.e, gy, -ET.n);
+    root.add(g); et.group = g;
+    const wood = new T.MeshStandardMaterial({ color: 0x6e4f31, roughness: 0.8 });
+    const iron = new T.MeshStandardMaterial({ color: 0x23272a, roughness: 0.6, metalness: 0.4 });
+    // bench beside the tree, on the path side, seat facing the lake (north, -z)
+    const bench = new T.Group(); bench.name = 'evanstree-bench';
+    const by = gAt(...W(ET.benchE, ET.benchN)) - gy;
+    bench.position.set(ET.benchE - ET.e, by, -(ET.benchN - ET.n));
+    const add = (mat, x, y, z, sx, sy, sz) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); m.castShadow = false; bench.add(m); return m; };
+    for (const zz of [-0.16, 0, 0.16]) add(wood, 0, 0.45, zz, 1.8, 0.05, 0.13);
+    for (const yy of [0.68, 0.84]) add(wood, 0, yy, 0.25, 1.8, 0.12, 0.04);
+    for (const xx of [-0.75, 0.75]) { add(iron, xx, 0.22, 0, 0.06, 0.44, 0.42); add(iron, xx, 0.66, 0.25, 0.05, 0.42, 0.05); }
+    const hit = new T.Mesh(new T.BoxGeometry(2.0, 1.2, 0.9), new T.MeshBasicMaterial({ visible: false }));
+    hit.position.set(0, 0.6, 0.05); hit.name = 'evanstree-bench-hit'; bench.add(hit); et.benchHit = hit;
+    g.add(bench); et.bench = bench;
+    // ground plaque in front of the tree, facing the path
+    const pq = new T.Group(); pq.name = 'evanstree-plaque';
+    const py = gAt(...W(ET.plaqueE, ET.plaqueN)) - gy;
+    pq.position.set(ET.plaqueE - ET.e, py, -(ET.plaqueN - ET.n));
+    const stone = new T.MeshStandardMaterial({ color: 0x6f6a60, roughness: 0.95 });
+    const base = new T.Mesh(new T.BoxGeometry(1.25, 0.12, 0.7), stone); base.position.y = 0.06; pq.add(base);
+    const face = new T.Mesh(new T.BoxGeometry(1.1, 0.68, 0.05), [stone, stone, stone, stone, new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.7 }), stone]);
+    face.position.set(0, 0.44, 0); face.rotation.x = -0.42; pq.add(face);
+    g.add(pq);
+    // prompt
+    const pr = document.createElement('button'); pr.type = 'button'; pr.id = 'evanstree-prompt';
+    pr.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:80;display:none;background:#06140cee;border:1px solid #b59a63;color:#f3e6c4;font:600 15px/1.3 Georgia,serif;padding:9px 18px;border-radius:10px;cursor:pointer';
+    pr.textContent = etReadLabel();
+    pr.addEventListener('click', (e) => { e.stopPropagation(); etOpen(); });
+    document.body.appendChild(pr); et.prompt = pr;
+    // tap the bench itself
+    const rc = new T.Raycaster(), nd = new T.Vector2();
+    const cv = fx.renderer && fx.renderer.domElement;
+    if (cv) cv.addEventListener('click', (e) => {
+      if (!et.benchHit || !P || !P.pos) return;
+      const bp = new T.Vector3(); et.benchHit.getWorldPosition(bp);
+      if (Math.hypot(bp.x - P.pos.x, bp.z - P.pos.z) > 9) return;
+      const r = cv.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+      rc.setFromCamera(nd, CAM);
+      if (rc.intersectObject(et.benchHit, false).length) etOpen();
+    });
+  }
+
+  function loadEvansTree() {
+    if (et.loading || et.loaded) return; et.loading = true;
+    import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => {
+      const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+      ld.load('/assets/models/v188/evanstree.glb?v=188d', (gl) => {
+        try {
+          const o = gl.scene;
+          o.updateMatrixWorld(true);
+          const box = new T.Box3().setFromObject(o);
+          const h = box.max.y - box.min.y || 1;
+          const k = 13.5 / h; // about 13.5 m tall
+          o.scale.setScalar(k);
+          // trunk centre: average of vertices in the lowest 6% of the height
+          o.updateMatrixWorld(true);
+          let sx = 0, sz = 0, cnt = 0; const v = new T.Vector3();
+          const cut = box.min.y + h * 0.06;
+          o.traverse((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position; const step = Math.max(1, Math.floor(p.count / 20000));
+            for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.y <= cut) { sx += v.x; sz += v.z; cnt++; } } });
+          const cx = cnt ? sx / cnt : (box.min.x + box.max.x) / 2, cz = cnt ? sz / cnt : (box.min.z + box.max.z) / 2;
+          o.position.set(-cx, -box.min.y * k - 0.04, -cz);
+          o.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
+            for (const mm of mats) { if (!mm) continue; if (mm.alphaMap || mm.transparent || /lea|branch/i.test(mm.name || '')) { mm.alphaTest = Math.max(mm.alphaTest || 0, 0.45); mm.transparent = false; mm.side = T.DoubleSide; mm.depthWrite = true; } mm.needsUpdate = true; }
+            m.frustumCulled = true; });
+          const sway = new T.Group(); sway.name = 'evanstree-sway'; sway.add(o); et.group.add(sway); et.sway = sway;
+          et.loaded = true; info.evanstree = { loaded: true, height: 13.5, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3) };
+        } catch (e) { info.errs.push('evanstree-setup: ' + e.message); }
+      }, undefined, (e) => { info.errs.push('evanstree-load: ' + ((e && e.message) || e)); et.loading = false; });
+    }).catch((e) => { info.errs.push('evanstree-meshopt: ' + e.message); et.loading = false; });
+  }
+
+  let etT = 0;
+  function updateEvansTree(dt) {
+    if (!et.group) safe('evanstree-props', buildEvansTreeProps);
+    if (!et.group || !P || !P.pos) return;
+    const d = Math.hypot(P.pos.x - ET.e, P.pos.z + ET.n);
+    if (d < 700) loadEvansTree();
+    et.group.visible = d < 1400;
+    if (et.sway) {
+      etT += Math.min(dt || 0.016, 0.1);
+      const E = fx.env && fx.env.state; const kmh = E && E.wx ? +E.wind || 0 : 8;
+      const amp = 0.004 + Math.min(kmh, 60) * 0.00035;
+      const to = E && E.wx ? (+E.dir || 0) + Math.PI : 0.8;
+      const s = Math.sin(etT * 1.1) * 0.7 + Math.sin(etT * 2.3 + 1.3) * 0.3;
+      et.sway.rotation.x = Math.cos(to) * amp * s;   // north is -z
+      et.sway.rotation.z = -Math.sin(to) * amp * s;
+    }
+    if (et.prompt && et.bench) {
+      const bp = et.bench.getWorldPosition(new T.Vector3());
+      const db = Math.hypot(bp.x - P.pos.x, bp.z - P.pos.z);
+      const show = db < 6 && !window.__mapOpen;
+      et.prompt.style.display = show ? 'block' : 'none';
+      if (show && et.prompt.textContent !== etReadLabel() && !etFlashT) et.prompt.textContent = etReadLabel();
+      info.evanstree.benchDist = +db.toFixed(1);
+    }
+  }
+
   let acc = 0;
   const periodic = () => {
     safe('sky', applySky);
@@ -478,7 +642,16 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     update(t, dt) {
       if (skyDome && skyDome.visible && CAM && CAM.position) skyDome.position.copy(CAM.position);
       if (skyDome && skyDome.visible) safe('skyWeather', () => skyWeather(dt));
+      if (skyDome && skyDome.visible) {
+        const day = skyDay();
+        skyNightU.value = 1 - day;
+        const Ew = fx.env && fx.env.state; skyCoverU.value = Ew && Ew.wx ? Math.min(1, Math.max(0, +Ew.cloud || 0)) : 0;
+        const lvl2 = gfx();
+        if (S.environment === envTex && 'environmentIntensity' in S) S.environmentIntensity = (lvl2 === 'real' ? 1.05 : 0.85) * (0.07 + 0.93 * day);
+        info.skyNight = +skyNightU.value.toFixed(3);
+      }
       safe('walkers', () => stepWalkers(dt));
+      safe('evanstree', () => updateEvansTree(dt));
       acc += dt;
       if (acc >= 2.0 || gfx() !== lastGfx) {
         acc = 0;
