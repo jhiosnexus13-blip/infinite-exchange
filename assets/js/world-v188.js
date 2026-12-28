@@ -724,6 +724,20 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   };
   const npcModels = {};
   let sharedClips = null;
+  let srcBindPose = null;
+  const retargetCache = new Map();
+  function captureBindPose(rootObj) {
+    rootObj.updateMatrixWorld(true);
+    const map = new Map();
+    const wp = new T.Quaternion();
+    rootObj.traverse((o) => {
+      if (!o.name) return;
+      if (o.parent) o.parent.getWorldQuaternion(wp);
+      else wp.identity();
+      map.set(o.name, { local: o.quaternion.clone(), parentWorld: wp.clone() });
+    });
+    return map;
+  }
   const animWalkers = [];
   let walkersPlanned = false;
   info.walkerModels = {};
@@ -866,20 +880,46 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
     const nodeNames = new Set();
     clone.traverse(o => { if (o.name) nodeNames.add(o.name); });
+    const tgtBind = modelKey !== 'woman-casual' ? captureBindPose(entry.scene) : null;
     const fitClip = (clip) => {
       if (!clip) return clip;
-      /* v188f: keep ONLY .quaternion rotation tracks so woman-casual metre-scale .position tracks never explode cm-scale (scale=100) man/woman-formal armatures into 100x giant stretched beings */
+      const cacheKey = clip.name + '|' + modelKey;
+      if (retargetCache.has(cacheKey)) return retargetCache.get(cacheKey);
+      /* v193: retarget woman-casual quaternion tracks into each target skeleton's bind frame
+         so man-casual/man-suit/man-worker/woman-formal limbs swing forward/backward naturally, never backwards/sideways. */
       const tracks = [];
+      const qSrc = new T.Quaternion(), qDelta = new T.Quaternion(), qOut = new T.Quaternion();
+      const qRel = new T.Quaternion(), qRelInv = new T.Quaternion(), qSrcRestInv = new T.Quaternion();
       for (const tr of clip.tracks) {
         const dot = tr.name.lastIndexOf('.');
         const node = dot > 0 ? tr.name.slice(0, dot) : tr.name;
         const prop = dot > 0 ? tr.name.slice(dot + 1) : '';
         if (prop !== 'quaternion') continue;
-        if (nodeNames.has(node)) { tracks.push(tr); continue; }
-        const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
-        if (alt !== node && nodeNames.has(alt)) { const cTr = tr.clone(); cTr.name = alt + '.' + prop; tracks.push(cTr); }
+        let tgtNode = nodeNames.has(node) ? node : null;
+        if (!tgtNode) {
+          const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
+          if (alt !== node && nodeNames.has(alt)) tgtNode = alt;
+        }
+        if (!tgtNode) continue;
+        if (!tgtBind || !srcBindPose || !srcBindPose.has(node) || !tgtBind.has(tgtNode)) {
+          const cTr = tr.clone(); cTr.name = tgtNode + '.quaternion'; tracks.push(cTr); continue;
+        }
+        const sb = srcBindPose.get(node), tb = tgtBind.get(tgtNode);
+        qSrcRestInv.copy(sb.local).invert();
+        qRel.copy(tb.parentWorld).invert().multiply(sb.parentWorld);
+        qRelInv.copy(qRel).invert();
+        const vals = new Float32Array(tr.values.length);
+        for (let k = 0; k < tr.values.length; k += 4) {
+          qSrc.set(tr.values[k], tr.values[k + 1], tr.values[k + 2], tr.values[k + 3]);
+          qDelta.copy(qSrc).multiply(qSrcRestInv);
+          qOut.copy(qRel).multiply(qDelta).multiply(qRelInv).multiply(tb.local).normalize();
+          vals[k] = qOut.x; vals[k + 1] = qOut.y; vals[k + 2] = qOut.z; vals[k + 3] = qOut.w;
+        }
+        tracks.push(new T.QuaternionKeyframeTrack(tgtNode + '.quaternion', tr.times.slice(), vals));
       }
-      return new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      const out = new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      retargetCache.set(cacheKey, out);
+      return out;
     };
     const mixer = new T.AnimationMixer(clone);
     const walkAct = mixer.clipAction(fitClip(sharedClips.walk));
@@ -1002,6 +1042,21 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 2.1
       });
     }
+    // 4. v193: Player-proximity pavement walker pool (recycled near player so town always feels alive without spawning hundreds)
+    const roamCount = phone ? 10 : LITE ? 14 : 18;
+    for (let r = 0; r < roamCount; r++) {
+      const arch = ARCHETYPES[(idx + r) % ARCHETYPES.length];
+      const baseSp = arch.elder ? (0.76 + (r % 3) * 0.06) : (1.02 + (r % 5) * 0.09);
+      animWalkers.push({
+        idx: idx++,
+        kind: 'walk', roam: true, state: 'walk', stateT: 11.0 + (r % 6) * 2.4,
+        arch, targetModel: arch.key, isKid: false,
+        obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
+        ax: 0, az: 0, bx: 20, bz: 0, fixY: null,
+        t: (r * 0.19) % 1, dir: r % 2 ? 1 : -1,
+        sp: baseSp, ph: r * 2.7, needsRecycle: true
+      });
+    }
     info.walkers = animWalkers.length;
   }
 
@@ -1013,6 +1068,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     npcModels[key] = { scene: gl.scene, refH };
     info.walkerModels[key] = true;
 
+    if (key === 'woman-casual' && !srcBindPose) srcBindPose = captureBindPose(gl.scene);
     if (!sharedClips && gl.animations && gl.animations.length) {
       const byName = (n) => gl.animations.find(a => a.name === n);
       sharedClips = {
@@ -1078,6 +1134,38 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     return [best.px + nx * side * off, best.pz + nz * side * off];
   }
 
+  function recycleRoamWalker(w, px, pz) {
+    const roads = fx.roads || [];
+    const cands = [];
+    for (let i = 0; i < roads.length; i++) {
+      const road = roads[i];
+      const cls = road[0], width = road[1], pts = road[4];
+      if (cls < 1 || !pts || pts.length < 4) continue;
+      for (let j = 0; j < pts.length - 2; j += 2) {
+        const ax = pts[j], az = -pts[j + 1], bx = pts[j + 2], bz = -pts[j + 3];
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const d = Math.hypot(mx - px, mz - pz);
+        if (d >= 26 && d <= 115) {
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L >= 10) cands.push([ax, az, bx, bz, width, L]);
+        }
+      }
+    }
+    if (!cands.length) return false;
+    const pick = cands[(w.idx * 7 + Math.floor(walkClock * 3)) % cands.length];
+    const [ax, az, bx, bz, width, L] = pick;
+    const nx = -(bz - az) / L, nz = (bx - ax) / L;
+    const side = (w.idx % 2 === 0) ? 1 : -1;
+    const off = width * 0.5 + 1.45;
+    const [sax, saz] = snapOffRoad(ax + nx * side * off, az + nz * side * off);
+    const [sbx, sbz] = snapOffRoad(bx + nx * side * off, bz + nz * side * off);
+    w.ax = sax; w.az = saz; w.bx = sbx; w.bz = sbz;
+    w.t = 0.15 + ((w.idx * 0.37) % 0.7);
+    w.dir = (w.idx % 2 === 0) ? 1 : -1;
+    w.curYaw = null; w.snap = null; w.needsRecycle = false;
+    return true;
+  }
+
   function stepWalkers(dt) {
     if (!animWalkers.length) return;
     const lvl = gfx();
@@ -1094,6 +1182,10 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       if (!w.obj) continue;
       let x = w.ax, z = w.az, yaw = w.yaw || 0;
       if (w.kind === 'walk') {
+        if (w.roam) {
+          const md = Math.hypot((w.ax + w.bx) * 0.5 - px, (w.az + w.bz) * 0.5 - pz);
+          if (w.needsRecycle || md > 140) recycleRoamWalker(w, px, pz);
+        }
         w.stateT -= dStep;
         if (w.stateT <= 0) {
           if (w.state === 'walk') {

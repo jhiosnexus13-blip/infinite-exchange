@@ -114,15 +114,21 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
      Until it arrives, nothing runs, so a bus never cuts across the blocks. ---------- */
   const ROUTES = [];
   const buses = [];
+  /* v193: outbound (0..L/2, start->end) and return (L/2..L, end->start) destinations match v170-bus-paths.json travel direction */
   const FALLBACK = [
-    { id: '1', name: '1 to Lowestoft', open: false, speed: 8 },
-    { id: '1A', name: '1A via Hemsby', open: false, speed: 8 },
-    { id: '1C', name: 'Coastal Clipper 1C', open: true, speed: 7 },
-    { id: '2', name: '2 to James Paget', open: false, speed: 8 },
-    { id: '3', name: '3 to Burgh Castle', open: false, speed: 8 },
-    { id: '7', name: '7 to Norwich', open: false, speed: 9 },
-    { id: '8', name: '8 to James Paget', open: false, speed: 8 }
+    { id: '1',  name: '1 to Lowestoft',      out: '1 to Lowestoft',      ret: '1 to Martham',        open: false, speed: 8 },
+    { id: '1A', name: '1A to Lowestoft',     out: '1A to Lowestoft',     ret: '1A to Hemsby',        open: false, speed: 8 },
+    { id: '1C', name: '1C to Caister',       out: '1C to Caister',       ret: '1C to Pleasure Beach', open: true,  speed: 7 },
+    { id: '2',  name: '2 to James Paget',    out: '2 to James Paget',    ret: '2 to Market Gates',   open: false, speed: 8 },
+    { id: '3',  name: '3 to Burgh Castle',   out: '3 to Burgh Castle',   ret: '3 to Market Gates',   open: false, speed: 8 },
+    { id: '7',  name: '7 to Norwich',        out: '7 to Norwich',        ret: '7 to Market Gates',   open: false, speed: 9 },
+    { id: '8',  name: '8 to James Paget',    out: '8 to James Paget',    ret: '8 to Caister',        open: false, speed: 8 }
   ];
+  function busDest(b) {
+    const L = (b && b.route && b.route.path && b.route.path.L) || 1;
+    const pos = ((b.s % L) + L) % L;
+    return pos < L * 0.5 ? (b.route.out || b.route.name) : (b.route.ret || b.route.name);
+  }
   function makeBus(open, id) {
     /* ADL Enviro200, the single-deck First uses here: 10.8 m long, 2.47 m wide, 2.86 m high.
        The shell is hollow. A solid box put the camera inside a red wall. */
@@ -176,7 +182,7 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
     for (const s of spec) {
       const road = paths && paths[s.id];
       if (!road || !road.path || road.path.length < 2) continue;
-      const r = { id: s.id, name: s.name, open: s.open, deck: !!(s.open || s.id === '1' || s.id === '1A' || s.id === '8' || s.id === 'X1'), speed: s.speed, stops: road.stops };
+      const r = { id: s.id, name: s.name, out: s.out || s.name, ret: s.ret || s.name, open: s.open, deck: !!(s.open || s.id === '1' || s.id === '1A' || s.id === '8' || s.id === 'X1'), speed: s.speed, stops: road.stops };
       const chain = road.path.concat(road.path.slice(1, -1).reverse());
       const mArr = Array.isArray(road.modes) ? road.modes.concat(road.modes.slice(1, -1).reverse()) : null;
       r.path = enPath(chain, mArr);
@@ -341,6 +347,12 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       b.g.rotation.order = 'YXZ';
       b.g.rotation.y = b.smYaw;
       b.g.rotation.x = b.smPitch;
+      const curDest = busDest(b);
+      if (b.dest !== curDest) {
+        b.dest = curDest;
+        b.g.userData.dest = curDest;
+        if (typeof b.g.userData.setBlind === 'function') b.g.userData.setBlind(curDest);
+      }
       b.since += dtC;
       if (b.wait <= 0) { const hit = b.route.worldStops.find(s => Math.hypot(s.x - q.x, s.z - q.z) < 7); if (hit && b.since > 12) { b.wait = 4; b.since = 0; b.at = hit.name; if (seat && seat.bus === b && b.bell) { b.bell = false; alight(); } } } });
     const p = player(); if (!p || window.__ieInside) { bar.style.display = 'none'; return; }
@@ -359,10 +371,10 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
       bar.style.display = 'flex'; return;
     }
     btn2.style.display = 'none'; btnDeck.style.display = 'none'; window.__trainRiding = false; near = null;
-    for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: b.route.name }; break; } }
+    for (const b of buses) { if (Math.hypot(b.g.position.x - p.pos.x, b.g.position.z - p.pos.z) < 7) { near = { kind: 'bus', bus: b, name: busDest(b) }; break; } }
     if (!near) for (const s of ROUTES.flatMap(r => r.worldStops.map(w => ({ w, r })))) { if (Math.hypot(s.w.x - p.pos.x, s.w.z - p.pos.z) < 9) {
       const b = buses.filter(x => x.route === s.r).sort((a, c) => Math.hypot(a.g.position.x - p.pos.x, a.g.position.z - p.pos.z) - Math.hypot(c.g.position.x - p.pos.x, c.g.position.z - p.pos.z))[0];
-      if (b) near = { kind: 'bus', bus: b, name: s.r.name + ' · ' + s.w.name, snap: along(s.r.path, s.w.x, s.w.z) }; break; } }
+      if (b) near = { kind: 'bus', bus: b, name: busDest(b) + ' · ' + s.w.name, snap: along(s.r.path, s.w.x, s.w.z) }; break; } }
     if (!near && Math.hypot(stx - p.pos.x, stz - p.pos.z) < 14) near = { kind: 'rail', name: 'Greater Anglia' };
     if (!near) for (const c of cars) { const q = c.path.at(0); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 5 || Math.hypot(c.car.position.x - p.pos.x, c.car.position.z - p.pos.z) < 3) { near = { kind: 'ride', ride: c, name: c.name }; break; } }
     if (!near && Math.hypot(gallop.root.position.x - p.pos.x, gallop.root.position.z - p.pos.z) < 6) near = { kind: 'ride', ride: gallop, name: 'Gallopers' };
