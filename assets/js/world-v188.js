@@ -32,14 +32,22 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   const ieInput = {
     kind: (document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches) ? 'touch' : 'key',
     padStyle: 'xbox',
+    get padBrand() { return this.padStyle; },
+    _lastTouch: 0,
     setInput(k, padId) {
-      this.kind = k || 'key';
+      const next = k || 'key';
+      const now = performance.now();
+      if (next === 'touch') this._lastTouch = now;
+      else if (next === 'key' && this.kind === 'touch' && (now - this._lastTouch) < 2500) return;
+      this.kind = next;
       if (padId) {
         if (/playstation|dualsense|dualshock|054c|ps[345]/i.test(padId)) this.padStyle = 'ps';
         else if (/nintendo|switch|pro controller|joy-con|057e/i.test(padId)) this.padStyle = 'switch';
         else this.padStyle = 'xbox';
-       dispatchEvent(new CustomEvent('ie-input-change', { detail: { kind: ieInput.kind, padBrand: ieInput.padBrand } })); }
-      document.body.dataset.ieInput = this.kind; document.body.classList.toggle('touch', this.kind === 'touch');
+      }
+      document.body.dataset.ieInput = this.kind;
+      document.body.classList.toggle('touch', this.kind === 'touch');
+      dispatchEvent(new CustomEvent('ie-input-change', { detail: { kind: this.kind, padBrand: this.padStyle } }));
     },
     hint(action) {
       if (this.kind === 'touch') return 'Tap';
