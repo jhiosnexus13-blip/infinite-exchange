@@ -547,10 +547,16 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const pq = new T.Group(); pq.name = 'evanstree-plaque';
     const py = gAt(...W(ET.plaqueE, ET.plaqueN)) - gy;
     pq.position.set(ET.plaqueE - ET.e, py, -(ET.plaqueN - ET.n));
-    const stone = new T.MeshStandardMaterial({ color: 0x6f6a60, roughness: 0.95 });
-    const base = new T.Mesh(new T.BoxGeometry(1.25, 0.12, 0.7), stone); base.position.y = 0.06; pq.add(base);
-    const face = new T.Mesh(new T.BoxGeometry(1.1, 0.68, 0.05), [stone, stone, stone, stone, new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.7 }), stone]);
-    face.position.set(0, 0.44, 0); face.rotation.x = -0.42; pq.add(face);
+    /* v188e: proper lectern plaque: stone footing, short stone post, angled brass plate in a stone frame, facing the path (+z). */
+    const stone = new T.MeshStandardMaterial({ color: 0x7d786d, roughness: 0.95 });
+    const stoneDark = new T.MeshStandardMaterial({ color: 0x5d594f, roughness: 0.95 });
+    const foot = new T.Mesh(new T.BoxGeometry(0.9, 0.14, 0.62), stoneDark); foot.position.y = 0.07; pq.add(foot);
+    const post = new T.Mesh(new T.BoxGeometry(0.34, 0.78, 0.26), stone); post.position.set(0, 0.14 + 0.39, -0.1); pq.add(post);
+    const head = new T.Group(); head.position.set(0, 1.02, 0); head.rotation.x = -0.5; pq.add(head);
+    const frame = new T.Mesh(new T.BoxGeometry(1.22, 0.78, 0.07), stone); head.add(frame);
+    const face = new T.Mesh(new T.PlaneGeometry(1.1, 0.68), new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.55, metalness: 0.25 }));
+    face.position.z = 0.037; head.add(face);
+    for (const [bx, by] of [[-0.5, 0.29], [0.5, 0.29], [-0.5, -0.29], [0.5, -0.29]]) { const bolt = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 8), new T.MeshStandardMaterial({ color: 0x3a3326, metalness: 0.6, roughness: 0.4 })); bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, 0.04); head.add(bolt); }
     g.add(pq);
     // prompt
     const pr = document.createElement('button'); pr.type = 'button'; pr.id = 'evanstree-prompt';
@@ -571,8 +577,25 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     });
   }
 
+  /* v188e: simple visible stand-in while the 9.4 MB GLB downloads/decodes; removed once the real tree is in. */
+  function buildEvansTreeFallback() {
+    if (et.fallback || et.loaded || !et.group) return;
+    const f = new T.Group(); f.name = 'evanstree-fallback';
+    const bark = new T.MeshStandardMaterial({ color: 0x5a4332, roughness: 0.95 });
+    const leaf = new T.MeshStandardMaterial({ color: 0x4f6b35, roughness: 0.9 });
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.28, 0.48, 4.2, 9), bark); trunk.position.y = 2.1; f.add(trunk);
+    for (const [x, y, z, r] of [[0, 8.2, 0, 4.6], [-2.6, 6.8, 0.8, 3.2], [2.7, 7.0, -0.6, 3.3], [0.4, 6.6, 2.6, 3.0], [-0.6, 6.9, -2.6, 3.0]]) {
+      const c = new T.Mesh(new T.IcosahedronGeometry(r, 1), leaf); c.position.set(x, y, z); c.scale.y = 0.72; f.add(c); }
+    et.group.add(f); et.fallback = f;
+  }
+  function removeEvansTreeFallback() { if (et.fallback) { et.group.remove(et.fallback); et.fallback = null; } }
+
   function loadEvansTree() {
-    if (et.loading || et.loaded) return; et.loading = true;
+    if (et.loading || et.loaded) return;
+    if (et.retryAt && performance.now() < et.retryAt) return;
+    et.loading = true; et.tries = (et.tries || 0) + 1;
+    buildEvansTreeFallback();
+    info.evanstree.loading = true;
     import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => {
       const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
       ld.load('/assets/models/v188/evanstree.glb?v=188d', (gl) => {
@@ -595,10 +618,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
             for (const mm of mats) { if (!mm) continue; if (mm.alphaMap || mm.transparent || /lea|branch/i.test(mm.name || '')) { mm.alphaTest = Math.max(mm.alphaTest || 0, 0.45); mm.transparent = false; mm.side = T.DoubleSide; mm.depthWrite = true; } mm.needsUpdate = true; }
             m.frustumCulled = true; });
           const sway = new T.Group(); sway.name = 'evanstree-sway'; sway.add(o); et.group.add(sway); et.sway = sway;
-          et.loaded = true; info.evanstree = { loaded: true, height: 13.5, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3) };
-        } catch (e) { info.errs.push('evanstree-setup: ' + e.message); }
-      }, undefined, (e) => { info.errs.push('evanstree-load: ' + ((e && e.message) || e)); et.loading = false; });
-    }).catch((e) => { info.errs.push('evanstree-meshopt: ' + e.message); et.loading = false; });
+          et.loaded = true; removeEvansTreeFallback();
+          info.evanstree = { loaded: true, height: 13.5, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3), tries: et.tries };
+        } catch (e) { etFail('evanstree-setup: ' + e.message); }
+      }, undefined, (e) => etFail('evanstree-load: ' + ((e && e.message) || e)));
+    }).catch((e) => etFail('evanstree-meshopt: ' + e.message));
+  }
+  function etFail(msg) {
+    et.loading = false;
+    if (info.errs.length < 40) info.errs.push(msg);
+    info.evanstree.loading = false; info.evanstree.error = msg; info.evanstree.tries = et.tries;
+    et.retryAt = performance.now() + Math.min(30000, 2000 * Math.pow(2, Math.min(et.tries, 4)));
   }
 
   let etT = 0;
