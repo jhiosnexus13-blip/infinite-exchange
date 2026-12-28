@@ -105,16 +105,16 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
 
   /* ---------- palette ---------- */
   const C = {
-    floor: 0x1b2029, wall: 0x1a2336, wallLo: 0x141b2b, ceil: 0x1c2330,
-    steel: 0x4a5564, steelHi: 0x6b7684, carbon: 0x232a36, dark: 0x0a0d13,
+    floor: 0x2a313d, wall: 0x2a3650, wallLo: 0x222c42, ceil: 0x2a3344,
+    steel: 0x66717f, steelHi: 0x8b96a4, carbon: 0x3a4454, dark: 0x161b24,
     cyan: 0x35e6ff, indigo: 0x6c63ff, purple: 0xa66bff, amber: 0xffb15a, coral: 0xff7a59,
-    terra: 0xc8643f, terraDk: 0x9c4a2e, wood: 0x6b4a33, green: 0x3dffb0, leaf: 0x2fbf8f,
+    terra: 0xdc7550, terraDk: 0xb35a3a, wood: 0x8a6244, green: 0x3dffb0, leaf: 0x2fbf8f,
   };
 
   /* ---------- floor: dark anodised titanium with glowing circuit seams ---------- */
   const floorTex = canvasTex(LITE ? 512 : 1024, LITE ? 512 : 1024, (k, w, h) => {
     const grd = k.createLinearGradient(0, 0, w, h);
-    grd.addColorStop(0, '#1d222b'); grd.addColorStop(0.5, '#232934'); grd.addColorStop(1, '#1a1f28');
+    grd.addColorStop(0, '#2c333f'); grd.addColorStop(0.5, '#343c4a'); grd.addColorStop(1, '#29303b');
     k.fillStyle = grd; k.fillRect(0, 0, w, h);
     /* brushed streaks */
     for (let i = 0; i < 900; i++) {
@@ -149,7 +149,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   /* ---------- walls, ceiling, recessed LED strips ---------- */
   const wallTex = canvasTex(512, 256, (k, w, h) => {
     const grd = k.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#1c2639'); grd.addColorStop(0.6, '#1a2336'); grd.addColorStop(1, '#141b2b');
+    grd.addColorStop(0, '#31405e'); grd.addColorStop(0.6, '#2c3a56'); grd.addColorStop(1, '#24304a');
     k.fillStyle = grd; k.fillRect(0, 0, w, h);
     k.strokeStyle = 'rgba(90,110,140,0.28)'; k.lineWidth = 2;
     for (let x = 0; x <= w; x += 64) { k.beginPath(); k.moveTo(x, 0); k.lineTo(x, h); k.stroke(); }
@@ -272,7 +272,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   put(BOX, mat(C.cyan), 0, WIN_Y - WIN_H / 2 - 0.3, D / 2 - 0.24, WIN_W, 0.05, 0.05);
   /* side walls of the window bay: north wall panels either side */
   sign([{ t: 'JHIOS HQ', s: 70 }, { t: 'CYBER-ROBOTIC OPERATIONS', s: 30, c: '#ffb15a' }], 6.4, 1.4, -19.2, 4.6, D / 2 - 0.16, Math.PI, { border: '#35e6ff' });
-  sign([{ t: 'MOON · LIVE PHASE', s: 34, c: '#cfd8ff' }, { t: phaseName(phase).toUpperCase(), s: 44, c: '#ffb15a' }], 5.6, 1.4, 19.2, 4.6, D / 2 - 0.16, Math.PI, { border: '#a66bff' });
+  sign([{ t: 'MOON · LIVE PHASE', s: 34, c: '#cfd8ff' }, { t: phaseName(phase).toUpperCase(), s: 44, c: '#ffb15a' }], 4.2, 1.2, W / 2 - 0.16, 4.8, 15.0, -Math.PI / 2, { border: '#a66bff' });
 
   /* ---------- helpers for furniture ---------- */
   const pulseStrips = [];   /* materials pulsed on "Release the Bots" */
@@ -346,15 +346,16 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
       }
     } else if (s.kind === 'map') {
       /* wireframe Great Yarmouth / Infinite Exchange mini map */
-      k.strokeStyle = 'rgba(53,230,255,0.16)'; k.lineWidth = 1;
+      k.fillStyle = '#061a2c'; k.fillRect(0, 0, w, h);
+      k.strokeStyle = 'rgba(53,230,255,0.38)'; k.lineWidth = 1;
       for (let x = 0; x < w; x += 24) { k.beginPath(); k.moveTo(x, top); k.lineTo(x, h); k.stroke(); }
       for (let y = top; y < h; y += 24) { k.beginPath(); k.moveTo(0, y); k.lineTo(w, y); k.stroke(); }
       /* sea on the east */
-      k.fillStyle = 'rgba(20,60,120,0.45)'; k.beginPath(); k.moveTo(w * 0.72, top); k.lineTo(w, top); k.lineTo(w, h); k.lineTo(w * 0.66, h); k.closePath(); k.fill();
+      k.fillStyle = 'rgba(30,110,200,0.75)'; k.beginPath(); k.moveTo(w * 0.72, top); k.lineTo(w, top); k.lineTo(w, h); k.lineTo(w * 0.66, h); k.closePath(); k.fill();
       /* river Yare */
-      k.strokeStyle = 'rgba(80,160,255,0.8)'; k.lineWidth = 5; k.beginPath(); k.moveTo(w * 0.5, h); k.bezierCurveTo(w * 0.56, h * 0.7, w * 0.46, h * 0.5, w * 0.58, top); k.stroke();
+      k.strokeStyle = 'rgba(120,200,255,1)'; k.lineWidth = 7; k.beginPath(); k.moveTo(w * 0.5, h); k.bezierCurveTo(w * 0.56, h * 0.7, w * 0.46, h * 0.5, w * 0.58, top); k.stroke();
       /* streets */
-      k.strokeStyle = 'rgba(166,107,255,0.75)'; k.lineWidth = 1.5;
+      k.strokeStyle = 'rgba(200,160,255,1)'; k.lineWidth = 2.5;
       for (let i = 0; i < 9; i++) { const y = top + 10 + i * (h - top - 16) / 9; k.beginPath(); k.moveTo(w * 0.08, y); k.lineTo(w * 0.68 - i * 2, y + 6); k.stroke(); }
       for (let i = 0; i < 7; i++) { const x = w * 0.1 + i * w * 0.085; k.beginPath(); k.moveTo(x, top + 4); k.lineTo(x + 10, h - 6); k.stroke(); }
       /* sweep */
@@ -505,17 +506,17 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   live(CYL8, mat(C.cyan), 0, 0.2, 0, 0.5, 0.03, 0.5, crow);
   const crowBody = new T.Group(); crowBody.position.set(0, 1.9, 0); crow.add(crowBody);
   const cb = (geo, mtl, x, y, z, sx, sy, sz, parent = crowBody) => live(geo, mtl, x, y, z, sx, sy, sz, parent);
-  cb(SPH, mat(0x14161c), 0, 0.2, 0, 0.2, 0.24, 0.36);
+  cb(SPH, mat(0x2b303c), 0, 0.2, 0, 0.2, 0.24, 0.36);
   cb(BOX, mat(C.steel), 0, 0.12, -0.02, 0.3, 0.06, 0.4);
-  cb(BOX, mat(0x14161c), 0, 0.26, -0.42, 0.1, 0.06, 0.34).rotation.x = -0.25;  /* tail */
+  cb(BOX, mat(0x2b303c), 0, 0.26, -0.42, 0.1, 0.06, 0.34).rotation.x = -0.25;  /* tail */
   for (const s of [-1, 1]) cb(CYL8, mat(C.steelHi), s * 0.07, 0.03, 0.05, 0.02, 0.12, 0.02);
   const crowHead = new T.Group(); crowHead.position.set(0, 0.42, 0.26); crowBody.add(crowHead);
-  cb(SPH, mat(0x1a1c24), 0, 0, 0, 0.15, 0.14, 0.16, crowHead);
+  cb(SPH, mat(0x333a48), 0, 0, 0, 0.15, 0.14, 0.16, crowHead);
   const beak = cb(new T.ConeGeometry(1, 1, 6), mat(C.steelHi), 0, -0.02, 0.24, 0.05, 0.26, 0.05, crowHead); beak.rotation.x = Math.PI / 2;
   const eyes = [-1, 1].map(s => cb(SPH, mat(0x35e6ff), s * 0.1, 0.03, 0.08, 0.035, 0.035, 0.035, crowHead));
   const wings = [-1, 1].map(s => {
     const wp = new T.Group(); wp.position.set(s * 0.17, 0.26, 0); crowBody.add(wp);
-    cb(BOX, mat(0x14161c), s * 0.05, -0.06, -0.04, 0.08, 0.2, 0.46, wp);
+    cb(BOX, mat(0x2b303c), s * 0.05, -0.06, -0.04, 0.08, 0.2, 0.46, wp);
     cb(BOX, mat(C.steel), s * 0.095, -0.02, -0.04, 0.012, 0.04, 0.4, wp);
     return { wp, s };
   });
@@ -529,7 +530,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   /* ================================================================
      02 · WAR ROOM (west)  x -23..-10, z -7..7
      ================================================================ */
-  const warRug = new T.Mesh(new T.CircleGeometry(4.6, 40), new T.MeshBasicMaterial({ color: 0x161b2c, fog: false }));
+  const warRug = new T.Mesh(new T.CircleGeometry(4.6, 40), new T.MeshBasicMaterial({ color: 0x26304a, fog: false }));
   warRug.rotation.x = -Math.PI / 2; warRug.position.set(-16.5, 0.028, 0); root.add(warRug);
   const warRing = new T.Mesh(new T.RingGeometry(4.4, 4.6, 48), glow(0x6c63ff, 0.8));
   warRing.rotation.x = -Math.PI / 2; warRing.position.set(-16.5, 0.034, 0); root.add(warRing);
@@ -539,7 +540,18 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   put(CYL, mat(C.cyan), -16.5, 0.955, 0, 1.95, 0.012, 1.95);
   const tacMap = screen('map', 3.2, 3.2, -16.5, 0.975, 0, 0, { noFrame: true, cw: 512, ch: 512, title: '' });
   tacMap.mesh.rotation.x = -Math.PI / 2; tacMap.mesh.rotation.y = 0;
+  tacMap.mesh.position.y = 1.0;
+  const tacGlow = new T.Mesh(new T.CircleGeometry(1.72, 40), glow(0x35e6ff, 0.22)); tacGlow.rotation.x = -Math.PI / 2; tacGlow.position.set(-16.5, 1.012, 0); root.add(tacGlow);
+  const tacRim = new T.Mesh(new T.RingGeometry(1.62, 1.74, 48), new T.MeshBasicMaterial({ color: 0x7ff0ff, fog: false, side: T.DoubleSide })); tacRim.rotation.x = -Math.PI / 2; tacRim.position.set(-16.5, 1.006, 0); root.add(tacRim);
   const tacHolo = live(CYL, glow(0x35e6ff, 0.12), -16.5, 1.9, 0, 1.7, 1.8, 1.7);
+  /* side consoles filling the floor around the table */
+  for (const [cx, cz, cry] of [[-21.6, -3.6, Math.PI / 2], [-21.6, 3.6, Math.PI / 2], [-12.2, -5.2, -Math.PI / 2 + 0.5]]) {
+    put(BOX, mat(0x3a465c), cx, 0.5, cz, 2.2, 1.0, 0.9, cry);
+    put(BOX, mat(C.steelHi), cx, 1.02, cz, 2.3, 0.05, 1.0, cry);
+    put(BOX, mat(C.cyan), cx + Math.sin(cry) * 0.46, 0.8, cz + Math.cos(cry) * 0.46, 2.0, 0.03, 0.02, cry);
+    for (let k = 0; k < 5; k++) put(BOX, mat(k % 2 ? C.amber : C.green), cx + Math.cos(cry) * (-0.8 + k * 0.4) + Math.sin(cry) * 0.2, 1.06, cz - Math.sin(cry) * (-0.8 + k * 0.4) + Math.cos(cry) * 0.2, 0.12, 0.02, 0.12);
+    screen(cx < -20 ? 'tele' : 'code', 1.5, 0.8, cx - Math.sin(cry) * 0.3, 1.75, cz - Math.cos(cry) * 0.3, cry, { title: 'CONSOLE', cw: 256, ch: 140 });
+  }
   const tacGlobe = live(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x6c63ff, wireframe: true, transparent: true, opacity: 0.7, fog: false }), -16.5, 2.3, 0, 0.55, 0.55, 0.55);
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; chair(-16.5 + Math.cos(a) * 2.9, Math.sin(a) * 2.9, Math.atan2(-Math.cos(a), -Math.sin(a)) + Math.PI, 0x232b3a); }
   /* floating curved status screens on the west wall */
@@ -552,14 +564,14 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   /* ================================================================
      03 · SOUND & MEDIA LAB (east)  x 10..23, z -7..7
      ================================================================ */
-  const labRug = new T.Mesh(PLN, new T.MeshBasicMaterial({ color: 0x171a26, fog: false }));
+  const labRug = new T.Mesh(PLN, new T.MeshBasicMaterial({ color: 0x283044, fog: false }));
   labRug.rotation.x = -Math.PI / 2; labRug.position.set(16.5, 0.028, 0); labRug.scale.set(11, 12, 1); root.add(labRug);
   /* mixing console */
   put(BOX, mat(0x2c3546), 16.2, 0.45, -0.6, 3.6, 0.9, 1.5);
-  const consoleTop = put(BOX, mat(0x232a36), 16.2, 0.93, -0.6, 3.7, 0.08, 1.6);
+  const consoleTop = put(BOX, mat(0x3c475a), 16.2, 0.93, -0.6, 3.7, 0.08, 1.6);
   for (let i = 0; i < 12; i++) {
     const x = 14.7 + i * 0.27;
-    put(BOX, mat(0x0c0f15), x, 0.975, -0.4, 0.05, 0.012, 0.7);
+    put(BOX, mat(0x232b3a), x, 0.975, -0.4, 0.05, 0.012, 0.7);
     put(BOX, mat(i % 3 === 0 ? C.coral : C.cyan), x, 0.99, -0.4 + (((i * 5) % 7) - 3) * 0.09, 0.12, 0.03, 0.06);
     put(SPH, mat([C.green, C.amber, C.coral][i % 3]), x, 0.985, -1.15, 0.035, 0.02, 0.035);
   }
@@ -572,15 +584,15 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   /* server racks on east wall */
   for (let r = 0; r < 3; r++) {
     const z = -4.5 + r * 2.2;
-    put(BOX, mat(0x0d1118), 23.2, 1.5, z, 1.1, 3.0, 1.8);
+    put(BOX, mat(0x263044), 23.2, 1.5, z, 1.1, 3.0, 1.8);
     put(BOX, mat(C.steel), 22.62, 1.5, z, 0.04, 2.9, 1.7);
     for (let u = 0; u < 9; u++) {
-      put(BOX, mat(0x161c26), 22.58, 0.25 + u * 0.31, z, 0.03, 0.22, 1.5);
+      put(BOX, mat(0x303a4e), 22.58, 0.25 + u * 0.31, z, 0.03, 0.22, 1.5);
       for (let l = 0; l < 3; l++) put(BOX, mat((u + l + r) % 4 === 0 ? C.amber : ((u + l) % 3 ? C.green : C.cyan)), 22.55, 0.25 + u * 0.31, z - 0.5 + l * 0.18, 0.02, 0.04, 0.06);
     }
   }
   /* studio monitors / speakers */
-  for (const x of [13.2, 19.6]) { put(BOX, mat(0x0c0f15), x, 1.9, 0.3, 0.6, 0.9, 0.5); put(CYL, mat(C.steel), x, 2.05, 0.02, 0.18, 0.18, 0.04, 0, Math.PI / 2); put(CYL, mat(C.coral), x, 1.62, 0.02, 0.08, 0.08, 0.04, 0, Math.PI / 2); }
+  for (const x of [13.2, 19.6]) { put(BOX, mat(0x232b3a), x, 1.9, 0.3, 0.6, 0.9, 0.5); put(CYL, mat(C.steel), x, 2.05, 0.02, 0.18, 0.18, 0.04, 0, Math.PI / 2); put(CYL, mat(C.coral), x, 1.62, 0.02, 0.08, 0.08, 0.04, 0, Math.PI / 2); }
   /* big visualiser wall on south side of lab */
   screen('wave', 6.0, 2.0, 16.5, 3.6, -7.7, 0, { title: 'SCR3WFAC3  //  JHIOS SOUNDTRACKS  //  SPECTRUM', accent: '#ffb15a', cw: 768, ch: 256 });
   zoneSign('03 · SOUND & MEDIA LAB', 'PRODUCTION · SERVERS · VISUALS', 16.5, 5.9, 7.6, Math.PI, '#ff7a59');
@@ -592,7 +604,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   const codexCols = [C.cyan, C.purple, C.amber, C.green, 0x7fb8ff];
   for (let s = 0; s < 3; s++) {
     const x = -21.5 + s * 4.6;
-    put(BOX, mat(0x0d1118), x, 2.1, 18.9, 3.8, 4.2, 0.9);
+    put(BOX, mat(0x263044), x, 2.1, 18.9, 3.8, 4.2, 0.9);
     put(BOX, mat(C.steel), x, 4.25, 18.9, 4.0, 0.1, 1.0);
     for (let row = 0; row < 4; row++) {
       const y = 0.55 + row * 0.95;
@@ -600,7 +612,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
       for (let i = 0; i < 12; i++) {
         const bx = x - 1.65 + i * 0.3;
         const col = codexCols[(i + row + s) % codexCols.length];
-        put(BOX, mat(0x141a26), bx, y, 18.5, 0.22, 0.62, 0.5);
+        put(BOX, mat(0x2a3448), bx, y, 18.5, 0.22, 0.62, 0.5);
         put(BOX, mat(col), bx, y, 18.24, 0.16, 0.04, 0.02);
         put(BOX, mat(col), bx, y - 0.2, 18.24, 0.16, 0.015, 0.02);
       }
@@ -652,17 +664,17 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     const fx_ = Math.sin(ry), fz = Math.cos(ry);       /* forward (toward aisle) */
     const pw = 2.55, pd = 2.3;
     /* floor pad */
-    put(BOX, mat(0x141a26), x, 0.035, z, pw, 0.03, pd);
+    put(BOX, mat(0x2a3448), x, 0.035, z, pw, 0.03, pd);
     /* desk at back of pod */
     const dx = x - fx_ * 0.55, dz = z - fz * 0.55;
-    put(BOX, mat(0x20283a), dx, 0.74, dz, 2.0, 0.07, 0.8, ry);
+    put(BOX, mat(0x3a465c), dx, 0.74, dz, 2.0, 0.07, 0.8, ry);
     put(BOX, mat(C.carbon), dx, 0.36, dz - fz * 0.0, 1.8, 0.7, 0.6, ry);
     const strip = live(BOX, new T.MeshBasicMaterial({ color: b.col, fog: false }), dx + fx_ * 0.41, 0.66, dz + fz * 0.41, Math.abs(fz) > 0.5 ? 1.8 : 0.03, 0.035, Math.abs(fz) > 0.5 ? 0.03 : 1.8);
     podPulse.push({ mesh: strip, col: b.col, ph: i * 0.5 });
     /* holo screen above desk */
     screen(i % 3 === 0 ? 'code' : (i % 3 === 1 ? 'tele' : 'wave'), 1.3, 0.75, dx - fx_ * 0.3, 1.55, dz - fz * 0.3, ry, { accent: b.hex, cw: 256, ch: 150 });
     /* nameplate */
-    sign([{ t: b.name, s: 44, c: b.hex }, { t: b.role, s: 24, c: '#cfd8ff' }], 1.9, 0.55, x, 2.75, z + fz * (pd / 2 - 0.05), ry, { border: b.hex, cw: 384, ch: 112, noFrame: true });
+    sign([{ t: b.name, s: 44, c: b.hex }, { t: b.role, s: 24, c: '#cfd8ff' }], 1.35, 0.4, x, 2.95, z + fz * (pd / 2 + 0.02), ry, { border: b.hex, cw: 384, ch: 112, noFrame: true });
     /* glass side partitions */
     for (const s of [-1, 1]) {
       const gx = x + Math.cos(ry) * s * pw / 2, gz = z - Math.sin(ry) * s * pw / 2;
@@ -670,20 +682,29 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
       put(BOX, mat(C.steel), gx, 2.52, gz, 0.05, 0.05, pd, ry + Math.PI / 2);
       put(BOX, mat(b.col), gx, 0.06, gz, 0.04, 0.03, pd, ry + Math.PI / 2);
     }
-    /* robotic agent unit at the desk: hovering drone-bot with visor */
-    const bot = new T.Group(); bot.position.set(x + fx_ * 0.35, 0, z + fz * 0.35); bot.rotation.y = ry + Math.PI; root.add(bot);
-    live(CYL, mat(C.carbon), 0, 0.25, -0.1, 0.28, 0.5, 0.28, bot);
-    const body = live(SPH, mat(0x46536c), 0, 0.95, 0, 0.34, 0.4, 0.3, bot);
-    live(CYL8, mat(C.steel), 0, 1.32, 0, 0.06, 0.14, 0.06, bot);
-    const head = new T.Group(); head.position.set(0, 1.55, 0); bot.add(head);
-    live(SPH, mat(0x56647e), 0, 0, 0, 0.26, 0.24, 0.24, head);
-    live(BOX, mat(0x05080d), 0, 0.0, 0.2, 0.36, 0.12, 0.06, head);
-    const eyeL = live(BOX, new T.MeshBasicMaterial({ color: b.col, fog: false }), -0.08, 0.0, 0.235, 0.09, 0.05, 0.01, head);
-    const eyeR = live(BOX, eyeL.material, 0.08, 0.0, 0.235, 0.09, 0.05, 0.01, head);
-    live(CYL8, mat(C.steelHi), 0, 0.27, 0, 0.015, 0.16, 0.015, head);
-    live(SPH, new T.MeshBasicMaterial({ color: b.col, fog: false }), 0, 0.36, 0, 0.035, 0.035, 0.035, head);
-    for (const s of [-1, 1]) { const arm = live(BOX, mat(C.steel), s * 0.38, 0.95, 0.18, 0.09, 0.09, 0.42, bot); arm.rotation.x = -0.5; }
-    const halo = live(new T.TorusGeometry(0.42, 0.018, 6, 24), glow(b.col, 0.55), 0, 0.56, 0, 1, 1, 1, bot); halo.rotation.x = Math.PI / 2;
+    /* v189b: recognisable small robot — base, torso + chest light, arms, head with glowing visor */
+    const bot = new T.Group(); bot.position.set(x + fx_ * 0.35, 0, z + fz * 0.35); bot.rotation.y = ry; root.add(bot); /* v189b: face the aisle */
+    const bcol = new T.MeshBasicMaterial({ color: b.col, fog: false });
+    live(CYL, mat(C.carbon), 0, 0.05, 0, 0.36, 0.1, 0.36, bot);            /* base */
+    live(CYL, bcol, 0, 0.105, 0, 0.37, 0.02, 0.37, bot);                   /* base light ring */
+    live(CYL8, mat(C.steel), 0, 0.36, 0, 0.09, 0.44, 0.09, bot);           /* stem */
+    const body = live(BOX, mat(0x6d7a90), 0, 0.86, 0, 0.52, 0.56, 0.36, bot);   /* torso */
+    live(BOX, mat(0x3a4456), 0, 0.86, 0.185, 0.4, 0.42, 0.02, bot);        /* chest plate */
+    live(BOX, bcol, 0, 0.9, 0.2, 0.2, 0.14, 0.02, bot);                    /* chest light */
+    live(CYL8, mat(C.steelHi), 0, 1.18, 0, 0.06, 0.1, 0.06, bot);          /* neck */
+    const head = new T.Group(); head.position.set(0, 1.4, 0); bot.add(head);
+    live(BOX, mat(0x8794aa), 0, 0, 0, 0.44, 0.34, 0.36, head);             /* head */
+    live(BOX, mat(0x070b12), 0, 0.01, 0.185, 0.38, 0.16, 0.02, head);      /* visor band */
+    live(BOX, bcol, 0, 0.01, 0.2, 0.3, 0.08, 0.015, head);                 /* glowing visor */
+    for (const s of [-1, 1]) {
+      live(CYL8, bcol, s * 0.235, 0.02, 0, 0.035, 0.035, 0.035, head).rotation.z = Math.PI / 2; /* ear lights */
+      live(SPH, mat(C.steelHi), s * 0.31, 1.08, 0, 0.07, 0.07, 0.07, bot);  /* shoulder */
+      const arm = live(BOX, mat(0x6d7a90), s * 0.34, 0.86, 0.08, 0.1, 0.4, 0.1, bot); arm.rotation.x = -0.45;
+      live(BOX, mat(C.steelHi), s * 0.34, 0.66, 0.2, 0.11, 0.08, 0.11, bot); /* hand */
+    }
+    live(CYL8, mat(C.steelHi), 0.12, 0.24, 0, 0.012, 0.14, 0.012, head);
+    live(SPH, bcol, 0.12, 0.33, 0, 0.035, 0.035, 0.035, head);             /* antenna tip */
+    const halo = live(new T.TorusGeometry(0.42, 0.018, 6, 24), glow(b.col, 0.55), 0, 0.13, 0, 1, 1, 1, bot); halo.rotation.x = Math.PI / 2;
     bots.push({ bot, head, body, halo, ph: i * 0.8, name: b.name });
   });
   for (const gp of glassList) root.add(gp);
@@ -705,10 +726,10 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
      ================================================================ */
   const ZONES = {
     lounge: { label: 'The Lounge', x: 0.2, z: -6.4, yaw: Math.PI },
-    war: { label: 'War Room', x: -16.5, z: -6.6, yaw: Math.PI },
+    war: { label: 'War Room', x: -16.5, z: -5.0, yaw: Math.PI, pitch: -0.24 },
     sound: { label: 'Sound Lab', x: 16.4, z: -6.6, yaw: Math.PI },
     archive: { label: 'The Archive', x: -15.5, z: 10.2, yaw: Math.PI },
-    pods: { label: 'Bot Pods', x: 6.3, z: 13.95, yaw: -Math.PI / 2 },
+    pods: { label: 'Bot Pods', x: 15.4, z: 12.9, yaw: Math.PI, pitch: 0.2 },
   };
   const css = document.createElement('style');
   css.id = 'v189css';
@@ -769,7 +790,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   const isInside = () => !!(info && info.inside === 'jhios-office');
   function goZone(k) {
     const z = ZONES[k]; if (!z || !isInside()) return false;
-    P.pos.set(OX + z.x, FY + 1.7, OZ + z.z); P.yaw = z.yaw; P.pitch = 0.02;
+    P.pos.set(OX + z.x, FY + 1.7, OZ + z.z); P.yaw = z.yaw; P.pitch = z.pitch ?? 0.02;
     curZone = k;
     hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === k));
     return true;
