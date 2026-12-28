@@ -18,12 +18,18 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   const sign = (text, e, n, yaw, w = 4, h = 1.1, lift = 3) => {
     const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
     const g = c.getContext('2d'); g.fillStyle = '#14181c'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 64px Arial,sans-serif';
+    g.strokeStyle = '#f2c14e'; g.lineWidth = 6; g.strokeRect(4, 4, c.width - 8, c.height - 8);
+    g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 58px Arial,sans-serif';
     const lines = String(text).split('\n'); lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.5) / lines.length, c.width * 0.92));
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     const sg = new T.Group(); const sm = new T.MeshBasicMaterial({ map: t, side: T.FrontSide });
-    const f = new T.Mesh(new T.PlaneGeometry(w, h), sm); f.position.z = 0.02; sg.add(f);
-    const b = new T.Mesh(new T.PlaneGeometry(w, h), sm); b.position.z = -0.02; b.rotation.y = Math.PI; sg.add(b);
+    const f = new T.Mesh(new T.PlaneGeometry(w, h), sm); f.position.z = 0.03; sg.add(f);
+    const b = new T.Mesh(new T.PlaneGeometry(w, h), sm); b.position.z = -0.03; b.rotation.y = Math.PI; sg.add(b);
+    /* v193: twin steel posts reaching the ground so no world sign floats */
+    const postH = Math.max(0.4, lift - h * 0.45);
+    for (const sx of [-w * 0.36, w * 0.36]) {
+      const p = new T.Mesh(BX, mat(0x2d333b)); p.scale.set(0.11, postH, 0.11); p.position.set(sx, -h * 0.45 - postH * 0.5, 0); sg.add(p);
+    }
     const [x, z] = W(e, n); sg.position.set(x, gAt(x, z) + lift, z); sg.rotation.y = yaw; grp.add(sg); return sg;
   };
   const ribbon = (pts, width, color, lift = 0.08) => { for (let i = 0; i < pts.length - 1; i++) {
@@ -101,14 +107,177 @@ export function initV163({ T, S, warp, fx, P, LITE }) {
   /* ---------- Wherry line, station to the edge of the map ---------- */
   /* Wherry Lines, OSM, station throat then west across the north Breydon marshes toward Acle. Not through the town. */
   const railPts = [[-1070.8, 951.2], [-1074.6, 970.1], [-1077.8, 1003.6], [-1080.5, 1023.3], [-1085.6, 1041.1], [-1092.9, 1060.6], [-1101.6, 1080.8], [-1118.2, 1115.5], [-1138.0, 1153.6], [-1148.3, 1172.7], [-1160.8, 1194.7], [-1179.7, 1225.1], [-1194.8, 1248.5], [-1207.9, 1267.9], [-1237.9, 1311.0], [-1259.8, 1341.5], [-1291.3, 1383.2], [-1304.1, 1399.4], [-1327.8, 1429.7], [-1349.7, 1457.6], [-1419.0, 1535.3], [-1444.5, 1559.9], [-1470.4, 1581.0], [-1503.4, 1606.1], [-1542.3, 1633.1], [-1588.0, 1661.2], [-1637.3, 1689.3], [-1718.8, 1727.1], [-1785.0, 1751.0], [-1845.4, 1767.9], [-1910.0, 1782.3], [-1962.2, 1789.6], [-1991.2, 1790.1], [-2041.5, 1791.7], [-2106.0, 1789.4], [-2166.4, 1783.6], [-2237.3, 1771.7], [-2310.6, 1759.3], [-2382.5, 1745.0], [-2482.9, 1723.7], [-2506.9, 1717.5], [-2550.9, 1710.9], [-2582.8, 1706.0]];
-  ribbon(railPts, 3.2, 0x4a463f, 0.05); ribbon(railPts, 0.18, 0x9aa0a6, 0.16);
+  /* v193: twin standard-gauge steel rails (1.435 m) on crushed ballast + instanced sleepers along Wherry Line */
+  function offsetPts(pts, off) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
+      const de = p1[0] - p0[0], dn = p1[1] - p0[1], L = Math.hypot(de, dn) || 1;
+      out.push([pts[i][0] + (-dn / L) * off, pts[i][1] + (de / L) * off]);
+    }
+    return out;
+  }
+  ribbon(railPts, 3.4, 0x5c574f, 0.05);
+  ribbon(offsetPts(railPts, -0.72), 0.11, 0xb2b8bf, 0.19);
+  ribbon(offsetPts(railPts, 0.72), 0.11, 0xb2b8bf, 0.19);
+  { /* Instanced sleepers on station approach (first ~240 m) */
+    const sleepList = [];
+    for (let i = 0; i < Math.min(10, railPts.length - 1); i++) {
+      const [e0, n0] = railPts[i], [e1, n1] = railPts[i + 1];
+      const segL = Math.hypot(e1 - e0, n1 - n0), cnt = Math.max(1, Math.floor(segL / (LITE ? 1.5 : 0.9)));
+      const yaw = Math.atan2(e1 - e0, -(n1 - n0));
+      for (let k = 0; k < cnt; k++) {
+        const f = k / cnt;
+        sleepList.push([e0 + (e1 - e0) * f, n0 + (n1 - n0) * f, yaw]);
+      }
+    }
+    if (sleepList.length) {
+      const slMat = new T.MeshStandardMaterial({ color: 0x3f362d, roughness: 0.92, metalness: 0.02 });
+      const im = new T.InstancedMesh(BX, slMat, sleepList.length);
+      const dm = new T.Object3D();
+      sleepList.forEach(([e, n, yaw], i) => {
+        const [x, z] = W(e, n);
+        dm.position.set(x, gAt(x, z) + 0.11, z);
+        dm.rotation.set(0, yaw, 0);
+        dm.scale.set(2.35, 0.10, 0.22);
+        dm.updateMatrix(); im.setMatrixAt(i, dm.matrix);
+      });
+      grp.add(im);
+    }
+  }
   const rail = enPath(railPts.concat(railPts.slice(1, -1).reverse()));
   const dmu = new T.Group(); dmu.name = 'v163-dmu'; if (window.IE_V188 !== false) dmu.visible = false;
   box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, -11); box(dmu, 0xf4f6f8, 2.7, 3.6, 20, 0, 2.2, 11); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, -1.2); box(dmu, 0xc8102e, 2.72, 3.6, 1.1, 0, 2.2, 1.2); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, -11); box(dmu, 0x1c242c, 2.4, 0.85, 14, 0, 2.7, 11);
   grp.add(dmu);
   const railBus = { s: 0, wait: 0, since: 20 };
-  const [stx, stz] = W(-1100, 950); info.station = true;
-  sign('GREATER ANGLIA\nWherry Line', -1105, 968, 0.4, 6, 1.6, 4);
+
+  /* v193: Great Yarmouth (Vauxhall) Railway Station — 4 bay platforms, twin rails, buffer stops, waiting area, ticket counter & timetable sample departure boards */
+  {
+    const stGrp = new T.Group(); stGrp.name = 'v193-gy-station'; grp.add(stGrp);
+    const sMat = (c, r = 0.85, m = 0.05) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const sBox = (c, w, h, d, e, n, y, ry = 0, r = 0.85, m = 0.05) => {
+      const [x, z] = W(e, n);
+      const mesh = new T.Mesh(BX, sMat(c, r, m));
+      mesh.scale.set(w, h, d); mesh.position.set(x, gAt(x, z) + y, z); mesh.rotation.y = ry;
+      stGrp.add(mesh); return mesh;
+    };
+    const sBoard = (w, h, e, n, y, ry, draw) => {
+      const c = document.createElement('canvas'); c.width = 768; c.height = Math.max(192, Math.round(768 * h / w));
+      const ctx = c.getContext('2d'); draw(ctx, c.width, c.height);
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+      const [x, z] = W(e, n);
+      const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide }));
+      mesh.position.set(x, gAt(x, z) + y, z); mesh.rotation.y = ry; stGrp.add(mesh); return mesh;
+    };
+
+    // Ballast yard & 4 parallel bay tracks (n=948..1006) + red/white buffer stops at south concourse end
+    sBox(0x524d45, 25, 0.12, 62, -1073.5, 977, 0.04, 0, 0.96, 0.0);
+    const trackEs = [-1065.4, -1070.8, -1076.6, -1082.0];
+    for (const te of trackEs) {
+      sBox(0xb2b8bf, 0.11, 0.14, 58, te - 0.72, 977, 0.16, 0, 0.4, 0.7);
+      sBox(0xb2b8bf, 0.11, 0.14, 58, te + 0.72, 977, 0.16, 0, 0.4, 0.7);
+      // Buffer stop at n=948.4
+      sBox(0xc8102e, 2.2, 0.95, 0.55, te, 948.4, 0.58, 0, 0.6, 0.2);
+      sBox(0xf5f5f2, 1.9, 0.28, 0.60, te, 948.4, 0.78, 0, 0.5, 0.1);
+      for (const bx of [-0.72, 0.72]) sBox(0x2a2d32, 0.24, 0.24, 0.35, te + bx, 948.9, 0.76, 0, 0.4, 0.6);
+    }
+
+    // 3 raised concrete platforms serving Platforms 1-4 (east side, central island, west side)
+    const plats = [
+      { e: -1061.6, w: 3.6, label: 'Platform 1', edge: [-1] },
+      { e: -1073.7, w: 3.4, label: 'Platforms 2 & 3', edge: [-1, 1] },
+      { e: -1085.6, w: 3.4, label: 'Platform 4', edge: [1] },
+    ];
+    for (const pl of plats) {
+      sBox(0x9ca1a6, pl.w, 0.92, 58, pl.e, 977, 0.46, 0, 0.88, 0.02);
+      for (const side of pl.edge) {
+        sBox(0xe4c636, 0.18, 0.03, 58, pl.e + side * (pl.w * 0.5 - 0.35), 977, 0.935, 0, 0.7, 0.0);
+        sBox(0xd9dad6, 0.22, 0.06, 58, pl.e + side * (pl.w * 0.5 - 0.11), 977, 0.93, 0, 0.8, 0.0);
+      }
+      // Greater Anglia platform nameboards on twin steel posts
+      for (const nn of [958, 984]) {
+        sBox(0x222831, 0.09, 2.3, 0.09, pl.e - 0.7, nn, 2.05);
+        sBox(0x222831, 0.09, 2.3, 0.09, pl.e + 0.7, nn, 2.05);
+        sBoard(1.9, 0.55, pl.e, nn, 2.95, 0, (k, w, h) => {
+          k.fillStyle = '#13264a'; k.fillRect(0, 0, w, h);
+          k.fillStyle = '#c8102e'; k.fillRect(0, h - 22, w, 22);
+          k.fillStyle = '#ffffff'; k.font = 'bold 58px Arial,sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+          k.fillText('Great Yarmouth', w / 2, h * 0.36);
+          k.fillStyle = '#ffd666'; k.font = 'bold 34px Arial,sans-serif';
+          k.fillText(pl.label, w / 2, h * 0.72);
+        });
+      }
+      // Platform waiting benches + lamp posts
+      for (const nn of [965, 976, 992]) {
+        sBox(0x4c3626, 0.52, 0.10, 1.9, pl.e, nn, 1.38);
+        sBox(0x4c3626, 0.08, 0.44, 1.9, pl.e - 0.22, nn, 1.62);
+        sBox(0x22262c, 0.48, 0.46, 0.10, pl.e, nn - 0.8, 1.15);
+        sBox(0x22262c, 0.48, 0.46, 0.10, pl.e, nn + 0.8, 1.15);
+      }
+      for (const nn of [954, 972, 990]) {
+        sBox(0x2a3038, 0.12, 3.8, 0.12, pl.e, nn, 2.82);
+        sBox(0xfff1c4, 0.36, 0.14, 0.36, pl.e, nn, 4.74);
+      }
+    }
+
+    // Glazed island platform waiting shelter (Platforms 2 & 3)
+    sBox(0x2a313c, 2.6, 0.14, 9.5, -1073.7, 970, 3.45, 0, 0.5, 0.4);
+    for (const dn of [-4.4, 0, 4.4]) {
+      sBox(0x2a313c, 0.12, 2.55, 0.12, -1074.8, 970 + dn, 2.2);
+      sBox(0x2a313c, 0.12, 2.55, 0.12, -1072.6, 970 + dn, 2.2);
+    }
+    const glsMat = new T.MeshBasicMaterial({ color: 0xaad2e8, transparent: true, opacity: 0.26, side: T.DoubleSide });
+    { const [gx, gz] = W(-1073.7, 970); const gp = new T.Mesh(new T.PlaneGeometry(9.2, 2.2), glsMat); gp.position.set(gx, gAt(gx, gz) + 2.15, gz); gp.rotation.y = Math.PI / 2; stGrp.add(gp); }
+
+    // South concourse & covered waiting area (n=934..948, e=-1087..-1059)
+    sBox(0xb4b1a8, 28, 0.92, 14, -1073.5, 941, 0.46, 0, 0.88, 0.02);
+    sBox(0x363e4a, 28.5, 0.24, 14.5, -1073.5, 941, 4.85, 0, 0.65, 0.3);
+    for (const pe of [-1086.5, -1073.5, -1060.5]) for (const pn of [935, 947]) sBox(0x2e3540, 0.26, 3.9, 0.26, pe, pn, 2.9);
+
+    // Ticket office counter & self-service ticket machines
+    sBox(0x24344d, 7.2, 1.1, 1.2, -1064.5, 936.5, 1.48);
+    sBox(0xd9d4c7, 7.3, 0.1, 1.35, -1064.5, 936.5, 2.06);
+    sBox(0xc8102e, 0.78, 1.85, 0.65, -1069.5, 936.5, 1.84);
+    sBox(0x13264a, 0.78, 1.85, 0.65, -1070.7, 936.5, 1.84);
+    // Waiting area seating cluster
+    for (const we of [-1078.5, -1082.5]) {
+      sBox(0x4c3626, 2.4, 0.10, 0.55, we, 940.5, 1.38);
+      sBox(0x4c3626, 2.4, 0.45, 0.08, we, 940.25, 1.62);
+      sBox(0x22262c, 0.12, 0.46, 0.52, we - 1.0, 940.5, 1.15);
+      sBox(0x22262c, 0.12, 0.46, 0.52, we + 1.0, 940.5, 1.15);
+    }
+
+    // Electronic LED Departure Boards mounted on concourse gantry (honestly labelled TIMETABLE SAMPLE)
+    const drawDepartures = (k, w, h) => {
+      k.fillStyle = '#090c12'; k.fillRect(0, 0, w, h);
+      k.strokeStyle = '#c8102e'; k.lineWidth = 8; k.strokeRect(4, 4, w - 8, h - 8);
+      k.fillStyle = '#13264a'; k.fillRect(8, 8, w - 16, 62);
+      k.fillStyle = '#ffffff'; k.font = 'bold 30px ui-monospace, monospace'; k.textAlign = 'left'; k.textBaseline = 'middle';
+      k.fillText('GREAT YARMOUTH · DEPARTURES', 22, 39);
+      k.fillStyle = '#ffd166'; k.font = 'bold 20px ui-monospace, monospace'; k.textAlign = 'right';
+      k.fillText('TIMETABLE SAMPLE (NOT LIVE)', w - 22, 39);
+      k.textAlign = 'left';
+      const rows = [
+        ['1st', 'xx:17', 'Norwich (via Acle)',     'Plat 2', '35m · Greater Anglia'],
+        ['2nd', 'xx:47', 'Norwich (via Reedham)',  'Plat 3', '42m · Greater Anglia'],
+        ['3rd', 'xx:17', 'Norwich (via Acle)',     'Plat 2', '35m · Greater Anglia'],
+      ];
+      rows.forEach((r, i) => {
+        const yy = 104 + i * 58;
+        k.fillStyle = '#ffbe42'; k.font = 'bold 26px ui-monospace, monospace';
+        k.fillText(r[0] + '  ' + r[1] + '  ' + r[2], 22, yy);
+        k.fillStyle = '#7de2ff'; k.font = 'bold 22px ui-monospace, monospace';
+        k.fillText(r[3] + '  ·  ' + r[4], 22, yy + 24);
+      });
+      k.fillStyle = '#8fa3c8'; k.font = '18px ui-monospace, monospace';
+      k.fillText('Published Wherry Lines hourly service pattern · Not a live feed', 22, h - 22);
+    };
+    sBox(0x222831, 0.14, 3.6, 0.14, -1075.8, 946.4, 2.72);
+    sBox(0x222831, 0.14, 3.6, 0.14, -1071.2, 946.4, 2.72);
+    sBoard(4.6, 1.9, -1073.5, 946.4, 3.55, 0, drawDepartures);
+    sign('GREAT YARMOUTH STATION\nGreater Anglia · Wherry Lines', -1054.5, 963, Math.PI / 2, 5.8, 1.5, 3.8);
+  }
+  const [stx, stz] = W(-1073.5, 952); info.station = true;
 
   /* ---------- First buses. The road line is loaded from the baked street path.
      Until it arrives, nothing runs, so a bus never cuts across the blocks. ---------- */
