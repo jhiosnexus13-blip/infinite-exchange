@@ -56,6 +56,10 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           pmrem.dispose();
           hdr.mapping = T.EquirectangularReflectionMapping;
           const domeMat = new T.MeshBasicMaterial({ map: hdr, side: T.BackSide, depthWrite: false, fog: false, toneMapped: true });
+          /* v188b: pin the sky just inside the far plane, so a shortened draw distance (v187 auto quality sets CAM.far = 1600)
+             can no longer clip the centre of the 1800 m dome into a grey faceted disc. Depth stays behind every real object. */
+          domeMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999995;'); };
+          domeMat.customProgramCacheKey = () => 'v188-sky-far';
           skyDome = new T.Mesh(new T.SphereGeometry(1800, 32, 16), domeMat);
           skyDome.name = 'v188-hdri-sky';
           skyDome.renderOrder = -10;
@@ -68,6 +72,32 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       undefined,
       (e) => { info.errs.push('hdri-load: ' + (e && e.message || e)); }
     );
+  }
+
+  /* v188b: live Great Yarmouth weather (Open-Meteo via world-env, refreshed every 10 min) drives the HDRI clouds.
+     Drift: rotate the sky dome with the real wind speed, the way the wind blows (from-direction + 180).
+     Cover: overcast skies go greyer; clear skies keep the current look. Fetch failed: current look with a gentle drift. */
+  let drift = 0, lastSkyT = 0;
+  function skyWeather(dt) {
+    const E = fx.env && fx.env.state;
+    const live = !!(E && E.wx);
+    const now = performance.now() / 1000; const d = lastSkyT ? Math.min(Math.max(now - lastSkyT, 0), 0.25) : 0.016; lastSkyT = now; // real seconds, so slow frames don't stall the drift
+    let rate = 0.0015; // gentle fallback drift, rad/s
+    let dirSign = 1;
+    if (live) {
+      const kmh = +E.wind || 0; // world-env stores wind_speed_10m as returned (km/h)
+      rate = 0.0006 + Math.min(kmh, 80) * 0.00012;
+      const to = (+E.dir || 0) + Math.PI; // blowing-towards, radians clockwise from north
+      dirSign = Math.sin(to) >= 0 ? -1 : 1;
+    }
+    drift += d * rate * dirSign;
+    skyDome.rotation.y = drift;
+    const cover = live ? Math.min(1, Math.max(0, +E.cloud || 0)) : 0;
+    const k = 1 - 0.22 * cover * cover;
+    const grey = 1 - 0.10 * cover;
+    skyDome.material.color.setRGB(k, k * (1 - 0.02 * cover), k * grey + 0.0);
+    if (cover > 0) skyDome.material.color.lerp(new T.Color(0.62, 0.64, 0.66), 0.35 * cover);
+    info.skyDrift = +drift.toFixed(4); info.skyCover = +cover.toFixed(2); info.skyLive = live;
   }
 
   function applySky() {
@@ -447,6 +477,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     info,
     update(t, dt) {
       if (skyDome && skyDome.visible && CAM && CAM.position) skyDome.position.copy(CAM.position);
+      if (skyDome && skyDome.visible) safe('skyWeather', () => skyWeather(dt));
       safe('walkers', () => stepWalkers(dt));
       acc += dt;
       if (acc >= 2.0 || gfx() !== lastGfx) {
