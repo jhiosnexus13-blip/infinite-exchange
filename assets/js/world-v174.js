@@ -40,12 +40,12 @@ export async function initV174({ T, S, warp, fx, P }) {
       const cRough = loadTex('/assets/textures/cc0/concrete-rough.jpg', false);
       road.material = new T.MeshStandardMaterial({
         color: 0x464a50, map: aColor, normalMap: aNorm, roughnessMap: aRough,
-        roughness: 0.92, metalness: 0.0, envMapIntensity: 0.10,
+        roughness: 0.92, metalness: 0.0, envMapIntensity: 0.10, side: T.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6
       });
       pave.material = new T.MeshStandardMaterial({
         color: 0x98948b, map: cColor, normalMap: cNorm, roughnessMap: cRough,
-        roughness: 0.95, metalness: 0, envMapIntensity: 0.08,
+        roughness: 0.95, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
       });
       info.roads = true;

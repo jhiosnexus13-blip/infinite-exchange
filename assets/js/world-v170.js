@@ -26,6 +26,8 @@ export function initV170({ T, S, warp }) {
       const pts = way.pts; if (!pts || pts.length < 2) continue;
       for (let i = 0; i < pts.length - 1; i++) {
         const [sx0, sz0] = W(pts[i][0], pts[i][1]), [sx1, sz1] = W(pts[i + 1][0], pts[i + 1][1]);
+        const mxF = (sx0 + sx1) / 2, mzF = (sz0 + sz1) / 2;
+        if (mxF > -838 && mxF < -772 && mzF > -338 && mzF < -292) continue; /* v190d: stray footway strips across the Hall Quay forecourt */
         const sdx = sx1 - sx0, sdz = sz1 - sz0, sL = Math.hypot(sdx, sdz); if (sL < 0.4 || sL > 80) continue;
         const steps = Math.max(1, Math.ceil(sL / 5));
         const ux = -sdz / sL, uz = sdx / sL;

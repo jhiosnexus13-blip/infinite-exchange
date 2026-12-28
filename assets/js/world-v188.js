@@ -267,6 +267,33 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     g.putImageData(id, 0, 0);
     moonTex.needsUpdate = true;
   }
+  let cloudVeil = null;
+  function ensureCloudVeil() {
+    if (cloudVeil || !skyDome || !skyDome.material || !skyDome.material.map) return;
+    const mat = skyDome.material.clone();
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mat.depthTest = true;
+    mat.side = T.BackSide;
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh) => {
+      if (prev) prev(sh);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        float v190lum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float v190mx = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+        float v190mn = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b));
+        float v190cloud = smoothstep(0.28, 0.62, v190lum) * (1.0 - smoothstep(0.22, 0.55, v190mx - v190mn));
+        if (v190cloud < 0.08) discard;
+        gl_FragColor.a = clamp(v190cloud * 1.15, 0.0, 1.0);`);
+    };
+    mat.customProgramCacheKey = () => 'v190-cloud-veil';
+    mat.needsUpdate = true;
+    cloudVeil = new T.Mesh(skyDome.geometry, mat);
+    cloudVeil.name = 'v190-cloud-veil';
+    cloudVeil.renderOrder = -8;
+    cloudVeil.frustumCulled = false;
+    root.add(cloudVeil);
+  }
   function ensureCelestials() {
     if (sunDisc) return;
     const sm = pinFarMat(new T.MeshBasicMaterial({ map: makeSunTexture(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
@@ -280,6 +307,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
   function updateCelestials() {
     ensureCelestials();
+    ensureCloudVeil();
+    if (cloudVeil && skyDome) { cloudVeil.position.copy(skyDome.position); cloudVeil.rotation.copy(skyDome.rotation); cloudVeil.visible = skyDome.visible && gfx() !== 'neon'; }
     const lvl = gfx();
     const show = lvl !== 'neon' && !(window.__fx87 && window.__fx87.inside === 'viper');
     if (!show || !CAM) { sunDisc.visible = false; moonDisc.visible = false; return; }
@@ -726,7 +755,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     // Market Gates open apron & paved walkways
     [-512, 444, -496, 444], [-510, 462, -496, 462], [-506, 434, -504, 476], [-494, 438, -494, 468],
     // Regent Rd clear pedestrian spine (clear of #443/#446)
-    [-485, 380, -420, 380], [-455, 382, -395, 382],
+    [-485, 386.4, -420, 386.4], [-455, 386.8, -395, 386.8],
     // Seafront / Britannia Pier clear deck edges (y=1.5, clear of #598) & Marine Parade promenades (off carriageway)
     [205, 518.5, 305, 518.5, 1.5], [215, 503.5, 295, 503.5, 1.5], [28.5, 480, 25.0, 360], [13.5, 460, 10.5, 320],
     // Sturdee Avenue pavements (east & west kerb)
@@ -741,7 +770,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   // Dedicated chatting pairs (e, n, facing angle) & phone idlers
   const CHAT_PAIRS = [
-    [-500, 446, 0.3], [-440, 381, 0.8], [26.5, 415, 1.4], [-86, 2404, 0.5]
+    [-500, 446, 0.3], [-440, 386.6, 0.8], [26.5, 415, 1.4], [-86, 2404, 0.5]
   ];
   const PHONE_IDLERS = [
     [-503, 456, 1.2], [27.0, 450, -1.3], [-131, 2472, 0.4], [-789, 2838, 0.1]
@@ -1202,13 +1231,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   function etFlash(msg) { if (!et.prompt) return; et.prompt.textContent = msg; clearTimeout(etFlashT); etFlashT = setTimeout(() => { etFlashT = 0; if (et.prompt) et.prompt.textContent = etReadLabel(); }, 1600); }
 
   function etPlaqueTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
-    g.fillStyle = '#8d7a55'; g.fillRect(0, 0, 512, 320);
-    g.fillStyle = '#b59a63'; g.fillRect(14, 14, 484, 292);
-    g.strokeStyle = '#5e4d30'; g.lineWidth = 8; g.strokeRect(18, 18, 476, 284);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 620; const g = c.getContext('2d');
+    g.fillStyle = '#8d7a55'; g.fillRect(0, 0, 1024, 620);
+    g.fillStyle = '#b59a63'; g.fillRect(22, 22, 980, 576);
+    g.strokeStyle = '#5e4d30'; g.lineWidth = 12; g.strokeRect(30, 30, 964, 560);
     g.fillStyle = '#2a2114'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 62px Georgia, "Times New Roman", serif'; g.fillText("The Evans'tree", 256, 125);
-    g.font = 'italic 40px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 256, 215);
+    g.font = '700 108px Georgia, "Times New Roman", serif'; g.fillText("The Evans'tree", 512, 230, 900);
+    g.font = 'italic 72px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 512, 400, 900);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   }
 
@@ -1237,13 +1266,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     /* v188e: proper lectern plaque: stone footing, short stone post, angled brass plate in a stone frame, facing the path (+z). */
     const stone = new T.MeshStandardMaterial({ color: 0x7d786d, roughness: 0.95 });
     const stoneDark = new T.MeshStandardMaterial({ color: 0x5d594f, roughness: 0.95 });
-    const foot = new T.Mesh(new T.BoxGeometry(0.9, 0.14, 0.62), stoneDark); foot.position.y = 0.07; pq.add(foot);
+    const foot = new T.Mesh(new T.BoxGeometry(1.35, 0.16, 0.78), stoneDark); foot.position.y = 0.07; pq.add(foot);
     const post = new T.Mesh(new T.BoxGeometry(0.34, 0.78, 0.26), stone); post.position.set(0, 0.14 + 0.39, -0.1); pq.add(post);
     const head = new T.Group(); head.position.set(0, 1.02, 0); head.rotation.x = -0.5; pq.add(head);
-    const frame = new T.Mesh(new T.BoxGeometry(1.22, 0.78, 0.07), stone); head.add(frame);
-    const face = new T.Mesh(new T.PlaneGeometry(1.1, 0.68), new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.55, metalness: 0.25 }));
-    face.position.z = 0.037; head.add(face);
-    for (const [bx, by] of [[-0.5, 0.29], [0.5, 0.29], [-0.5, -0.29], [0.5, -0.29]]) { const bolt = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 8), new T.MeshStandardMaterial({ color: 0x3a3326, metalness: 0.6, roughness: 0.4 })); bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, 0.04); head.add(bolt); }
+    const frame = new T.Mesh(new T.BoxGeometry(2.05, 1.26, 0.08), stone); head.add(frame);
+    const face = new T.Mesh(new T.PlaneGeometry(1.88, 1.12), new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.55, metalness: 0.25 }));
+    face.position.z = 0.048; head.add(face);
+    for (const [bx, by] of [[-0.88, 0.48], [0.88, 0.48], [-0.88, -0.48], [0.88, -0.48]]) { const bolt = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 8), new T.MeshStandardMaterial({ color: 0x3a3326, metalness: 0.6, roughness: 0.4 })); bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, 0.04); head.add(bolt); }
     g.add(pq);
     // prompt
     const pr = document.createElement('button'); pr.type = 'button'; pr.id = 'evanstree-prompt';
@@ -1277,6 +1306,48 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
   function removeEvansTreeFallback() { if (et.fallback) { et.group.remove(et.fallback); et.fallback = null; } }
 
+
+  function addEvansBlossom() {
+    if (!et.sway || et.blossom) return;
+    const g = new T.Group(); g.name = 'evanstree-blossom';
+    const pink = new T.MeshStandardMaterial({ color: 0xf4b6c8, roughness: 0.78, metalness: 0 });
+    const white = new T.MeshStandardMaterial({ color: 0xfff6f8, roughness: 0.74, metalness: 0 });
+    const puff = new T.IcosahedronGeometry(1, 0);
+    const spots = [];
+    for (let i = 0; i < 70; i++) {
+      const a = i * 2.399;
+      const rad = 2.2 + (i % 8) * 0.85;
+      const y = 10.4 + (i % 7) * 1.05 + Math.sin(i * 1.7) * 0.5;
+      spots.push([Math.cos(a) * rad, y, Math.sin(a) * rad, 0.55 + (i % 4) * 0.12, i % 3 === 0]);
+    }
+    for (const [x, y, z, sc, isPink] of spots) {
+      const m = new T.Mesh(puff, isPink ? pink : white);
+      m.position.set(x, y, z); m.scale.set(sc * 1.15, sc * 0.82, sc * 1.15);
+      m.castShadow = false; g.add(m);
+    }
+    const flowerGeo = new T.SphereGeometry(0.16, 5, 4);
+    const cols = [0xf2a0b8, 0xfff4f6, 0xe989a8, 0xf7d0dc];
+    for (let i = 0; i < 28; i++) {
+      const a = i * 2.399;
+      const rad = 1.3 + (i % 5) * 0.38;
+      const m = new T.Mesh(flowerGeo, new T.MeshStandardMaterial({ color: cols[i % 4], roughness: 0.8 }));
+      m.position.set(Math.cos(a) * rad, 0.16, Math.sin(a) * rad);
+      m.scale.set(1.1, 0.55, 1.1); g.add(m);
+    }
+    const petalGeo = new T.PlaneGeometry(0.16, 0.10);
+    const petalMat = new T.MeshBasicMaterial({ color: 0xf7c6d4, side: T.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
+    const petals = [];
+    for (let i = 0; i < 14; i++) {
+      const m = new T.Mesh(petalGeo, petalMat);
+      m.userData.ph = i * 0.7;
+      m.userData.rad = 1.4 + (i % 5) * 0.7;
+      m.userData.ang = i * 0.9;
+      g.add(m); petals.push(m);
+    }
+    et.petals = petals;
+    et.sway.add(g); et.blossom = g;
+  }
+
   function loadEvansTree() {
     if (et.loading || et.loaded) return;
     if (et.retryAt && performance.now() < et.retryAt) return;
@@ -1291,7 +1362,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           o.updateMatrixWorld(true);
           const box = new T.Box3().setFromObject(o);
           const h = box.max.y - box.min.y || 1;
-          const k = 13.5 / h; // about 13.5 m tall
+          const k = 18.2 / h; // v190d: bigger Evans'tree, about 18 m tall
           o.scale.setScalar(k);
           // trunk centre: average of vertices in the lowest 6% of the height
           o.updateMatrixWorld(true);
@@ -1305,8 +1376,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
             for (const mm of mats) { if (!mm) continue; if (mm.alphaMap || mm.transparent || /lea|branch/i.test(mm.name || '')) { mm.alphaTest = Math.max(mm.alphaTest || 0, 0.45); mm.transparent = false; mm.side = T.DoubleSide; mm.depthWrite = true; } mm.needsUpdate = true; }
             m.frustumCulled = true; });
           const sway = new T.Group(); sway.name = 'evanstree-sway'; sway.add(o); et.group.add(sway); et.sway = sway;
-          et.loaded = true; removeEvansTreeFallback();
-          info.evanstree = { loaded: true, height: 13.5, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3), tries: et.tries };
+          et.loaded = true; removeEvansTreeFallback(); addEvansBlossom();
+          info.evanstree = { loaded: true, height: 18.2, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3), tries: et.tries };
         } catch (e) { etFail('evanstree-setup: ' + e.message); }
       }, undefined, (e) => etFail('evanstree-load: ' + ((e && e.message) || e)));
     }).catch((e) => etFail('evanstree-meshopt: ' + e.message));
@@ -1353,6 +1424,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       const s = Math.sin(etT * 1.1) * 0.7 + Math.sin(etT * 2.3 + 1.3) * 0.3;
       et.sway.rotation.x = Math.cos(to) * amp * s;   // north is -z
       et.sway.rotation.z = -Math.sin(to) * amp * s;
+      if (et.petals) for (const p of et.petals) {
+        const u = (etT * 0.18 + p.userData.ph) % 1;
+        p.position.set(Math.cos(p.userData.ang + etT * 0.25) * p.userData.rad, 12.5 - u * 11.2, Math.sin(p.userData.ang + etT * 0.2) * p.userData.rad);
+        p.rotation.set(etT + p.userData.ph, etT * 0.6, 0.4);
+      }
     }
     if (et.prompt && et.bench) {
       const bp = et.bench.getWorldPosition(new T.Vector3());

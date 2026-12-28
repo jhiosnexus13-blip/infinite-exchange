@@ -77,6 +77,19 @@ export function initV121(o) {
           dashAcc = ((dashAcc - L) % 9 + 9) % 9; }
         any = true; info.segs++; }
       if (any) info.roads++; }
+    /* v190d: Hall Quay forecourt. Drop pavement and kerb triangles that cut across the square in front of the Town Hall. Keep the carriageway and the pavements along the outer roads. */
+    const dropForecourt = (Vv, I) => {
+      const keep = [];
+      for (let t = 0; t < I.length; t += 3) {
+        let cx = 0, cz = 0;
+        for (let k = 0; k < 3; k++) { const i = I[t + k]; cx += Vv[i * 3]; cz += Vv[i * 3 + 2]; }
+        cx /= 3; cz /= 3;
+        const inside = cx > -838 && cx < -772 && cz > -338 && cz < -292;
+        if (!inside) keep.push(I[t], I[t + 1], I[t + 2]);
+      }
+      I.length = 0; for (const v of keep) I.push(v);
+    };
+    dropForecourt(PV, PI); dropForecourt(KV, KI);
     const mk = (Vv, I, mat, name, ro) => { if (!Vv.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Vv, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
       const m = new T.Mesh(g, mat); m.name = name; m.renderOrder = ro; m.receiveShadow = true; m.raycast = () => {}; grp.add(m); return m; };
     mk(RV, RI, new T.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.90, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 'v121-carriageway', 2);
