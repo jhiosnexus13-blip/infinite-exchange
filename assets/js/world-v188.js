@@ -352,16 +352,43 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     return m;
   }
 
-  let walkerGltf = null;
+  // 6 genuinely distinct CC0 Quaternius rigged character body models (shared CharacterArmature skeleton)
+  // woman-casual.glb carries the 5 pruned animation clips (Walk, Idle, Idle_Neutral, Interact, Wave) shared across all 6.
+  const NPC_MODEL_URLS = {
+    'woman-casual': '/assets/models/v188/npc/woman-casual.glb?v=188f',
+    'man-casual':   '/assets/models/v188/npc/man-casual.glb?v=188f',
+    'man-casual2':  '/assets/models/v188/npc/man-casual2.glb?v=188f',
+    'man-suit':     '/assets/models/v188/npc/man-suit.glb?v=188f',
+    'man-worker':   '/assets/models/v188/npc/man-worker.glb?v=188f',
+    'woman-formal': '/assets/models/v188/npc/woman-formal.glb?v=188f',
+  };
+  const npcModels = {};
+  let sharedClips = null;
   const animWalkers = [];
-  let walkersBuilt = false;
+  let walkersPlanned = false;
+  info.walkerModels = {};
 
-  gltfLoader.load('/assets/models/v188/walker-humanoid.glb?v=188', (gl) => {
-    walkerGltf = gl;
-    buildWalkers();
-  }, undefined, (e) => {
-    info.errs.push('walker-glb: ' + (e && e.message || e));
-  });
+  // Diverse everyday British coastal archetypes: men, women, older people, varied builds/heights, kids with adults.
+  // No tattoos, no real people's likenesses; all clothed with varied natural skin, hair & clothing tones.
+  const SKIN_TONES = [0xf2c9a5, 0xe8b992, 0xdba57e, 0xc98f65, 0x9c6644, 0x734832];
+  const HAIR_TONES = [0x1c1714, 0x3b281c, 0x5c3c24, 0x8b6239, 0xb88b4a, 0x7a3b22];
+  const ELDER_HAIR = [0xd4d7dc, 0xbec3ca, 0xe5e7eb, 0xa8aeb6];
+  const TOP_TONES  = [0x243b55, 0x3d4f3d, 0x6b2d38, 0x2e3338, 0x52453a, 0x3b5978, 0x7a5c3a, 0x4b3b5a, 0x2d5a52, 0x8f7e6a];
+  const BOT_TONES  = [0x1f2630, 0x2b3440, 0x3b3530, 0x25282c, 0x3d4856, 0x4a433b];
+  const KID_TOPS   = [0xc94a38, 0x2e7bb5, 0xd99b26, 0x3c8f63, 0x7e4fa3];
+
+  const ARCHETYPES = [
+    { key: 'man-casual',   group: 'man',   h: [1.74, 1.86], sx: [0.96, 1.10], sz: [0.96, 1.08], elder: false },
+    { key: 'woman-casual', group: 'woman', h: [1.60, 1.72], sx: [0.92, 1.04], sz: [0.92, 1.04], elder: false },
+    { key: 'man-casual2',  group: 'man',   h: [1.72, 1.84], sx: [0.98, 1.12], sz: [0.96, 1.10], elder: false },
+    { key: 'woman-formal', group: 'woman', h: [1.58, 1.71], sx: [0.92, 1.06], sz: [0.92, 1.04], elder: false },
+    { key: 'man-suit',     group: 'man',   h: [1.75, 1.87], sx: [0.96, 1.06], sz: [0.96, 1.05], elder: false },
+    { key: 'man-worker',   group: 'man',   h: [1.73, 1.85], sx: [1.02, 1.14], sz: [1.00, 1.10], elder: false },
+    { key: 'woman-formal', group: 'elder', h: [1.56, 1.65], sx: [0.96, 1.06], sz: [0.96, 1.06], elder: true  },
+    { key: 'man-casual2',  group: 'elder', h: [1.66, 1.76], sx: [0.98, 1.10], sz: [0.98, 1.08], elder: true  },
+    { key: 'woman-casual', group: 'elder', h: [1.57, 1.66], sx: [0.94, 1.05], sz: [0.94, 1.04], elder: true  },
+    { key: 'man-suit',     group: 'elder', h: [1.68, 1.78], sx: [0.98, 1.08], sz: [0.98, 1.06], elder: true  },
+  ];
 
   // Fixed pavement patrol loops (all verified clear of roads & buildings)
   const KEY_LOOPS = [
@@ -389,116 +416,249 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     [-503, 456, 1.2], [27.0, 450, -1.3], [-131, 2472, 0.4], [-789, 2838, 0.1]
   ];
 
-  function makeWalkerInstance(idx, refMinY, refH, walkClip, formalClip, idleClip) {
-    const clone = SkeletonUtils.clone(walkerGltf.scene);
-    const pal = PEOPLE_PALETTES[idx % PEOPLE_PALETTES.length];
-    const pMat = makePersonMat(pal, refMinY, refH);
+  const phoneMatShared = new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.35, metalness: 0.5 });
+  const phoneGeoShared = new T.BoxGeometry(0.075, 0.15, 0.015);
+
+  function hashFrac(seed) {
+    const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+
+  function tintNpcMaterial(mat, idx, arch, isKid) {
+    const m = mat.clone();
+    const nm = (m.name || '').toLowerCase();
+    const skinHex = SKIN_TONES[idx % SKIN_TONES.length];
+    const hairHex = arch.elder
+      ? ELDER_HAIR[idx % ELDER_HAIR.length]
+      : HAIR_TONES[(idx * 3 + 1) % HAIR_TONES.length];
+    const topHex = isKid
+      ? KID_TOPS[idx % KID_TOPS.length]
+      : TOP_TONES[(idx * 5 + 2) % TOP_TONES.length];
+    const botHex = BOT_TONES[(idx * 7 + 1) % BOT_TONES.length];
+
+    if (/skin_darker/.test(nm)) {
+      m.color.setHex(skinHex).multiplyScalar(0.84);
+    } else if (/skin/.test(nm)) {
+      m.color.setHex(skinHex);
+    } else if (/hair|eyebrow|moustache/.test(nm)) {
+      m.color.setHex(hairHex);
+    } else if (/eye/.test(nm)) {
+      // keep eyes clean
+    } else if (/worker_vest|worker_yellow/.test(nm)) {
+      m.color.setHex((idx % 2 === 0) ? 0xd9c726 : 0xd96b20);
+    } else if (/purple|orange|limegreen|red_dark|red|suit|lightbrown/.test(nm)) {
+      m.color.setHex(topHex);
+    } else if (/lightblue|grey|brown/.test(nm)) {
+      m.color.setHex(botHex);
+    } else if (/tie|gold/.test(nm)) {
+      m.color.setHex(TOP_TONES[(idx * 3 + 4) % TOP_TONES.length]);
+    }
+    m.roughness = Math.max(0.55, m.roughness != null ? m.roughness : 0.78);
+    m.metalness = Math.min(0.15, m.metalness != null ? m.metalness : 0.05);
+    return m;
+  }
+
+  function attachModelToWalker(w, modelKey) {
+    const entry = npcModels[modelKey];
+    if (!entry || !sharedClips) return;
+    if (w.obj) {
+      walkGrp.remove(w.obj);
+      w.obj = null;
+    }
+    const clone = SkeletonUtils.clone(entry.scene);
+    const matCache = new Map();
     clone.traverse((o) => {
       if (o.isMesh) {
         o.frustumCulled = false;
         o.castShadow = !phone;
         o.receiveShadow = true;
-        o.material = pMat;
+        if (Array.isArray(o.material)) {
+          o.material = o.material.map(mm => {
+            if (!matCache.has(mm)) matCache.set(mm, tintNpcMaterial(mm, w.idx, w.arch, w.isKid));
+            return matCache.get(mm);
+          });
+        } else if (o.material) {
+          if (!matCache.has(o.material)) matCache.set(o.material, tintNpcMaterial(o.material, w.idx, w.arch, w.isKid));
+          o.material = matCache.get(o.material);
+        }
       }
     });
-    const targetH = 1.63 + ((idx * 37) % 19) * 0.01;
-    clone.scale.setScalar(targetH / refH);
+
+    const f1 = hashFrac(w.idx * 1.7 + 3);
+    const f2 = hashFrac(w.idx * 2.9 + 7);
+    const targetH = w.isKid
+      ? (1.14 + f1 * 0.12)
+      : (w.arch.h[0] + f1 * (w.arch.h[1] - w.arch.h[0]));
+    const baseS = targetH / entry.refH;
+    const sx = w.isKid ? 1.02 : (w.arch.sx[0] + f2 * (w.arch.sx[1] - w.arch.sx[0]));
+    const sz = w.isKid ? 1.02 : (w.arch.sz[0] + f2 * (w.arch.sz[1] - w.arch.sz[0]));
+    clone.scale.set(baseS * sx, baseS, baseS * sz);
+
     const bones = {};
     clone.traverse((o) => {
-      if (o.isBone && /^(DEF-head|DEF-neck|DEF-upper_arm\.R|DEF-forearm\.R|DEF-hand\.R)$/.test(o.name)) {
+      if (o.isBone && /^(Head|Neck|UpperArm\.R|LowerArm\.R|Wrist\.R|Hand\.R|UpperArm\.L|LowerArm\.L)$/.test(o.name)) {
         bones[o.name] = o;
       }
     });
+
     const mixer = new T.AnimationMixer(clone);
-    const walkAct = mixer.clipAction((idx % 3 === 0) ? formalClip : walkClip);
-    const idleAct = idleClip ? mixer.clipAction(idleClip) : walkAct;
-    walkAct.timeScale = 0.82 + ((idx * 13) % 9) * 0.05;
-    walkAct.time = (idx * 0.47) % (walkClip.duration || 1);
-    idleAct.time = (idx * 0.61) % ((idleClip && idleClip.duration) || 1);
-    walkGrp.add(clone);
-    return { clone, mixer, walkAct, idleAct, bones };
-  }
+    const walkAct = mixer.clipAction(sharedClips.walk);
+    const idleAct = mixer.clipAction((w.arch.elder || w.idx % 2 === 0) ? sharedClips.idleNeutral : sharedClips.idle);
+    const chatAct = mixer.clipAction((w.idx % 2 === 0 && sharedClips.interact) ? sharedClips.interact : sharedClips.idle);
 
-  function buildWalkers() {
-    if (walkersBuilt || !walkerGltf) return;
-    walkersBuilt = true;
-    const walkClip = walkerGltf.animations.find(a => a.name === 'Walk_Loop')
-      || walkerGltf.animations.find(a => a.name === 'Walk_Formal_Loop')
-      || walkerGltf.animations[0];
-    const formalClip = walkerGltf.animations.find(a => a.name === 'Walk_Formal_Loop') || walkClip;
-    const idleClip = walkerGltf.animations.find(a => a.name === 'Idle_Loop') || walkClip;
-    if (!walkClip) { info.errs.push('walker-no-clip'); return; }
+    const pace = w.isKid ? 1.28 : (w.arch.elder ? 0.78 : (0.88 + f1 * 0.24));
+    walkAct.timeScale = pace;
+    walkAct.time = (w.idx * 0.47) % (sharedClips.walk.duration || 1);
+    idleAct.time = (w.idx * 0.61) % (sharedClips.idle.duration || 1);
+    chatAct.timeScale = 0.85;
 
-    const refBox = new T.Box3().setFromObject(walkerGltf.scene);
-    const refH = (refBox.max.y - refBox.min.y) || 1.8;
-    const refMinY = refBox.min.y;
-
-    const totalWalkers = phone ? 14 : LITE ? 18 : 26;
-    let idx = 0;
-    for (let i = 0; i < totalWalkers; i++, idx++) {
-      const inst = makeWalkerInstance(idx, refMinY, refH, walkClip, formalClip, idleClip);
-      inst.walkAct.play();
-      const loop = KEY_LOOPS[i % KEY_LOOPS.length];
-      const a = W(loop[0], loop[1]), b = W(loop[2], loop[3]);
-      const fixY = loop.length >= 5 ? loop[4] : null;
-      animWalkers.push({
-        kind: 'walk',
-        state: 'walk',
-        stateT: 8 + (i % 7) * 3.5,
-        obj: inst.clone,
-        mixer: inst.mixer,
-        walkAct: inst.walkAct,
-        idleAct: inst.idleAct,
-        bones: inst.bones,
-        ax: a[0], az: a[1], bx: b[0], bz: b[1],
-        fixY,
-        t: ((i * 0.37) % 1),
-        dir: i % 2 ? 1 : -1,
-        sp: 0.96 + ((i * 7) % 6) * 0.11,
-        ph: i * 1.37
-      });
+    if (w.kind === 'phone') {
+      idleAct.play();
+      const hand = bones['Wrist.R'] || bones['Hand.R'] || bones['LowerArm.R'];
+      if (hand) {
+        const phMesh = new T.Mesh(phoneGeoShared, phoneMatShared);
+        phMesh.position.set(0.02, 0.06, 0.03);
+        hand.add(phMesh);
+      }
+    } else if (w.kind === 'chat') {
+      chatAct.play();
+    } else if (w.state === 'walk') {
+      walkAct.play();
+    } else {
+      idleAct.play();
     }
 
-    // Chatting pairs (standing, facing each other, Idle_Loop + conversational gestures)
-    const pairCount = phone ? 2 : CHAT_PAIRS.length;
-    for (let p = 0; p < pairCount; p++) {
-      const [ce, cn, ang] = CHAT_PAIRS[p];
-      const sep = 0.58;
-      for (const side of [-1, 1]) {
-        const inst = makeWalkerInstance(idx++, refMinY, refH, walkClip, formalClip, idleClip);
-        inst.idleAct.play();
-        const [wx, wz] = W(ce + Math.cos(ang) * sep * side, cn + Math.sin(ang) * sep * side);
-        const yaw = Math.atan2(-Math.cos(ang) * side, Math.sin(ang) * side);
+    w.obj = clone;
+    w.mixer = mixer;
+    w.walkAct = walkAct;
+    w.idleAct = idleAct;
+    w.chatAct = chatAct;
+    w.bones = bones;
+    w.loadedModel = modelKey;
+    walkGrp.add(clone);
+  }
+
+  function planWalkers() {
+    if (walkersPlanned) return;
+    walkersPlanned = true;
+
+    const totalWalkers = phone ? 16 : LITE ? 22 : 30;
+    let idx = 0;
+
+    // 1. Pavement walkers across diverse adult & older archetypes
+    const walkCount = Math.min(totalWalkers, KEY_LOOPS.length);
+    for (let i = 0; i < walkCount; i++) {
+      const lp = KEY_LOOPS[i % KEY_LOOPS.length];
+      const [ae, an, be, bn, fixY] = lp;
+      const [ax, az] = W(ae, an);
+      const [bx, bz] = W(be, bn);
+      const arch = ARCHETYPES[idx % ARCHETYPES.length];
+      const baseSp = arch.elder ? (0.72 + (i % 3) * 0.06) : (0.98 + (i % 5) * 0.10);
+      const adult = {
+        idx: idx++,
+        kind: 'walk', state: 'walk', stateT: 9.0 + (i % 7) * 2.5,
+        arch, targetModel: arch.key, isKid: false,
+        obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
+        ax, az, bx, bz, fixY: fixY != null ? fixY : null,
+        t: (i * 0.23) % 1, dir: i % 2 ? 1 : -1,
+        sp: baseSp, ph: i * 1.9
+      };
+      animWalkers.push(adult);
+
+      // Pair 3 kids walking beside adults (Market Gates i=0, Seafront Promenade i=8, Newtown/Bure Park i=16)
+      if (i === 0 || i === 8 || i === 16) {
+        const kidKey = (i % 2 === 0) ? 'man-casual' : 'woman-casual';
+        const kidArch = { key: kidKey, group: 'kid', h: [1.14, 1.24], sx: [1.0, 1.04], sz: [1.0, 1.04], elder: false };
         animWalkers.push({
-          kind: 'chat', state: 'chat', stateT: 0,
-          obj: inst.clone, mixer: inst.mixer, walkAct: inst.walkAct, idleAct: inst.idleAct, bones: inst.bones,
-          ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 1.9
+          idx: idx++,
+          kind: 'kid', parent: adult, sideOff: (i === 8 ? 0.72 : -0.72), backOff: 0.28,
+          state: 'walk', stateT: 99,
+          arch: kidArch, targetModel: kidKey, isKid: true,
+          obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
+          ax, az, bx, bz, fixY: fixY != null ? fixY : null,
+          t: adult.t, dir: adult.dir, sp: adult.sp, ph: idx * 2.3
         });
       }
     }
 
-    // On-the-phone idlers (Idle_Loop + arm raised with small phone)
+    // 2. Chatting pairs (men, women & older people facing each other)
+    const chatCount = phone ? 2 : CHAT_PAIRS.length;
+    for (let k = 0; k < chatCount; k++) {
+      const [ce, cn, ang] = CHAT_PAIRS[k];
+      for (let side = 0; side < 2; side++) {
+        const off = side === 0 ? -0.58 : 0.58;
+        const [wx, wz] = W(ce + Math.cos(ang) * off, cn + Math.sin(ang) * off);
+        const yaw = Math.atan2(-Math.cos(ang) * off, Math.sin(ang) * off);
+        const arch = ARCHETYPES[(idx + side * 3) % ARCHETYPES.length];
+        animWalkers.push({
+          idx: idx++,
+          kind: 'chat', state: 'chat', stateT: 0,
+          arch, targetModel: arch.key, isKid: false,
+          obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
+          ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 1.3
+        });
+      }
+    }
+
+    // 3. On-the-phone idlers
     const phoneCount = phone ? 2 : PHONE_IDLERS.length;
-    const phoneMat = new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.35, metalness: 0.5 });
-    const phoneGeo = new T.BoxGeometry(0.075, 0.15, 0.015);
     for (let k = 0; k < phoneCount; k++) {
       const [pe, pn, yaw] = PHONE_IDLERS[k];
-      const inst = makeWalkerInstance(idx++, refMinY, refH, walkClip, formalClip, idleClip);
-      inst.idleAct.play();
-      if (inst.bones['DEF-hand.R']) {
-        const phMesh = new T.Mesh(phoneGeo, phoneMat);
-        phMesh.position.set(0, 0.05, 0.03);
-        inst.bones['DEF-hand.R'].add(phMesh);
-      }
       const [wx, wz] = W(pe, pn);
+      const arch = ARCHETYPES[(idx + 2) % ARCHETYPES.length];
       animWalkers.push({
+        idx: idx++,
         kind: 'phone', state: 'phone', stateT: 0,
-        obj: inst.clone, mixer: inst.mixer, walkAct: inst.walkAct, idleAct: inst.idleAct, bones: inst.bones,
+        arch, targetModel: arch.key, isKid: false,
+        obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
         ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 2.1
       });
     }
     info.walkers = animWalkers.length;
   }
+
+  function registerNpcModel(key, gl) {
+    const box = new T.Box3().setFromObject(gl.scene);
+    const refH = (box.max.y - box.min.y) || 1.8;
+    npcModels[key] = { scene: gl.scene, refH };
+    info.walkerModels[key] = true;
+
+    if (!sharedClips && gl.animations && gl.animations.length) {
+      const byName = (n) => gl.animations.find(a => a.name === n);
+      sharedClips = {
+        walk: byName('Walk') || gl.animations[0],
+        idle: byName('Idle') || byName('Idle_Neutral') || gl.animations[0],
+        idleNeutral: byName('Idle_Neutral') || byName('Idle') || gl.animations[0],
+        interact: byName('Interact') || byName('Wave') || byName('Idle') || gl.animations[0],
+      };
+    }
+
+    planWalkers();
+    for (const w of animWalkers) {
+      if (w.targetModel === key && w.loadedModel !== key) {
+        attachModelToWalker(w, key);
+      } else if (!w.obj && key === 'woman-casual') {
+        attachModelToWalker(w, key);
+      }
+    }
+  }
+
+  // Load animation donor first (woman-casual), then lazy-load the other 5 distinct body models staggered
+  gltfLoader.load(NPC_MODEL_URLS['woman-casual'], (gl) => {
+    registerNpcModel('woman-casual', gl);
+    const rest = ['man-casual', 'man-casual2', 'man-suit', 'man-worker', 'woman-formal'];
+    rest.forEach((key, idx) => {
+      setTimeout(() => {
+        gltfLoader.load(NPC_MODEL_URLS[key], (g2) => {
+          registerNpcModel(key, g2);
+        }, undefined, (e) => {
+          info.errs.push('npc-' + key + ': ' + ((e && e.message) || e));
+        });
+      }, 150 + idx * 220);
+    });
+  }, undefined, (e) => {
+    info.errs.push('npc-donor: ' + ((e && e.message) || e));
+  });
 
   let walkClock = 0;
   function stepWalkers(dt) {
@@ -514,6 +674,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
     for (let i = 0; i < animWalkers.length; i++) {
       const w = animWalkers[i];
+      if (!w.obj) continue;
       let x = w.ax, z = w.az, yaw = w.yaw || 0;
       if (w.kind === 'walk') {
         w.stateT -= dStep;
@@ -539,6 +700,24 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         x = w.ax + (w.bx - w.ax) * w.t;
         z = w.az + (w.bz - w.az) * w.t;
         yaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
+        w.curX = x; w.curZ = z; w.curYaw = yaw;
+      } else if (w.kind === 'kid' && w.parent) {
+        const p = w.parent;
+        yaw = p.curYaw || 0;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const rx = fz, rz = -fx;
+        x = (p.curX != null ? p.curX : p.ax) + rx * w.sideOff - fx * w.backOff;
+        z = (p.curZ != null ? p.curZ : p.az) + rz * w.sideOff - fz * w.backOff;
+        const wantWalk = p.state === 'walk';
+        if (wantWalk && w.state !== 'walk') {
+          w.state = 'walk';
+          w.idleAct.fadeOut(0.3);
+          w.walkAct.reset().fadeIn(0.3).play();
+        } else if (!wantWalk && w.state === 'walk') {
+          w.state = 'idle_stand';
+          w.walkAct.fadeOut(0.3);
+          w.idleAct.reset().fadeIn(0.3).play();
+        }
       }
       const dist = Math.hypot(x - px, z - pz);
       if (dist > 135) {
@@ -551,30 +730,30 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       w.obj.rotation.y = yaw;
       w.mixer.update(dStep);
 
-      // Subtle natural head turns & idle poses applied after mixer update
-      const head = w.bones['DEF-head'] || w.bones['DEF-neck'];
-      const uArmR = w.bones['DEF-upper_arm.R'];
-      const fArmR = w.bones['DEF-forearm.R'];
+      // Subtle natural head turns & idle/phone/chat poses applied after mixer update
+      const head = w.bones['Head'] || w.bones['Neck'];
+      const uArmR = w.bones['UpperArm.R'];
+      const fArmR = w.bones['LowerArm.R'];
       if (head) {
         if (w.state === 'chat') {
           head.rotation.x += Math.sin(walkClock * 2.4 + w.ph) * 0.12;
           head.rotation.y += Math.sin(walkClock * 0.9 + w.ph) * 0.14;
         } else if (w.state === 'phone' || w.state === 'idle_phone') {
-          head.rotation.x += 0.22;
-          head.rotation.z += -0.08;
+          head.rotation.x += 0.20;
+          head.rotation.z += -0.06;
         } else {
-          head.rotation.y += Math.sin(walkClock * 0.65 + w.ph) * 0.22;
-          head.rotation.x += Math.sin(walkClock * 0.4 + w.ph * 1.7) * 0.05;
+          head.rotation.y += Math.sin(walkClock * 0.65 + w.ph) * 0.18;
+          head.rotation.x += Math.sin(walkClock * 0.4 + w.ph * 1.7) * 0.04;
         }
       }
       if (uArmR && fArmR) {
         if (w.state === 'phone' || w.state === 'idle_phone') {
-          uArmR.rotation.x += -1.15;
-          fArmR.rotation.x += -1.25;
+          uArmR.rotation.x += -0.85;
+          fArmR.rotation.x += -1.05;
         } else if (w.state === 'chat') {
           const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph));
-          uArmR.rotation.x += -0.45 * gest;
-          fArmR.rotation.x += -0.65 * gest;
+          uArmR.rotation.x += -0.35 * gest;
+          fArmR.rotation.x += -0.50 * gest;
         }
       }
     }
@@ -798,10 +977,31 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
 
-  /* ---------------- 7. Ambient Sounds by Area (CC0 loops, distance crossfades) ---------------- */
+  /* ---------------- 7. Ambient Sounds by Area (CC0 loops, HUD & Menu controls) ---------------- */
   const AMB_TRACKS = ['seafront', 'pleasure-beach', 'town-centre', 'river-quay', 'park-day', 'park-night', 'main-roads'];
-  const amb = { started: false, els: {}, gains: {}, active: false };
-  info.ambient = { started: false, top: 'none' };
+  const amb = { started: false, els: {}, gains: {}, on: true, vol: 35 };
+  try {
+    const savedOn = localStorage.getItem('ie_amb_on');
+    if (savedOn === '0' || savedOn === 'false') amb.on = false;
+    const savedVol = localStorage.getItem('ie_amb_vol');
+    if (savedVol !== null && !isNaN(+savedVol)) amb.vol = Math.max(0, Math.min(100, Math.round(+savedVol)));
+  } catch (_) {}
+  info.ambient = { started: false, top: 'none', on: amb.on, vol: amb.vol };
+
+  function saveAmbPrefs() {
+    try {
+      localStorage.setItem('ie_amb_on', amb.on ? '1' : '0');
+      localStorage.setItem('ie_amb_vol', String(amb.vol));
+    } catch (_) {}
+    info.ambient.on = amb.on;
+    info.ambient.vol = amb.vol;
+    syncAmbUI();
+    if (amb.on && !amb.started) startAmbient();
+    if (!amb.on) {
+      for (const k of AMB_TRACKS) if (amb.els[k]) amb.els[k].volume = 0;
+      info.ambient.top = 'off';
+    }
+  }
 
   function startAmbient() {
     if (amb.started || window.IE_AMBIENT === false) return;
@@ -820,41 +1020,119 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       } catch (_) {}
     }
   }
-  const ambUnlock = () => { startAmbient(); };
+  const ambUnlock = () => { if (amb.on) startAmbient(); };
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, ambUnlock, { once: true, passive: true }));
+
+  const ambUiRefs = { btns: [], sliders: [], pcts: [] };
+  function syncAmbUI() {
+    const label = amb.on ? '🔊 Ambience' : '🔇 Ambience';
+    ambUiRefs.btns.forEach(b => {
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String(amb.on));
+      b.classList.toggle('is-off', !amb.on);
+    });
+    ambUiRefs.sliders.forEach(s => {
+      if (String(s.value) !== String(amb.vol)) s.value = String(amb.vol);
+      s.disabled = !amb.on;
+    });
+    ambUiRefs.pcts.forEach(p => { p.textContent = amb.on ? (amb.vol + '%') : 'OFF'; });
+  }
+
+  function buildAmbControls() {
+    if (document.getElementById('v188-amb-css')) return;
+    const css = document.createElement('style');
+    css.id = 'v188-amb-css';
+    css.textContent = [
+      '#v188-amb-hud{position:fixed;left:.6rem;top:6.35rem;z-index:55;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:20px;background:#00120dd9;border:1px solid #00ff9d55;backdrop-filter:blur(8px);font:600 11px/1 ui-monospace,monospace;color:#dff;box-shadow:0 3px 12px #0006}',
+      '#v188-amb-hud .amb-btn,#v188-amb-menu .amb-btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:4px 10px;border-radius:14px;border:1px solid #00ff9d77;background:#00ff9d22;color:#b8ffe3;font:700 11px/1 ui-monospace,monospace;cursor:pointer;white-space:nowrap}',
+      '#v188-amb-hud .amb-btn.is-off,#v188-amb-menu .amb-btn.is-off{background:#1a1f24;border-color:#5a6670;color:#9aa6b2}',
+      '#v188-amb-hud .amb-rng,#v188-amb-menu .amb-rng{width:76px;accent-color:#00ff9d;cursor:pointer;height:20px}',
+      '#v188-amb-hud .amb-pct,#v188-amb-menu .amb-pct{min-width:30px;text-align:right;font-size:10px;color:#8ad4b8}',
+      'body.touch #v188-amb-hud{top:calc(env(safe-area-inset-top) + 3.15rem);left:calc(.5rem + env(safe-area-inset-left) + 10.6rem);padding:0 6px;min-height:44px;border-radius:22px;gap:4px}',
+      'body.touch #v188-amb-hud .amb-btn{min-height:36px;padding:0 10px;font-size:11px;border-radius:18px}',
+      'body.touch #v188-amb-hud .amb-rng{width:54px}',
+      'body.touch #v188-amb-hud .amb-pct{display:none}',
+      '@media (max-width:420px){body.touch #v188-amb-hud .amb-rng{display:none}}',
+      '#v188-amb-menu{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #00ff9d2a;font:600 11px/1.2 ui-monospace,monospace;color:#dff}',
+      '#v188-amb-menu .amb-cap{flex:1 0 100%;letter-spacing:.12em;color:#00ff9d;font-size:.66rem}',
+      '#v188-amb-menu .amb-btn{min-height:36px;padding:5px 12px}',
+      '#v188-amb-menu .amb-rng{flex:1 1 90px;min-width:80px;height:26px}'
+    ].join('\n');
+    document.head.appendChild(css);
+
+    function wireControls(root) {
+      const btn = root.querySelector('.amb-btn');
+      const rng = root.querySelector('.amb-rng');
+      const pct = root.querySelector('.amb-pct');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        amb.on = !amb.on;
+        saveAmbPrefs();
+      });
+      rng.addEventListener('input', (e) => {
+        e.stopPropagation();
+        amb.vol = Math.max(0, Math.min(100, Math.round(+rng.value || 0)));
+        if (amb.vol > 0 && !amb.on) amb.on = true;
+        saveAmbPrefs();
+      });
+      ['pointerdown', 'touchstart', 'click'].forEach(ev => root.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+      ambUiRefs.btns.push(btn);
+      ambUiRefs.sliders.push(rng);
+      ambUiRefs.pcts.push(pct);
+    }
+
+    const hud = document.createElement('div');
+    hud.id = 'v188-amb-hud';
+    hud.setAttribute('role', 'region');
+    hud.setAttribute('aria-label', 'Area ambience audio');
+    hud.innerHTML = '<button type="button" class="amb-btn" aria-pressed="true" title="Toggle area ambience (separate from music)">🔊 Ambience</button>'
+      + '<input type="range" class="amb-rng" min="0" max="100" step="1" value="35" aria-label="Ambience volume">'
+      + '<span class="amb-pct">35%</span>';
+    document.body.appendChild(hud);
+    wireControls(hud);
+
+    const mountMenuCopy = () => {
+      if (document.getElementById('v188-amb-menu')) return;
+      const host = document.getElementById('wlite') || document.getElementById('v115panel');
+      if (!host) return;
+      const row = document.createElement('div');
+      row.id = 'v188-amb-menu';
+      row.innerHTML = '<div class="amb-cap">AREA AMBIENCE (SEPARATE FROM MUSIC)</div>'
+        + '<button type="button" class="amb-btn" aria-pressed="true">🔊 Ambience</button>'
+        + '<input type="range" class="amb-rng" min="0" max="100" step="1" value="35" aria-label="Ambience volume">'
+        + '<span class="amb-pct">35%</span>';
+      host.appendChild(row);
+      wireControls(row);
+      syncAmbUI();
+    };
+    mountMenuCopy();
+    [800, 2000, 4500].forEach(ms => setTimeout(mountMenuCopy, ms));
+    syncAmbUI();
+  }
+  safe('amb-ui', buildAmbControls);
 
   function updateAmbient(dt) {
     if (!amb.started || !P || !P.pos) return;
-    let muted = false, master = 0.28;
-    try {
-      muted = localStorage.getItem('jx_mute') === '1';
-      const sv = localStorage.getItem('jx_vol');
-      if (sv !== null && !isNaN(+sv)) master = Math.max(0, Math.min(1, +sv / 100)) * 0.30;
-    } catch (_) {}
-    if (window.JX && window.JX.playing) master *= 0.18; // duck cleanly when in-world music plays
-    if (muted || master < 0.002) {
+    if (!amb.on || amb.vol <= 0) {
       for (const k of AMB_TRACKS) if (amb.els[k]) amb.els[k].volume = 0;
-      info.ambient.top = 'muted';
+      info.ambient.top = 'off';
       return;
     }
+    // Quieter by default: 35% slider -> ~0.11 max gain; 100% -> 0.32
+    let master = (amb.vol / 100) * 0.32;
+    if (window.JX && window.JX.playing) master *= 0.25;
     const e = P.pos.x, n = -P.pos.z;
     const day = skyDay();
     const falloff = (d, r0, r1) => d <= r0 ? 1 : d >= r1 ? 0 : 1 - (d - r0) / (r1 - r0);
-    // Compute area weights
-    const w = { 'seafront': 0, 'pleasure-beach': 0, 'town-centre': 0, 'river-quay': 0, 'park-day': 0, 'park-night': 0, 'main-roads': 0.18 };
-    // Seafront (Marine Parade & beach & piers)
+    const w = { 'seafront': 0, 'pleasure-beach': 0, 'town-centre': 0, 'river-quay': 0, 'park-day': 0, 'park-night': 0, 'main-roads': 0.16 };
     const dSea = Math.max(0, -e + 10) + (n < -1200 ? (-1200 - n) * 0.5 : n > 1900 ? (n - 1900) * 0.5 : 0);
     w['seafront'] = Math.max(w['seafront'], falloff(dSea, 45, 260));
-    // Gorleston: quieter seafront
     const dGorl = Math.hypot(e - (-420), n - (-2400));
     w['seafront'] = Math.max(w['seafront'], falloff(dGorl, 250, 950) * 0.52);
-    // Pleasure Beach / arcades
     const dPB = Math.min(Math.hypot(e - (-50), n - (-1000)), Math.hypot(e - 10, n - 180));
     w['pleasure-beach'] = falloff(dPB, 80, 320);
-    // Town centre / Market Gates / Regent Rd
     const dTown = Math.min(Math.hypot(e - (-505), n - 455), Math.hypot(e - (-540), n - 640));
     w['town-centre'] = falloff(dTown, 90, 320);
-    // River & quay (+ boost near boats)
     const dRiv = Math.min(Math.abs(e - (-940)) + Math.max(0, Math.abs(n - 350) - 900), Math.abs(e - (-710)) + Math.max(0, Math.abs(n - (-1165)) - 500));
     w['river-quay'] = falloff(dRiv, 60, 260);
     const npcGrp = S.getObjectByName('v80-npc');
@@ -866,7 +1144,6 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
       }
     }
-    // Parks: Bure Park / Evans'tree, Newtown Park, St George's Park, Venetian Waterways
     const dPark = Math.min(
       Math.hypot(e - (-784), n - 2844),
       Math.hypot(e - (-80), n - 2400),

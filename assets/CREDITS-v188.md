@@ -34,6 +34,12 @@ All new v188 assets are committed directly to this repository under **CC0 1.0 Un
   - Licence: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
 
 ## 4. Animated Rigged Humanoid Walkers (Quaternius — CC0 1.0)
+- `assets/models/v188/npc/{woman-casual,man-casual,man-casual2,man-suit,man-worker,woman-formal}.glb`
+  - Asset: **Ultimate Modular Men & Women** rigged CC0 characters with shared `CharacterArmature` skeleton and pruned `Walk`, `Idle`, `Idle_Neutral`, `Interact`, `Wave` animations (no tattoos, no real likenesses; lazy-loaded with LOD distance culling)
+  - Author: Quaternius (https://quaternius.com)
+  - glTF mirrors: https://github.com/trebeljahr/quaternius-showcase & https://github.com/LuanDucate/Ducz.CharacterCreator
+  - Licence: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+- (Legacy base model retained)
 - `assets/models/v188/walker-humanoid.glb`
   - Asset: **Universal Animation Library (Standard)** humanoid mannequin + `Walk_Loop`, `Walk_Formal_Loop`, `Idle_Loop` clips (pruned from the 45-clip source library to reduce payload to 752 KB)
   - Author: Quaternius (https://quaternius.com)
