@@ -8,7 +8,7 @@
    Lean: MeshBasic / additive only, no lights, shared box/cylinder geometry, a handful
    of cached materials, canvas textures, merged static geometry per material. */
 
-import { buildHqWings } from './world-v191-hq-wings.js?v=191';
+import { buildHqWings, DOOR_CUTS, officeRole } from './world-v191-hq-wings.js?v=192';
 
 export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   const H = 7.2;                       /* ceiling height (office scale, not the old 24 m hangar) */
@@ -163,27 +163,73 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   });
   wallTex.tex.wrapS = wallTex.tex.wrapT = T.RepeatWrapping;
   const wallMat = new T.MeshBasicMaterial({ map: wallTex.tex, fog: false });
-  const wallDefs = [
-    [0, -D / 2, W, 0], [0, D / 2, W, Math.PI], [-W / 2, 0, D, Math.PI / 2], [W / 2, 0, D, -Math.PI / 2],
+  const OPEN = 6.2;
+  function wallSpans(lo, hi, cuts) {
+    const gaps = cuts.map(c => [Math.max(c.a, lo), Math.min(c.b, hi)]).filter(g => g[1] - g[0] > 0.2).sort((p, q) => p[0] - q[0]);
+    const solid = [];
+    let c = lo;
+    for (const [a, b] of gaps) {
+      if (a - c > 0.08) solid.push([c, a]);
+      c = Math.max(c, b);
+    }
+    if (hi - c > 0.08) solid.push([c, hi]);
+    return { solid, gaps };
+  }
+  const wallRuns = [
+    { x: 0, z: -D / 2, ry: 0, horiz: true, lo: -W / 2, hi: W / 2, at: -D / 2, axis: 'x' },
+    { x: 0, z: D / 2, ry: Math.PI, horiz: true, lo: -W / 2, hi: W / 2, at: D / 2, axis: 'x' },
+    { x: -W / 2, z: 0, ry: Math.PI / 2, horiz: false, lo: -D / 2, hi: D / 2, at: -W / 2, axis: 'z' },
+    { x: W / 2, z: 0, ry: -Math.PI / 2, horiz: false, lo: -D / 2, hi: D / 2, at: W / 2, axis: 'z' },
   ];
-  for (const [x, z, len, ry] of wallDefs) {
-    const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, H / 4);
-    const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
-    const inx = x === 0 ? 0 : (x < 0 ? 0.11 : -0.11), inz = z === 0 ? 0 : (z < 0 ? 0.11 : -0.11);
-    m.position.set(x + inx, H / 2, z + inz); m.rotation.y = ry; m.scale.set(len, H, 1); root.add(m);
-    /* solid wall body behind (containment look) */
-    put(BOX, mat(C.wallLo), x, H / 2, z, z === 0 ? 0.2 : W + 0.2, H, z === 0 ? D + 0.2 : 0.2);
+  for (const run of wallRuns) {
+    const cuts = DOOR_CUTS.filter(c => c.axis === run.axis && Math.abs(c.at - run.at) < 0.2);
+    const { solid, gaps } = wallSpans(run.lo, run.hi, cuts);
+    const inx = run.x === 0 ? 0 : (run.x < 0 ? 0.11 : -0.11);
+    const inz = run.z === 0 ? 0 : (run.z < 0 ? 0.11 : -0.11);
+    const place = (along0, along1, y, sy) => {
+      const mid = (along0 + along1) / 2;
+      const len = along1 - along0;
+      if (run.horiz) put(BOX, mat(C.wallLo), mid, y, run.z, len, sy, 0.2);
+      else put(BOX, mat(C.wallLo), run.x, y, mid, 0.2, sy, len);
+    };
+    for (const [a, b] of solid) {
+      const len = b - a, mid = (a + b) / 2;
+      const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, H / 4);
+      const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
+      m.position.set(run.horiz ? mid + inx : run.x + inx, H / 2, run.horiz ? run.z + inz : mid + inz);
+      m.rotation.y = run.ry; m.scale.set(len, H, 1); root.add(m);
+      place(a, b, H / 2, H);
+      const sk = run.x === 0 ? 0 : (run.x < 0 ? 0.16 : -0.16);
+      const szk = run.z === 0 ? 0 : (run.z < 0 ? 0.16 : -0.16);
+      if (run.horiz) {
+        put(BOX, mat(C.steel), mid + sk, 0.12, run.z + szk, len, 0.24, 0.08);
+        put(BOX, mat(C.cyan), mid, 0.32, run.z + szk * 1.3, Math.max(0.2, len - 0.2), 0.05, 0.05);
+      } else {
+        put(BOX, mat(C.steel), run.x + sk, 0.12, mid + szk, 0.08, 0.24, len);
+        put(BOX, mat(C.cyan), run.x + sk * 1.3, 0.32, mid, 0.05, 0.05, Math.max(0.2, len - 0.2));
+      }
+    }
+    for (const [a, b] of gaps) {
+      const mid = (a + b) / 2, len = b - a, hy = (OPEN + H) / 2, hs = H - OPEN;
+      const t = wallTex.tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(len / 8, hs / 4);
+      const m = new T.Mesh(PLN, new T.MeshBasicMaterial({ map: t, fog: false }));
+      m.position.set(run.horiz ? mid + inx : run.x + inx, hy, run.horiz ? run.z + inz : mid + inz);
+      m.rotation.y = run.ry; m.scale.set(len, hs, 1); root.add(m);
+      place(a, b, hy, hs);
+      if (run.horiz) {
+        put(BOX, mat(C.cyan), a, OPEN / 2, run.z, 0.1, OPEN, 0.22);
+        put(BOX, mat(C.cyan), b, OPEN / 2, run.z, 0.1, OPEN, 0.22);
+      } else {
+        put(BOX, mat(C.cyan), run.x, OPEN / 2, a, 0.22, OPEN, 0.1);
+        put(BOX, mat(C.cyan), run.x, OPEN / 2, b, 0.22, OPEN, 0.1);
+      }
+    }
+    const skP = run.x === 0 ? 0 : (run.x < 0 ? 0.2 : -0.2);
+    const szP = run.z === 0 ? 0 : (run.z < 0 ? 0.2 : -0.2);
+    if (run.horiz) put(BOX, mat(C.purple), run.x + skP, H - 0.55, run.z + szP, (run.hi - run.lo) - 0.4, 0.06, 0.05);
+    else put(BOX, mat(C.purple), run.x + skP, H - 0.55, run.z + szP, 0.05, 0.06, (run.hi - run.lo) - 0.4);
   }
   put(BOX, mat(C.ceil), 0, H + 0.1, 0, W + 0.2, 0.2, D + 0.2);
-  /* skirting + ceiling trim */
-  for (const [x, z, len, ry] of wallDefs) {
-    const horiz = z !== 0;
-    const inx = x === 0 ? 0 : (x < 0 ? 0.16 : -0.16), inz = z === 0 ? 0 : (z < 0 ? 0.16 : -0.16);
-    put(BOX, mat(C.steel), x + inx, 0.12, z + inz, horiz ? len : 0.08, 0.24, horiz ? 0.08 : len);
-    /* recessed LED strips: cyan low band, purple upper band, amber accent */
-    put(BOX, mat(C.cyan), x + inx * 1.3, 0.32, z + inz * 1.3, horiz ? len - 0.4 : 0.05, 0.05, horiz ? 0.05 : len - 0.4);
-    put(BOX, mat(C.purple), x + inx * 1.3, H - 0.55, z + inz * 1.3, horiz ? len - 0.4 : 0.05, 0.06, horiz ? 0.05 : len - 0.4);
-  }
   /* ceiling light coves */
   for (const zz of [-12, -4, 4, 12]) {
     put(BOX, mat(0x1a2130), 0, H - 0.08, zz, W - 3, 0.16, 1.0);
@@ -775,11 +821,11 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   hud.innerHTML = '<div class="pnl" id="v189zones"><div class="hd"><span>JHIOS HQ</span><button type="button" class="tog" data-col="z" aria-label="Collapse zones">≡</button></div><div class="body">' +
     Object.entries(ZONES).map(([k, z]) => '<button type="button" data-z="' + k + '">' + z.label + '</button>').join('') +
     '<button type="button" class="exit" data-exit>Exit to World</button></div></div>' +
-    '<div class="pnl" id="v189comms"><div class="hd"><span>HQ COMMS</span><button type="button" class="tog" data-col="c" aria-label="Collapse comms">≡</button></div><div class="body">' +
-    '<button type="button" class="rel" id="v189rel">▶ Release the Bots</button>' +
+    '<div class="pnl" id="v189comms"><div class="hd"><span>HQ COMMS · SIM</span><button type="button" class="tog" data-col="c" aria-label="Collapse comms">≡</button></div><div class="body">' +
+    '<button type="button" class="rel" id="v189rel">▶ SIMULATION · LOCAL ONLY</button>' +
     '<div class="bots">' + PODS.map(p => '<span style="color:' + p.hex + '">' + p.name + '</span>').join('') + '</div>' +
     '<div id="v189feed" aria-live="polite"></div>' +
-    '<form id="v189form"><input id="v189msg" maxlength="180" placeholder="Message HQ comms…" autocomplete="off"><button type="submit">Send</button></form>' +
+    '<form id="v189form"><input id="v189msg" maxlength="180" placeholder="Local note — not sent" autocomplete="off"><button type="submit">Note</button></form>' +
     '</div></div>';
   document.body.appendChild(hud);
   const feed = hud.querySelector('#v189feed');
@@ -793,12 +839,26 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     while (feed.children.length > 40) feed.removeChild(feed.firstChild);
     feed.scrollTop = feed.scrollHeight;
   }
-  post('HQ', 'Welcome to JHIOS HQ. Pick a zone on the left, or sync the bots.', '#35e6ff');
+  post('HQ', 'SIMULATION. Local only. Nothing here is posted or sent.', '#35e6ff');
+
+  const roleNow = () => officeRole(typeof location !== 'undefined' ? location.search : '', (() => { try { return sessionStorage.getItem('ie_office_role'); } catch (_) { return null; } })());
+  const isGuest = () => roleNow() === 'guest';
+  function applyOfficeRole() {
+    const g = isGuest();
+    for (const id of ['approval', 'memory']) {
+      const b = hud.querySelector('[data-z="' + id + '"]');
+      if (b) b.hidden = g;
+    }
+    const comms = hud.querySelector('#v189comms');
+    if (comms) comms.hidden = g;
+  }
+  applyOfficeRole();
 
   let exitFn = null, curZone = 'lounge', pulseT = -10;
   const isInside = () => !!(info && info.inside === 'jhios-office');
   function goZone(k) {
     const z = ZONES[k]; if (!z || !isInside()) return false;
+    if (isGuest() && (k === 'approval' || k === 'memory')) return false;
     P.pos.set(OX + z.x, FY + 1.7, OZ + z.z); P.yaw = z.yaw; P.pitch = z.pitch ?? 0.02;
     curZone = k;
     hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === k));
@@ -822,7 +882,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   function releaseBots() {
     pulseT = performance.now() / 1000;
     relTimers.forEach(clearTimeout); relTimers = [];
-    post('HQ', 'Release the Bots: sync pulse sent across all pods.', '#ffb15a');
+    post('HQ', 'SIMULATION. Local pulse only. Nothing was sent.', '#ffb15a');
     REPLIES.forEach((r, i) => relTimers.push(setTimeout(() => { if (isInside()) post(r[0], r[1], r[2]); }, 350 + i * 260)));
     info.releases = (info.releases || 0) + 1;
   }
@@ -831,13 +891,14 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
     e.stopPropagation();
     if (b.dataset.z) goZone(b.dataset.z);
     else if (b.hasAttribute('data-exit')) { if (exitFn) exitFn(); }
-    else if (b.id === 'v189rel') releaseBots();
+    else if (b.id === 'v189rel') { if (!isGuest()) releaseBots(); }
     else if (b.dataset.col) { (b.dataset.col === 'z' ? hud.querySelector('#v189zones') : hud.querySelector('#v189comms')).classList.toggle('col'); }
   });
   hud.querySelector('#v189form').addEventListener('submit', (e) => {
     e.preventDefault();
     const inp = hud.querySelector('#v189msg'); const v = inp.value.trim(); if (!v) return;
-    post('You', v, '#35e6ff'); inp.value = '';
+    if (isGuest()) return;
+    post('You', v + '  ·  LOCAL, NOT SENT', '#35e6ff'); inp.value = '';
   });
   /* collapse comms by default on small screens so the view stays clear */
   if (Math.min(innerWidth, innerHeight) < 760 || matchMedia('(pointer:coarse)').matches) hud.querySelector('#v189comms').classList.add('col');
@@ -859,7 +920,7 @@ export function buildCyberOffice({ T, g, LITE, P, OX, OZ, FY, W, D, info }) {
   function update(t, inside) {
     if (inside !== shown) {
       shown = inside; hud.classList.toggle('on', inside);
-      if (inside) { curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
+      if (inside) { applyOfficeRole(); curZone = 'lounge'; hud.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('cur', b.dataset.z === 'lounge')); }
     }
     if (!inside) { try { hqWings.update(0, false); } catch (_) {} return; }
     const now = performance.now() / 1000;

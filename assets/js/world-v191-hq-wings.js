@@ -1,21 +1,47 @@
 /* JHIOS world v191 — wing rooms off the v189 cyber office. Preview only.
    Kill switch: IE_V191=false.
-   Wings sit outside the 48×40 office. Each walk-rect overlaps the main floor
-   so the player clamp in world-v109-office.js can be a union, not a new box.
+   v192 narrow correction: the office wall is the doorway (a real 2.4 m cut
+   through the v189 shell, lintel and low trim). Wing floors meet that wall
+   with no seam. Lookout is on the west wall, clear of the north window.
    Local stamps only. Nothing is posted, sent, or fetched.
    Guest role ( ?guest=1 or sessionStorage ie_office_role=guest ) hides
    Approval and Memory. Default role is operator because the hatch
    already checks the office gate. */
 
+export const DOOR_CUTS = [
+  { id: 'approval', axis: 'z', at: -24, a: -10.2, b: -7.8 },
+  { id: 'memory', axis: 'z', at: -24, a: 7.55, b: 9.95 },
+  { id: 'lookout', axis: 'z', at: -24, a: 15.75, b: 18.15 },
+  { id: 'world', axis: 'z', at: 24, a: -15.2, b: -12.8 },
+  { id: 'music', axis: 'z', at: 24, a: 4.3, b: 6.7 },
+  { id: 'screen', axis: 'x', at: -20, a: 9.8, b: 12.2 },
+  { id: 'hangar', axis: 'x', at: -20, a: -14.2, b: -11.8 },
+  { id: 'guest', axis: 'x', at: -20, a: 18.8, b: 21.2 },
+];
+
+/* Floor shells. Shared edge sits on the office wall so the slab meets the main floor. */
+export const WING_SHELLS = [
+  { id: 'approval', x0: -36, x1: -24, z0: -13, z1: -5 },
+  { id: 'memory', x0: -36, x1: -24, z0: 5.5, z1: 12 },
+  { id: 'lookout', x0: -36, x1: -24, z0: 14.6, z1: 26.2 },
+  { id: 'world', x0: 24, x1: 36, z0: -18, z1: -10 },
+  { id: 'music', x0: 24, x1: 34, z0: 2.4, z1: 8.6 },
+  { id: 'screen', x0: 6, x1: 16, z0: -32, z1: -20 },
+  { id: 'hangar', x0: -20, x1: -6, z0: -34, z1: -20 },
+  { id: 'guest', x0: 16.4, x1: 23.6, z0: -30, z1: -20 },
+];
+
 export const WING_RECTS = [
-  { id: 'approval', x0: -36, x1: -20.2, z0: -13, z1: -5 },
-  { id: 'memory', x0: -36, x1: -20.2, z0: 5.5, z1: 12 },
-  { id: 'lookout', x0: -7, x1: 7, z0: 16.2, z1: 28 },
-  { id: 'world', x0: 20.2, x1: 36, z0: -18, z1: -10 },
-  { id: 'music', x0: 20.2, x1: 34, z0: 2.4, z1: 8.6 },
-  { id: 'screen', x0: 6, x1: 16, z0: -32, z1: -16.2 },
-  { id: 'hangar', x0: -20, x1: -6, z0: -34, z1: -16.2 },
-  { id: 'guest', x0: 17.2, x1: 28, z0: -30, z1: -16.2 },
+  { id: 'approval', x0: -35.45, x1: -22.75, z0: -12.45, z1: -5.55 },
+  { id: 'memory', x0: -35.45, x1: -22.75, z0: 6.05, z1: 11.45 },
+  /* door tongue, then the north deck which must not step east of the shell */
+  { id: 'lookout', x0: -35.45, x1: -22.75, z0: 15.85, z1: 18.05 },
+  { id: 'lookout', x0: -35.45, x1: -24.55, z0: 15.2, z1: 25.6 },
+  { id: 'world', x0: 22.75, x1: 35.45, z0: -17.45, z1: -10.55 },
+  { id: 'music', x0: 22.75, x1: 33.45, z0: 2.95, z1: 8.05 },
+  { id: 'screen', x0: 6.55, x1: 15.45, z0: -31.45, z1: -18.7 },
+  { id: 'hangar', x0: -19.45, x1: -6.55, z0: -33.45, z1: -18.7 },
+  { id: 'guest', x0: 16.95, x1: 23.05, z0: -29.45, z1: -18.7 },
 ];
 
 /** True when the rect shares a real patch of the main office walk (the door tongue). */
@@ -23,6 +49,29 @@ export function wingTongueHitsMain(r, halfX = 23.3, halfZ = 19.3) {
   const ix0 = Math.max(r.x0, -halfX), ix1 = Math.min(r.x1, halfX);
   const iz0 = Math.max(r.z0, -halfZ), iz1 = Math.min(r.z1, halfZ);
   return ix1 - ix0 > 0.4 && iz1 - iz0 > 0.4;
+}
+
+/** A point is on the main slab or on one of the shells passed in. */
+export function wingPointSupported(x, z, shells, half = 24, depth = 20) {
+  if (Math.abs(x) <= half + 0.02 && Math.abs(z) <= depth + 0.02) return true;
+  return shells.some(s => x >= s.x0 - 0.02 && x <= s.x1 + 0.02 && z >= s.z0 - 0.02 && z <= s.z1 + 0.02);
+}
+
+/** Snap to the nearest point of the main office OR a wing rect. */
+export function clampToUnion(lx, lz, rects, halfX = 23.3, halfZ = 19.3) {
+  if (Math.abs(lx) <= halfX && Math.abs(lz) <= halfZ) return { x: lx, z: lz };
+  for (const r of rects || []) {
+    if (lx >= r.x0 && lx <= r.x1 && lz >= r.z0 && lz <= r.z1) return { x: lx, z: lz };
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let bx = clamp(lx, -halfX, halfX), bz = clamp(lz, -halfZ, halfZ);
+  let bd = (bx - lx) ** 2 + (bz - lz) ** 2;
+  for (const r of rects || []) {
+    const x = clamp(lx, r.x0, r.x1), z = clamp(lz, r.z0, r.z1);
+    const d = (x - lx) ** 2 + (z - lz) ** 2;
+    if (d < bd) { bd = d; bx = x; bz = z; }
+  }
+  return { x: bx, z: bz };
 }
 
 /** guest wins over a stored operator when the URL asks for it. */
@@ -125,33 +174,36 @@ export function buildHqWings({ T, root, LITE, info, P, OX, OZ }) {
     box(cx, -0.08, cz, sx, 0.16, sz, C.floor);
     box(cx, 7.22, cz, sx, 0.12, sz, C.ceil);
     box(cx, 7.05, cz, sx - 0.6, 0.03, 0.12, C.indigo);
-    if (door === 'e') { wallX(x1, z0, z1, cz, 2.4); wallX(x0, z0, z1); wallZ(z0, x0, x1); wallZ(z1, x0, x1); }
-    else if (door === 'w') { wallX(x0, z0, z1, cz, 2.4); wallX(x1, z0, z1); wallZ(z0, x0, x1); wallZ(z1, x0, x1); }
-    else if (door === 's') { wallZ(z0, x0, x1, cx, 2.4); wallZ(z1, x0, x1); wallX(x0, z0, z1); wallX(x1, z0, z1); }
-    else { wallZ(z1, x0, x1, cx, 2.4); wallZ(z0, x0, x1); wallX(x0, z0, z1); wallX(x1, z0, z1); }
+    /* the shared office wall is the doorway — do not build a second wall there */
+    if (door === 'e') { wallX(x0, z0, z1); wallZ(z0, x0, x1); wallZ(z1, x0, x1); }
+    else if (door === 'w') { wallX(x1, z0, z1); wallZ(z0, x0, x1); wallZ(z1, x0, x1); }
+    else if (door === 's') { wallZ(z1, x0, x1); wallX(x0, z0, z1); wallX(x1, z0, z1); }
+    else { wallZ(z0, x0, x1); wallX(x0, z0, z1); wallX(x1, z0, z1); }
   }
 
   const role = () => officeRole(typeof location !== 'undefined' ? location.search : '', (() => { try { return sessionStorage.getItem('ie_office_role'); } catch (_) { return null; } })());
   const guest = () => role() === 'guest';
 
-  /* ----- shells (outside the main walls; doors face the office) ----- */
-  roomBox(-36, -24.25, -13, -5, 'e');
-  roomBox(-36, -24.25, 5.5, 12, 'e');
-  roomBox(-7, 7, 20.4, 27.6, 's');
-  roomBox(24.25, 36, -18, -10, 'w');
-  roomBox(24.25, 34, 2.4, 8.6, 'w');
-  roomBox(6, 16, -32, -20.35, 'n');
-  roomBox(-20, -6, -34, -20.35, 'n');
-  roomBox(17.6, 28, -30, -20.35, 'n');
+  /* shells meet the office wall. The office wall (cut in v189) is the door. */
+  roomBox(-36, -24, -13, -5, 'e');
+  roomBox(-36, -24, 5.5, 12, 'e');
+  roomBox(-36, -24, 14.6, 26.2, 'e');
+  /* east wall of the lookout only north of the office corner — the office wall covers the door */
+  wallX(-24, 20.15, 26.2);
+  roomBox(24, 36, -18, -10, 'w');
+  roomBox(24, 34, 2.4, 8.6, 'w');
+  roomBox(6, 16, -32, -20, 'n');
+  roomBox(-20, -6, -34, -20, 'n');
+  roomBox(16.4, 23.6, -30, -20, 'n');
 
   sign([{ t: '06 · APPROVAL', s: 42, c: '#ffb15a' }, { t: 'LOCAL STAMP · NOTHING SENT', s: 24, c: '#cfd8ff' }], 3.2, 0.8, -30, 6.3, -9, Math.PI / 2, '#ffb15a');
   sign([{ t: '07 · MEMORY', s: 42, c: '#ffb15a' }, { t: 'OPERATOR RECORDS', s: 24, c: '#cfd8ff' }], 3.2, 0.8, -30, 6.3, 8.8, Math.PI / 2, '#ffb15a');
-  sign([{ t: '08 · LOOKOUT', s: 42, c: '#35e6ff' }, { t: 'LABELS ONLY', s: 24, c: '#cfd8ff' }], 3.2, 0.8, 0, 6.2, 24, 0, '#35e6ff');
+  sign([{ t: '08 · LOOKOUT', s: 42, c: '#35e6ff' }, { t: 'LABELS ONLY', s: 24, c: '#cfd8ff' }], 3.2, 0.8, -30, 6.2, 22, 0, '#35e6ff');
   sign([{ t: '09 · WORLD LAB', s: 40, c: '#35e6ff' }, { t: 'PINS ARE NAMES', s: 24, c: '#cfd8ff' }], 3.2, 0.8, 30, 6.3, -14, -Math.PI / 2, '#35e6ff');
   sign([{ t: '10 · MUSIC', s: 42, c: '#ff7a59' }, { t: 'NO MASTER IN THIS BUILD', s: 22, c: '#cfd8ff' }], 3.2, 0.8, 29, 6.3, 5.5, -Math.PI / 2, '#ff7a59');
   sign([{ t: '11 · SCREENING', s: 40, c: '#ff7a59' }, { t: 'NO LIVE FEED', s: 24, c: '#cfd8ff' }], 3.2, 0.8, 11, 6.2, -26, Math.PI, '#ff7a59');
   sign([{ t: '12 · HANGAR', s: 42, c: '#3dffb0' }, { t: 'PRESENCE NOT EXPOSED', s: 22, c: '#cfd8ff' }], 3.4, 0.8, -13, 6.2, -27, Math.PI, '#3dffb0');
-  sign([{ t: '13 · GUEST', s: 42, c: '#a66bff' }, { t: 'YOUR SESSION ONLY', s: 24, c: '#cfd8ff' }], 3.2, 0.8, 22.8, 6.2, -25, Math.PI, '#a66bff');
+  sign([{ t: '13 · GUEST', s: 42, c: '#a66bff' }, { t: 'YOUR SESSION ONLY', s: 24, c: '#cfd8ff' }], 3.2, 0.8, 20, 6.2, -25, Math.PI, '#a66bff');
 
   /* approval console */
   box(-33.2, 0.85, -9, 1.2, 1.7, 3.2, C.carbon);
@@ -285,23 +337,22 @@ export function buildHqWings({ T, root, LITE, info, P, OX, OZ }) {
   const hull = new T.Mesh(BOX, mat(C.steel)); hull.scale.set(1.6, 0.45, 0.8); buggy.add(hull);
   const cab = new T.Mesh(BOX, mat(C.cyan)); cab.position.set(-0.15, 0.4, 0); cab.scale.set(0.7, 0.35, 0.7); buggy.add(cab);
 
-  /* guest alcoves */
+  /* guest alcoves — kept inside x 16.4..23.6 */
   for (let i = 0; i < 3; i++) {
-    const x = 19.4 + i * 2.6;
-    box(x, 0.55, -27.6, 1.6, 1.1, 0.8, C.carbon);
+    const x = 17.6 + i * 2.2;
+    box(x, 0.55, -27.6, 1.5, 1.1, 0.8, C.carbon);
     sign([{ t: 'GUEST ' + (i + 1), s: 36, c: '#a66bff' }], 1.4, 0.4, x, 1.8, -28.3, Math.PI, '#a66bff');
   }
-  sign([{ t: 'NO OPERATOR QUEUES IN HERE', s: 28, c: '#cfd8ff' }], 3.6, 0.45, 22.8, 2.6, -22.2, Math.PI, '#a66bff');
+  sign([{ t: 'NO OPERATOR QUEUES IN HERE', s: 28, c: '#cfd8ff' }], 3.4, 0.45, 20, 2.6, -22.2, Math.PI, '#a66bff');
 
-  /* lookout rail + direction labels */
-  box(0, 0.5, 27.35, 13.6, 1.0, 0.12, C.steel);
-  box(-6.9, 0.5, 24, 0.12, 1.0, 6.6, C.steel);
-  box(6.9, 0.5, 24, 0.12, 1.0, 6.6, C.steel);
-  box(0, 1.15, 24.2, 0.08, 1.5, 0.08, C.steel);
-  box(0, 1.9, 24.2, 0.5, 0.08, 0.16, C.cyan);
-  sign([{ t: 'NEWTOWN', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, -3.2, 2.4, 26.6, 0, '#35e6ff');
-  sign([{ t: 'SEAFRONT', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, 0, 2.4, 26.6, 0, '#35e6ff');
-  sign([{ t: 'HARBOUR', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, 3.2, 2.4, 26.6, 0, '#35e6ff');
+  /* lookout: west exterior deck, north of the office corner, clear of the window */
+  box(-30, 0.5, 25.85, 11.2, 1.0, 0.12, C.steel);
+  box(-35.7, 0.5, 22.5, 0.12, 1.0, 6.6, C.steel);
+  box(-30, 1.15, 23.2, 0.08, 1.5, 0.08, C.steel);
+  box(-30, 1.9, 23.2, 0.5, 0.08, 0.16, C.cyan);
+  sign([{ t: 'NEWTOWN', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, -33.2, 2.4, 25.2, 0, '#35e6ff');
+  sign([{ t: 'SEAFRONT', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, -30, 2.4, 25.2, 0, '#35e6ff');
+  sign([{ t: 'HARBOUR', s: 32 }, { t: 'label, not a camera', s: 18, c: '#8fa3c8' }], 2.2, 0.7, -26.8, 2.4, 25.2, 0, '#35e6ff');
 
   /* pattern: ceiling plate over the archive, visual only */
   const star = canvasTex(LITE ? 256 : 512, LITE ? 256 : 512, (k, w, h) => {
@@ -324,14 +375,14 @@ export function buildHqWings({ T, root, LITE, info, P, OX, OZ }) {
 
   /* door markers inside the main floor, on the tongue */
   const doors = [
-    ['APPROVAL', -22.4, -9, Math.PI / 2],
-    ['MEMORY', -22.4, 8.8, Math.PI / 2],
-    ['LOOKOUT', 0, 18.2, 0],
-    ['WORLD LAB', 22.4, -14, -Math.PI / 2],
-    ['MUSIC', 22.4, 5.5, -Math.PI / 2],
-    ['SCREENING', 11, -18.3, Math.PI],
-    ['HANGAR', -13, -18.3, Math.PI],
-    ['GUEST', 22.6, -18.3, Math.PI],
+    ['APPROVAL', -22.7, -9, Math.PI / 2],
+    ['MEMORY', -22.7, 8.75, Math.PI / 2],
+    ['LOOKOUT', -22.7, 16.95, Math.PI / 2],
+    ['WORLD LAB', 22.7, -14, -Math.PI / 2],
+    ['MUSIC', 22.7, 5.5, -Math.PI / 2],
+    ['SCREENING', 11, -18.55, Math.PI],
+    ['HANGAR', -13, -18.55, Math.PI],
+    ['GUEST', 20, -18.55, Math.PI],
   ];
   for (const [t, x, z, ry] of doors) {
     box(x, 0.025, z, 1.4, 0.02, 1.4, C.cyan);
@@ -361,7 +412,7 @@ export function buildHqWings({ T, root, LITE, info, P, OX, OZ }) {
     { x: 29.5, z: 5.5, label: () => 'NO MASTER TO PLAY', run() {} },
     { x: 11, z: -28, label: () => 'SLOT ' + ((slot % 3) + 1) + ' · NO FEED', run() { slot++; } },
     { x: -13, z: -26, label: () => buggy.visible ? 'CLEAR TEST PAD' : 'SPAWN TEST PAD', run() { buggy.visible = !buggy.visible; } },
-    { x: 22.8, z: -26.5, label: () => 'GUEST ONLY · LOCAL', run() {} },
+    { x: 20, z: -26.5, label: () => 'GUEST ONLY · LOCAL', run() {} },
   ];
   let hot = null;
   btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (hot) hot.run(); };
@@ -373,8 +424,8 @@ export function buildHqWings({ T, root, LITE, info, P, OX, OZ }) {
     music: { label: 'Music', x: 28, z: 5.5, yaw: -Math.PI / 2 },
     screen: { label: 'Screening', x: 11, z: -26, yaw: 0 },
     hangar: { label: 'Hangar', x: -13, z: -27, yaw: 0 },
-    lookout: { label: 'Lookout', x: 0, z: 23.5, yaw: Math.PI },
-    guest: { label: 'Guest', x: 22.5, z: -24, yaw: 0 },
+    lookout: { label: 'Lookout', x: -30, z: 21, yaw: 0 },
+    guest: { label: 'Guest', x: 20, z: -25, yaw: 0 },
     pattern: { label: 'Pattern', x: -15.5, z: 12.2, yaw: Math.PI, pitch: -0.62 },
   };
 

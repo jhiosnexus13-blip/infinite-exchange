@@ -1,4 +1,5 @@
-import { buildCyberOffice } from './world-v189-cyber-office.js?v=191';
+import { buildCyberOffice } from './world-v189-cyber-office.js?v=192';
+import { clampToUnion } from './world-v191-hq-wings.js?v=192';
 /* JHIOS world v117 — SECRET UNDERGROUND JHIOS OFFICE (password-gated enterable).
    Neon synthwave trading-city: each bot is a tower with a beam + floating card,
    a central Mainframe dome shows fleet totals (demo values), a timeline strip
@@ -172,16 +173,9 @@ export function initV109Office({ T, S, LITE, warp, fx, P }) {
     if (cur) {
       const lx = P.pos.x - OX, lz = P.pos.z - OZ;
       const halfX = W / 2 - 0.7, halfZ = D / 2 - 0.7;
-      let inside = Math.abs(lx) <= halfX && Math.abs(lz) <= halfZ;
-      if (!inside && cyber && cyber.rects) {
-        for (const r of cyber.rects) {
-          if (lx >= r.x0 && lx <= r.x1 && lz >= r.z0 && lz <= r.z1) { inside = true; break; }
-        }
-      }
-      if (!inside) {
-        P.pos.x = Math.max(OX - W / 2 + 0.8, Math.min(OX + W / 2 - 0.8, P.pos.x));
-        P.pos.z = Math.max(OZ - D / 2 + 0.8, Math.min(OZ + D / 2 - 0.8, P.pos.z));
-      }
+      const held = clampToUnion(lx, lz, (cyber && cyber.rects) || [], halfX, halfZ);
+      P.pos.x = OX + held.x;
+      P.pos.z = OZ + held.z;
       if (P.pos.y < FY + 1) P.pos.y = FY + 1.7;
       const nearExit = Math.hypot(P.pos.x - OX, P.pos.z - (OZ - 12.4)) < 3.6;
       if (nearExit) show('EXIT OFFICE — tap / Enter / F', exit); else btn.style.display = 'none';
