@@ -1,3 +1,6 @@
+## v195f (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- Arcade (/arcade/, cache-bust v195f): fixed shapes vanishing across all arcade games when a reused shape changed kind; Neon Runner token is now round and rolls.
+
 ## v195e (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
 - Arcade (/arcade/, cache-bust v195e): Neon Runner now uses a side-on view instead of the old chase camera, so the rolling gold-and-pink token and the crates are visible and the token hops upward over crates coming from the right, fitted to the visible width on portrait phones. Jump control and sound unchanged.
 
