@@ -33,7 +33,8 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
     g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('1952', 90, 40); g.fillText('2022', 1180, 40);
   });
   const an = 1.643, de = Math.cos(an), dn = Math.sin(an);
-  plane(queen, -1072 + de * 20, 956 + dn * 20, Math.atan2(de, -dn), 22, 3.1, 0.35);
+  /* v193f: the screen stood 20 m north of the concourse, straight across platforms 2-4. Moved to the station's east (road-side) front wall. */
+  plane(queen, -1053.0, 957.3, Math.PI / 2, 22, 3.1, 0.6);
   info.queen = true;
 
   /* Portuguese pavement, Christchurch piazza, King Street. About 30 m2. */

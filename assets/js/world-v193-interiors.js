@@ -219,7 +219,7 @@ export function initV193Interiors({ T, S, warp, fx, P, LITE }) {
       k.fillStyle = '#dfe8ff'; k.font = '28px ui-monospace, monospace';
       k.fillText('SHORT FILMS & MINI-EPISODES READY', w / 2, h * 0.52);
       k.fillStyle = '#9bb0d4'; k.font = '22px ui-monospace, monospace';
-      k.fillText('Pick a title in the Programme panel or load a local MP4/WebM', w / 2, h * 0.68);
+      k.fillText('Choose a title from the Programme panel', w / 2, h * 0.68);
     });
 
     // Raked rows of instanced red velvet cinema seats (7 rows x 10 seats = 70 seats!)
@@ -269,7 +269,7 @@ export function initV193Interiors({ T, S, warp, fx, P, LITE }) {
     function renderProgramme(items) {
       const listHtml = items.length
         ? items.map((it, i) => '<button type="button" data-idx="' + i + '" style="display:block;width:100%;text-align:left;margin:4px 0;padding:7px 8px;background:#162038;color:#eef2ff;border:1px solid #355080;border-radius:6px;cursor:pointer">▶ ' + it.title + (it.duration ? ' (' + it.duration + ')' : '') + '</button>').join('')
-        : '<div style="color:#9bb0d4;margin:6px 0;line-height:1.4">No published films in <b>cinema-programme.json</b> yet. Add MP4/WebM entries there, or load a local video file below to screen it now.</div>';
+        : '<div style="color:#9bb0d4;margin:6px 0;line-height:1.4">No films are showing just yet. Short films and mini-episodes will appear here soon. You can also play a video from your own device below.</div>';
       cinUI.innerHTML =
         '<div style="color:#f2c14e;font-weight:700;letter-spacing:.08em;margin-bottom:6px">🎬 ARC CINEMA PROGRAMME</div>' +
         '<div id="v193cin-now" style="color:#7de2ff;margin-bottom:6px">Screen ready</div>' +
@@ -278,7 +278,7 @@ export function initV193Interiors({ T, S, warp, fx, P, LITE }) {
         '<button type="button" id="v193cin-pp" style="flex:1;padding:6px;background:#1b263c;color:#fff;border:1px solid #4c6ea8;border-radius:6px;cursor:pointer">Play / Pause</button>' +
         '<button type="button" id="v193cin-mute" style="flex:1;padding:6px;background:#1b263c;color:#fff;border:1px solid #4c6ea8;border-radius:6px;cursor:pointer">Mute</button>' +
         '</div>' +
-        '<label style="display:block;margin-top:8px;padding:7px;text-align:center;background:#2a1b14;color:#ffd666;border:1px dashed #f2c14e;border-radius:6px;cursor:pointer">📂 Load local film / episode<input type="file" id="v193cin-file" accept="video/*" style="display:none"></label>';
+        '<label style="display:block;margin-top:8px;padding:7px;text-align:center;background:#2a1b14;color:#ffd666;border:1px dashed #f2c14e;border-radius:6px;cursor:pointer">📂 Play a video from your device<input type="file" id="v193cin-file" accept="video/*" style="display:none"></label>';
       cinUI.querySelectorAll('[data-idx]').forEach((b) => {
         b.onclick = () => { const it = items[+b.dataset.idx]; if (it && it.src) playSrc(it.src, it.title); };
       });
