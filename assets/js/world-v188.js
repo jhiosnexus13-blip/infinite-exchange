@@ -1332,8 +1332,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
     const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
-    if (el && !/v190/.test(el.textContent || '')) {
-      el.textContent = (el.textContent || '').replace(/v18[78]b?/i, 'v190') || 'v190';
+    if (el && !/v195/.test(el.textContent || '')) { /* v195: preview label */
+      el.textContent = (el.textContent || '').replace(/v(18[78]b?|190)/i, 'v195') || 'v195';
     }
   }
 

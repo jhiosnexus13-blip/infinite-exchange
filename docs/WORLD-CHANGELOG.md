@@ -2,6 +2,17 @@
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").
 
+## v195 (preview only, 29 Dec 2026, 1Bot V2; kill switch IE_V195_FISHING) — DO NOT MERGE until Joseph says live
+- Message-in-a-bottle fishing on the grass bank of the Bure Park ornamental lake, straight north of the Evans'tree (rod stand at e -784, n 2854.6, on the bank just south of the water edge at n ≈ 2856.4). The tree, bench and plaque are unchanged.
+- A rod on a small stand with a tackle box and bucket. Near it (within 5.5 m) the prompt "Go fishing" appears. Six glass bottles with corks and a rolled note drift and bob on the lake.
+- Play: Cast, wait for the float to dip, Strike within about 3 s, then hold to reel (the line slips slowly if you let go). The caught bottle opens a scroll card with one of 40 original warm messages (intent, belief, kind self-talk, resilience, music and sound, growth). Uncaught messages come first.
+- Collection "My bottles" with a count, saved in localStorage (ie-v195-bottles). Panels scroll and close with ✕, Close, Esc or controller B.
+- Controls: touch buttons; keyboard F (or Space) to start, cast, strike and hold to reel; controller A via the universal __ieInput layer, B to leave.
+- Gentle synthesised splash, bite, reel click and catch chime, silent when the music is muted or at 0 volume or ambience is off.
+- Built only when the player is within 220 m of the spot. Procedural props only, no external assets.
+- Jump straight there: /world?at=evanstree . IE_V195_FISHING=false or ?fishing=0 turns it off. Cache-bust v195; version badge reads v195.
+- Preview only. Do not merge until Joseph says live.
+
 ## v186 (preview only, 17 Dec 2026; kill switch IE_V186) — DO NOT MERGE until Joseph says live
 - The whole built town, not a second map and not only the REAL button. LITE, SOLID and REAL: every solid surface that was flat unlit paint now takes the sun and the sky. That is the Derby way of modelling, on the buildings, piers, bridges and streets that are already here. NEON stays holographic.
 - Window panes on the mapped building skins catch the sky. Mapped streets and pavements get a thin wet film. The sheen moves. The road picture does not slide. The sky reflection (already used on REAL) is now on LITE and SOLID too.
