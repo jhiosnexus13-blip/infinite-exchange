@@ -16,7 +16,7 @@ export function initV184({ T, S, warp }) {
   if (window.IE_V184 === false) { info.off = true; return { info, update() {} }; }
   const prev = new WeakMap();
   const HULL = /Fishing_Boat|Speedboat|Rescue_Boat|Harbour_Tug/;
-  const spot = warp(-494.5, 452);
+  const spot = warp(-494.5, 452); /* v190: Market Gates parked bus removed at source */
   return { info, update() {
     const npc = S.getObjectByName('v80-npc');
     if (npc) for (const g of npc.children) {

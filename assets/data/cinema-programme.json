@@ -1,0 +1,4 @@
+{
+  "_readme": "Add your short films or mini-episodes to the 'items' array below. Each item needs { id, title, series, duration, src } where src is an MP4/WebM URL (CORS-enabled or in /assets/video/). Leave items empty when no films are published yet.",
+  "items": []
+}

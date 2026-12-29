@@ -33,7 +33,8 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
     g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('1952', 90, 40); g.fillText('2022', 1180, 40);
   });
   const an = 1.643, de = Math.cos(an), dn = Math.sin(an);
-  plane(queen, -1072 + de * 20, 956 + dn * 20, Math.atan2(de, -dn), 22, 3.1, 0.35);
+  /* v193f: the screen stood 20 m north of the concourse, straight across platforms 2-4. Moved to the station's east (road-side) front wall. */
+  plane(queen, -1053.0, 957.3, Math.PI / 2, 22, 3.1, 0.6);
   info.queen = true;
 
   /* Portuguese pavement, Christchurch piazza, King Street. About 30 m2. */
@@ -143,9 +144,9 @@ export function initV162({ T, S, warp, fx, P, LITE }) {
   const hang = new T.Mesh(new T.PlaneGeometry(4.2, 7), new T.MeshBasicMaterial({ map: ct, side: T.DoubleSide })); hang.position.set(-8.6, 5, -2); hang.rotation.y = Math.PI / 2; nave.add(hang);
   box(nave, 0x222, 0.08, 7.2, 0.08, -8.7, 5, -2);
 
+  /* v193: Great Yarmouth Minster interior moved to lazy-loaded world-v193-interiors.js (no duplicate room) */
   const doors = [
-    { key: 'mess', e: -536, n: -338, room: mess, x: -2400, z: -4200, face: 4 },
-    { key: 'minster', e: -668, n: 868, room: nave, x: -2900, z: -4200, face: 16 }
+    { key: 'mess', e: -536, n: -338, room: mess, x: -2400, z: -4200, face: 4 }
   ];
   doors.forEach(d => { const [x, z] = W(d.e, d.n); d.x0 = x; d.z0 = z; });
   let inside = null, busy = 0;

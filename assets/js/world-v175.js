@@ -117,6 +117,25 @@ export function initV175({ T, S, warp, fx, P, LITE }) {
         if (isOpen) clone.scale.set(2.55 / 2.96, 4.35 / 4.89, 1.0); else clone.scale.set(2.55 / 2.98, 1.0, 1.0);
         clone.position.y = 0;
         bus.add(clone);
+        /* v193: dynamic LED destination blind on front of GLB bus, updated per leg by v163 */
+        {
+          const bc = document.createElement('canvas'); bc.width = 512; bc.height = 96;
+          const bctx = bc.getContext('2d');
+          const btex = new T.CanvasTexture(bc); btex.colorSpace = T.SRGBColorSpace;
+          const paintBlind = (txt) => {
+            bctx.fillStyle = '#0d1014'; bctx.fillRect(0, 0, 512, 96);
+            bctx.strokeStyle = '#3a404a'; bctx.lineWidth = 4; bctx.strokeRect(2, 2, 508, 92);
+            bctx.fillStyle = '#ffcf54'; bctx.font = 'bold 42px ui-monospace, Arial, sans-serif';
+            bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+            bctx.fillText(String(txt || bus.userData.routeId || ''), 256, 48, 488);
+            btex.needsUpdate = true;
+          };
+          paintBlind(bus.userData.dest || bus.userData.routeId || '');
+          const blind = new T.Mesh(new T.PlaneGeometry(1.75, 0.34), new T.MeshBasicMaterial({ map: btex }));
+          blind.position.set(0, isOpen ? 2.52 : 2.58, isOpen ? 5.15 : 5.32);
+          bus.add(blind);
+          bus.userData.setBlind = paintBlind;
+        }
         bus.userData.seat = isOpen ? new T.Vector3(-0.35, 3.65, 2.3) : new T.Vector3(-0.42, 1.72, 2.5);
         bus.userData.realBusV175 = true; bus.visible = true;
         n++;

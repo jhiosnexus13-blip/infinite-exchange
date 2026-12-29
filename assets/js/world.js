@@ -517,7 +517,7 @@ addEventListener('orientationchange', relayout); if (window.visualViewport) visu
 let updateWorldFX = () => {};
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
 import('./world-v115-ui.js?v=157').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=188').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-fx.js?v=194').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
   .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));
@@ -554,9 +554,11 @@ function tick() {
   /* v109/v131: interiors sit kilometres off-map — distance boost made walk speed huge in v128 / special rooms
      (those flags were missing from the indoor check). ~45% of the plaza walk speed while indoors.
      Also tighten the camera far plane so the town cannot bleed through room walls. */
-  const indoors = !!(window.__ieInside || (window.__fx87 && window.__fx87.inside) || (window.__jhiosOffice && window.__jhiosOffice.inside) || (window.__fx128 && window.__fx128.inside) || (window.__b23 && window.__b23.inside));
+  const inOffice = !!(window.__jhiosOffice && window.__jhiosOffice.inside && !window.__jhiosOffice.crowFly);
+  const indoors = !!(window.__ieInside || (window.__fx87 && window.__fx87.inside) || inOffice || (window.__fx128 && window.__fx128.inside) || (window.__b23 && window.__b23.inside));
   const SPD = (gp.sprint ? 2 : 1) * MOVE * (indoors ? 0.45 : (1 + Math.min(5, Math.max(0, (Math.hypot(player.pos.x - PZ[0], player.pos.z - PZ[1]) - 60) / 40)))); // stroll in the lane plaza / rooms, cruise speed out in the real-scale town
-  if (indoors) { if (camera.userData._far == null) camera.userData._far = camera.far; if (camera.far !== 36) { camera.far = 36; camera.near = Math.min(camera.near, 0.1); camera.updateProjectionMatrix(); } }
+  const wantFar = inOffice ? 180 : 120;
+  if (indoors) { if (camera.userData._far == null) camera.userData._far = camera.far; if (camera.far !== wantFar) { camera.far = wantFar; camera.near = Math.min(camera.near, 0.1); camera.updateProjectionMatrix(); } }
   else if (camera.userData._far != null) { camera.far = camera.userData._far; camera.userData._far = null; camera.updateProjectionMatrix(); }
   if (window.__mapOpen) { mv = 0; st = 0; } // jump map overlay is up: no walking under it
   window.__footY = player.pos.y - 1.7; // v63: collide() uses it for height-banded solids (bridge decks / embankments)
@@ -589,6 +591,8 @@ function tick() {
 }
 renderer.setAnimationLoop(tick);
 document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden ? null : tick));
+/* v194: pause the world loop while the full-screen arcade overlay is open */
+window.__ieWorldLoop = (on) => renderer.setAnimationLoop(on && !document.hidden ? tick : null);
 /* test/debug hook (read-only snapshot) */
 window.__world = { get player() { return player; }, face(lane) { const m = clickables.find(o => o.userData.id === lane); player.pos.set(m.position.x, 1.7, m.position.z + 14); player.yaw = 0; player.pitch = 0.15; }, project(lane) { const m = clickables.find(o => o.userData.id === lane); const v = m.position.clone().project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, visible: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 }; }, goto(x, z, yaw = 0, pitch = 0) { player.pos.set(x, 1.7, z); player.yaw = yaw; player.pitch = pitch; }, get low() { return LOW; }, get lite() { return LITE; }, get state() { return { x: player.pos.x, z: player.pos.z, yaw: player.yaw, pitch: player.pitch }; } };
 

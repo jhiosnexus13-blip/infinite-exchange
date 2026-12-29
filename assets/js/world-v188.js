@@ -211,13 +211,141 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     return d * d * (3 - 2 * d);
   }
 
+  /* v190: Real Great Yarmouth Sun & phase-shaded Moon discs pinned inside far plane (zero grey-disc clipping at any CAM.far) */
+  let sunDisc = null, moonDisc = null, lastMoonPhase = -1;
+  function pinFarMat(mat) {
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999990;');
+    };
+    mat.customProgramCacheKey = () => 'v190-celestial-far';
+    return mat;
+  }
+  function makeSunTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grd.addColorStop(0.0, 'rgba(255,254,240,1.0)');
+    grd.addColorStop(0.18, 'rgba(255,246,205,0.95)');
+    grd.addColorStop(0.35, 'rgba(255,226,155,0.38)');
+    grd.addColorStop(0.7, 'rgba(255,205,120,0.08)');
+    grd.addColorStop(1.0, 'rgba(255,200,110,0.0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx;
+  }
+  const moonCanvas = document.createElement('canvas'); moonCanvas.width = 128; moonCanvas.height = 128;
+  const moonTex = new T.CanvasTexture(moonCanvas); moonTex.colorSpace = T.SRGBColorSpace;
+  function paintMoonPhase(phase) {
+    const g = moonCanvas.getContext('2d'); g.clearRect(0, 0, 128, 128);
+    const cx = 64, cy = 64, r = 34;
+    // Soft moonlight halo
+    const halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, 64);
+    halo.addColorStop(0, 'rgba(210,224,245,0.22)'); halo.addColorStop(1, 'rgba(210,224,245,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, 128, 128);
+    // Render illuminated fraction pixel-accurately in northern hemisphere orientation
+    const id = g.getImageData(0, 0, 128, 128);
+    const d = id.data;
+    const ang = phase * Math.PI * 2;
+    const sx = Math.sin(ang), sz = -Math.cos(ang); // phase=0.5 (full) -> sz=+1
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const nx = (x - cx) / r, ny = (y - cy) / r;
+        const rr = nx * nx + ny * ny;
+        if (rr > 1) continue;
+        const nz = Math.sqrt(Math.max(0, 1 - rr));
+        const lit = Math.max(0, Math.min(1, (nx * sx + nz * sz) * 3.2 + 0.12));
+        // Subtle lunar maria pattern
+        const maria = 0.84 + 0.14 * Math.sin(nx * 4.2 + ny * 2.1) * Math.cos(ny * 3.7 - nx * 1.9);
+        const br = (0.07 + 0.93 * lit) * maria;
+        const edge = Math.min(1, (1 - Math.sqrt(rr)) * 14);
+        const idx = (y * 128 + x) * 4;
+        d[idx] = Math.min(255, Math.round(244 * br));
+        d[idx + 1] = Math.min(255, Math.round(240 * br));
+        d[idx + 2] = Math.min(255, Math.round(226 * br));
+        d[idx + 3] = Math.min(255, Math.round(255 * edge * (0.18 + 0.82 * lit)));
+      }
+    }
+    g.putImageData(id, 0, 0);
+    moonTex.needsUpdate = true;
+  }
+  let cloudVeil = null;
+  function ensureCloudVeil() {
+    if (cloudVeil || !skyDome || !skyDome.material || !skyDome.material.map) return;
+    const mat = skyDome.material.clone();
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mat.depthTest = true;
+    mat.side = T.BackSide;
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh) => {
+      if (prev) prev(sh);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        float v190lum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float v190mx = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+        float v190mn = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b));
+        float v190cloud = smoothstep(0.28, 0.62, v190lum) * (1.0 - smoothstep(0.22, 0.55, v190mx - v190mn));
+        if (v190cloud < 0.08) discard;
+        gl_FragColor.a = clamp(v190cloud * 1.15, 0.0, 1.0);`);
+    };
+    mat.customProgramCacheKey = () => 'v190-cloud-veil';
+    mat.needsUpdate = true;
+    cloudVeil = new T.Mesh(skyDome.geometry, mat);
+    cloudVeil.name = 'v190-cloud-veil';
+    cloudVeil.renderOrder = -8;
+    cloudVeil.frustumCulled = false;
+    root.add(cloudVeil);
+  }
+  function ensureCelestials() {
+    if (sunDisc) return;
+    const sm = pinFarMat(new T.MeshBasicMaterial({ map: makeSunTexture(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+    sunDisc = new T.Mesh(new T.PlaneGeometry(220, 220), sm);
+    sunDisc.name = 'v190-sun-disc'; sunDisc.renderOrder = -9; sunDisc.frustumCulled = false;
+    root.add(sunDisc);
+    const mm = pinFarMat(new T.MeshBasicMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    moonDisc = new T.Mesh(new T.PlaneGeometry(115, 115), mm);
+    moonDisc.name = 'v190-moon-disc'; moonDisc.renderOrder = -9; moonDisc.frustumCulled = false;
+    root.add(moonDisc);
+  }
+  function updateCelestials() {
+    ensureCelestials();
+    ensureCloudVeil();
+    if (cloudVeil && skyDome) { cloudVeil.position.copy(skyDome.position); cloudVeil.rotation.copy(skyDome.rotation); cloudVeil.visible = skyDome.visible && gfx() !== 'neon'; }
+    const lvl = gfx();
+    const show = lvl !== 'neon' && !(window.__fx87 && window.__fx87.inside === 'viper');
+    if (!show || !CAM) { sunDisc.visible = false; moonDisc.visible = false; return; }
+    const E = fx.env && fx.env.state;
+    const cover = E && E.wx ? Math.min(1, Math.max(0, +E.cloud || 0)) : 0;
+    const sDir = fx.sunDir, mDir = fx.moonDir, astro = fx.astro;
+    if (sDir && sDir.y > -0.04) {
+      sunDisc.visible = true;
+      sunDisc.position.copy(CAM.position).addScaledVector(sDir, 1400);
+      sunDisc.quaternion.copy(CAM.quaternion);
+      const hor = Math.min(1, Math.max(0, (sDir.y + 0.04) / 0.14));
+      sunDisc.material.opacity = hor * (1 - 0.65 * cover);
+    } else {
+      sunDisc.visible = false;
+    }
+    if (mDir && mDir.y > -0.04) {
+      const ph = astro && typeof astro.moonPhase === 'number' ? astro.moonPhase : 0.5;
+      if (Math.abs(ph - lastMoonPhase) > 0.01) { lastMoonPhase = ph; paintMoonPhase(ph); }
+      moonDisc.visible = true;
+      moonDisc.position.copy(CAM.position).addScaledVector(mDir, 1400);
+      moonDisc.quaternion.copy(CAM.quaternion);
+      const hor = Math.min(1, Math.max(0, (mDir.y + 0.04) / 0.14));
+      const day = skyDay();
+      moonDisc.material.opacity = hor * (0.28 + 0.72 * (1 - day)) * (1 - 0.55 * cover);
+    } else {
+      moonDisc.visible = false;
+    }
+  }
+
+  let skyAppliedOnce = false;
   function applySky() {
     const lvl = gfx();
-    /* v188c: the HDRI dome stays up at night too; its shader blends it to a dark navy night sky from the real GY day value. */
+    /* v190: consistent environmentIntensity (eliminates the 2.0s 2.5x brightness flash between applySky and update) */
     const wantHdri = envTex && skyDome && (lvl === 'real' || lvl === 'solid');
     if (wantHdri) {
       if (S.environment !== envTex) S.environment = envTex;
-      if ('environmentIntensity' in S) S.environmentIntensity = (lvl === 'real' ? 1.05 : 0.85) * (0.07 + 0.93 * skyDay());
+      if ('environmentIntensity' in S) S.environmentIntensity = (lvl === 'real' ? 0.42 : 0.28) * (0.12 + 0.88 * skyDay());
       skyDome.visible = true;
       if (CAM && CAM.position) skyDome.position.copy(CAM.position);
       if (fx.skyMesh) fx.skyMesh.visible = false;
@@ -230,6 +358,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (fx.skyMesh) fx.skyMesh.visible = true;
       }
     }
+    skyAppliedOnce = true;
     lastGfx = lvl;
   }
 
@@ -357,7 +486,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     carsPlaced = true;
     const sedans = carProtos.filter(c => !c.van);
     const vans = carProtos.filter(c => c.van);
-    const cap = phone ? 55 : LITE ? 70 : 120;
+    /* v190: keep genuinely parked cars well-spaced, leaving room for circulating town traffic */
+    const cap = phone ? 30 : LITE ? 42 : 58;
     // Keep cars well spaced (>= 12 m apart) and away from road centrelines / junctions
     const chosen = [];
     const step = Math.max(1, Math.floor(spots.length / (cap * 2)));
@@ -379,6 +509,160 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       carGrp.add(clone);
     }
     info.cars = chosen.length;
+  }
+
+  /* ---------------- 3b. v190 Circulating Town Traffic (UK drive-on-left, OSM roads, bridge heights, near-player pool) ---------------- */
+  const trafficGrp = new T.Group(); trafficGrp.name = 'v190-traffic'; root.add(trafficGrp);
+  const trafficPool = [];
+  let trafficRoads = null;
+  let trafficReady = false;
+  const roadYCar = (x, z) => {
+    for (const f of window.__groundParts || []) {
+      try { const v = f(x, z, 14); if (v != null) return v; } catch (_) {}
+    }
+    return 0;
+  };
+  function buildTrafficRoads() {
+    if (trafficRoads) return trafficRoads;
+    const raw = fx.v121Data && fx.v121Data.roads;
+    if (!raw || !raw.length) return null;
+    const list = [];
+    for (const row of raw) {
+      const cls = row[0] | 0, flags = row[1] | 0, flat = row[4];
+      if (cls < 2 || !flat || flat.length < 4) continue;
+      const pts = [];
+      let len = 0;
+      for (let i = 0; i < flat.length; i += 2) {
+        const w = warp(flat[i], flat[i + 1]);
+        if (pts.length) len += Math.hypot(w.x - pts[pts.length - 1].x, w.z - pts[pts.length - 1].z);
+        pts.push({ x: w.x, z: w.z });
+      }
+      if (len < 42) continue;
+      // Precompute cumulative distances & midpoint for fast near-player lookup
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+      const mid = pts[pts.length >> 1];
+      const oneway = !!(flags & 2);
+      const speed = cls >= 5 ? 11.5 : cls === 4 ? 9.8 : cls === 3 ? 8.2 : 6.6;
+      list.push({ pts, cum, len, mx: mid.x, mz: mid.z, oneway, cls, speed });
+    }
+    trafficRoads = list;
+    return list;
+  }
+  function sampleRoad(r, s) {
+    s = Math.max(0, Math.min(r.len, s));
+    let lo = 0, hi = r.cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.cum[m] <= s) lo = m; else hi = m; }
+    const a = r.pts[lo], b = r.pts[hi], f = (s - r.cum[lo]) / ((r.cum[hi] - r.cum[lo]) || 1);
+    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+  }
+  function spawnTrafficCar(car, px, pz, seed) {
+    if (!trafficRoads || !trafficRoads.length) return false;
+    // Find drivable roads within 50..250 m of the player
+    const near = [];
+    for (let i = 0; i < trafficRoads.length; i++) {
+      const r = trafficRoads[i];
+      const d = Math.hypot(r.mx - px, r.mz - pz);
+      if (d > 28 && d < 260) near.push(r);
+    }
+    const pool = near.length ? near : trafficRoads;
+    const r = pool[Math.abs(Math.floor(seed * 9301 + 49297)) % pool.length];
+    const dir = r.oneway ? 1 : ((seed & 1) ? 1 : -1);
+    car.road = r;
+    car.dir = dir;
+    car.s = dir > 0 ? (r.len * (0.05 + ((seed * 17) % 60) / 100)) : (r.len * (0.95 - ((seed * 17) % 60) / 100));
+    car.speed = r.speed * (0.85 + ((seed * 13) % 30) / 100);
+    car.smYaw = null; car.smPitch = 0; car.smY = null;
+    return true;
+  }
+  function ensureTraffic() {
+    if (trafficReady || !carProtos || !carProtos.length) return;
+    if (!buildTrafficRoads() || !trafficRoads.length) return;
+    trafficReady = true;
+    const count = phone ? 16 : LITE ? 22 : 32;
+    const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
+    for (let i = 0; i < count; i++) {
+      const proto = carProtos[i % carProtos.length];
+      const mesh = proto.wrap.clone(true);
+      mesh.traverse(o => { if (o.isMesh) { o.castShadow = !phone; o.receiveShadow = true; } });
+      trafficGrp.add(mesh);
+      const car = { mesh, road: null, s: 0, dir: 1, speed: 8, smYaw: null, smPitch: 0, smY: null, x: 0, z: 0, seed: i + 1 };
+      spawnTrafficCar(car, px, pz, i * 7 + 3);
+      trafficPool.push(car);
+    }
+    info.traffic = trafficPool.length;
+  }
+  let trafficRespawnIdx = 0;
+  function stepTraffic(dt) {
+    if (!trafficReady) ensureTraffic();
+    if (!trafficPool.length) return;
+    const show = gfx() !== 'neon';
+    trafficGrp.visible = show;
+    if (!show) return;
+    const dtC = Math.min(dt, 0.06);
+    const px = P && P.pos ? P.pos.x : 0, pz = P && P.pos ? P.pos.z : 0;
+    const kYaw = 1 - Math.exp(-dtC * 7.0);
+    const kY = 1 - Math.exp(-dtC * 12.0);
+    for (let i = 0; i < trafficPool.length; i++) {
+      const c = trafficPool[i];
+      if (!c.road) continue;
+      // Simple headway check against other traffic cars to keep spacing natural
+      let slow = 1;
+      for (let j = 0; j < trafficPool.length; j++) {
+        if (i === j) continue;
+        const o = trafficPool[j];
+        const ddx = o.x - c.x, ddz = o.z - c.z;
+        const d2 = ddx * ddx + ddz * ddz;
+        if (d2 < 121 && c.smYaw != null) {
+          const fwd = ddx * Math.sin(c.smYaw) + ddz * Math.cos(c.smYaw);
+          if (fwd > 0 && fwd < 10.5) { slow = Math.min(slow, Math.max(0.15, (fwd - 4.5) / 6)); }
+        }
+      }
+      c.s += c.dir * c.speed * slow * dtC;
+      if (c.s < 2 || c.s > c.road.len - 2) {
+        // Turn around smoothly or recycle onto a road near the player
+        if (Math.hypot(c.x - px, c.z - pz) > 220) {
+          spawnTrafficCar(c, px, pz, ++trafficRespawnIdx * 11 + i);
+        } else if (!c.road.oneway) {
+          c.dir = -c.dir;
+          c.s = Math.max(2, Math.min(c.road.len - 2, c.s));
+        } else {
+          c.s = 2;
+        }
+      }
+      const pC = sampleRoad(c.road, c.s);
+      const pF = sampleRoad(c.road, c.s + c.dir * 2.4);
+      const pR = sampleRoad(c.road, c.s - c.dir * 2.4);
+      const dx = pF.x - pR.x, dz = pF.z - pR.z, dl = Math.hypot(dx, dz) || 1;
+      // UK drive on the LEFT: left of forward (dx, dz) in XZ (+X east, -Z north) is (dz/dl, -dx/dl)
+      const laneOff = c.road.oneway ? 0 : (c.road.cls >= 3 ? 1.65 : 1.35);
+      const lx = (dz / dl) * laneOff, lz = (-dx / dl) * laneOff;
+      const wx = pC.x + lx, wz = pC.z + lz;
+      c.x = wx; c.z = wz;
+      const distP = Math.hypot(wx - px, wz - pz);
+      if (distP > 290) {
+        spawnTrafficCar(c, px, pz, ++trafficRespawnIdx * 13 + i);
+        continue;
+      }
+      const yF = roadYCar(pF.x + lx, pF.z + lz);
+      const yR = roadYCar(pR.x + lx, pR.z + lz);
+      const yC = roadYCar(wx, wz);
+      const tY = Math.max(yC, (yF + yR) * 0.5);
+      const tYaw = Math.atan2(dx, dz);
+      const tPitch = Math.max(-0.22, Math.min(0.22, -Math.atan2(yF - yR, 4.8)));
+      if (c.smYaw == null) { c.smYaw = tYaw; c.smPitch = tPitch; c.smY = tY; }
+      else {
+        let dy = tYaw - c.smYaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        c.smYaw += dy * kYaw;
+        c.smPitch += (tPitch - c.smPitch) * kYaw;
+        c.smY += (tY - c.smY) * kY;
+      }
+      c.mesh.position.set(wx, c.smY, wz);
+      c.mesh.rotation.order = 'YXZ';
+      c.mesh.rotation.y = c.smYaw;
+      c.mesh.rotation.x = c.smPitch;
+    }
   }
 
   /* ---------------- 4. ONE People Layer: CC0 Quaternius Rigged Animated Humanoid GLBs ---------------- */
@@ -440,6 +724,20 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   };
   const npcModels = {};
   let sharedClips = null;
+  let srcBindPose = null;
+  const retargetCache = new Map();
+  function captureBindPose(rootObj) {
+    rootObj.updateMatrixWorld(true);
+    const map = new Map();
+    const wp = new T.Quaternion();
+    rootObj.traverse((o) => {
+      if (!o.name) return;
+      if (o.parent) o.parent.getWorldQuaternion(wp);
+      else wp.identity();
+      map.set(o.name, { local: o.quaternion.clone(), parentWorld: wp.clone() });
+    });
+    return map;
+  }
   const animWalkers = [];
   let walkersPlanned = false;
   info.walkerModels = {};
@@ -471,7 +769,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     // Market Gates open apron & paved walkways
     [-512, 444, -496, 444], [-510, 462, -496, 462], [-506, 434, -504, 476], [-494, 438, -494, 468],
     // Regent Rd clear pedestrian spine (clear of #443/#446)
-    [-485, 380, -420, 380], [-455, 382, -395, 382],
+    [-485, 386.4, -420, 386.4], [-455, 386.8, -395, 386.8],
     // Seafront / Britannia Pier clear deck edges (y=1.5, clear of #598) & Marine Parade promenades (off carriageway)
     [205, 518.5, 305, 518.5, 1.5], [215, 503.5, 295, 503.5, 1.5], [28.5, 480, 25.0, 360], [13.5, 460, 10.5, 320],
     // Sturdee Avenue pavements (east & west kerb)
@@ -486,7 +784,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   // Dedicated chatting pairs (e, n, facing angle) & phone idlers
   const CHAT_PAIRS = [
-    [-500, 446, 0.3], [-440, 381, 0.8], [26.5, 415, 1.4], [-86, 2404, 0.5]
+    [-500, 446, 0.3], [-440, 386.6, 0.8], [26.5, 415, 1.4], [-86, 2404, 0.5]
   ];
   const PHONE_IDLERS = [
     [-503, 456, 1.2], [27.0, 450, -1.3], [-131, 2472, 0.4], [-789, 2838, 0.1]
@@ -582,28 +880,57 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
     const nodeNames = new Set();
     clone.traverse(o => { if (o.name) nodeNames.add(o.name); });
+    const tgtBind = modelKey !== 'woman-casual' ? captureBindPose(entry.scene) : null;
     const fitClip = (clip) => {
       if (!clip) return clip;
-      /* v188f: keep ONLY .quaternion rotation tracks so woman-casual metre-scale .position tracks never explode cm-scale (scale=100) man/woman-formal armatures into 100x giant stretched beings */
+      const cacheKey = clip.name + '|' + modelKey;
+      if (retargetCache.has(cacheKey)) return retargetCache.get(cacheKey);
+      /* v193: retarget woman-casual quaternion tracks into each target skeleton's bind frame
+         so man-casual/man-suit/man-worker/woman-formal limbs swing forward/backward naturally, never backwards/sideways. */
       const tracks = [];
+      const qSrc = new T.Quaternion(), qDelta = new T.Quaternion(), qOut = new T.Quaternion();
+      const qRel = new T.Quaternion(), qRelInv = new T.Quaternion(), qSrcRestInv = new T.Quaternion();
       for (const tr of clip.tracks) {
         const dot = tr.name.lastIndexOf('.');
         const node = dot > 0 ? tr.name.slice(0, dot) : tr.name;
         const prop = dot > 0 ? tr.name.slice(dot + 1) : '';
         if (prop !== 'quaternion') continue;
-        if (nodeNames.has(node)) { tracks.push(tr); continue; }
-        const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
-        if (alt !== node && nodeNames.has(alt)) { const cTr = tr.clone(); cTr.name = alt + '.' + prop; tracks.push(cTr); }
+        let tgtNode = nodeNames.has(node) ? node : null;
+        if (!tgtNode) {
+          const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
+          if (alt !== node && nodeNames.has(alt)) tgtNode = alt;
+        }
+        if (!tgtNode) continue;
+        if (!tgtBind || !srcBindPose || !srcBindPose.has(node) || !tgtBind.has(tgtNode)) {
+          const cTr = tr.clone(); cTr.name = tgtNode + '.quaternion'; tracks.push(cTr); continue;
+        }
+        const sb = srcBindPose.get(node), tb = tgtBind.get(tgtNode);
+        qSrcRestInv.copy(sb.local).invert();
+        qRel.copy(tb.parentWorld).invert().multiply(sb.parentWorld);
+        qRelInv.copy(qRel).invert();
+        const vals = new Float32Array(tr.values.length);
+        for (let k = 0; k < tr.values.length; k += 4) {
+          qSrc.set(tr.values[k], tr.values[k + 1], tr.values[k + 2], tr.values[k + 3]);
+          qDelta.copy(qSrc).multiply(qSrcRestInv);
+          qOut.copy(qRel).multiply(qDelta).multiply(qRelInv).multiply(tb.local).normalize();
+          vals[k] = qOut.x; vals[k + 1] = qOut.y; vals[k + 2] = qOut.z; vals[k + 3] = qOut.w;
+        }
+        tracks.push(new T.QuaternionKeyframeTrack(tgtNode + '.quaternion', tr.times.slice(), vals));
       }
-      return new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      const out = new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      retargetCache.set(cacheKey, out);
+      return out;
     };
     const mixer = new T.AnimationMixer(clone);
     const walkAct = mixer.clipAction(fitClip(sharedClips.walk));
     const idleAct = mixer.clipAction(fitClip((w.arch.elder || w.idx % 2 === 0) ? sharedClips.idleNeutral : sharedClips.idle));
     const chatAct = mixer.clipAction(fitClip((w.idx % 2 === 0 && sharedClips.interact) ? sharedClips.interact : sharedClips.idle));
 
-    const pace = w.isKid ? 1.28 : (w.arch.elder ? 0.78 : (0.88 + f1 * 0.24));
+    /* v190: match walk animation cadence to ground speed (w.sp) so feet never slide */
+    const baseSp = w.sp || (w.isKid ? 0.95 : 1.15);
+    const pace = w.isKid ? Math.max(0.85, Math.min(1.45, baseSp / 0.85)) : Math.max(0.65, Math.min(1.35, baseSp / 1.20));
     walkAct.timeScale = pace;
+    w.poseW = (w.kind === 'phone' || w.kind === 'chat') ? 1 : 0;
     walkAct.time = (w.idx * 0.47) % (sharedClips.walk.duration || 1);
     idleAct.time = (w.idx * 0.61) % (sharedClips.idle.duration || 1);
     chatAct.timeScale = 0.85;
@@ -715,6 +1042,21 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         ax: wx, az: wz, bx: wx, bz: wz, fixY: null, t: 0, dir: 1, sp: 0, yaw, ph: idx * 2.1
       });
     }
+    // 4. v193: Player-proximity pavement walker pool (recycled near player so town always feels alive without spawning hundreds)
+    const roamCount = phone ? 10 : LITE ? 14 : 18;
+    for (let r = 0; r < roamCount; r++) {
+      const arch = ARCHETYPES[(idx + r) % ARCHETYPES.length];
+      const baseSp = arch.elder ? (0.76 + (r % 3) * 0.06) : (1.02 + (r % 5) * 0.09);
+      animWalkers.push({
+        idx: idx++,
+        kind: 'walk', roam: true, state: 'walk', stateT: 11.0 + (r % 6) * 2.4,
+        arch, targetModel: arch.key, isKid: false,
+        obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
+        ax: 0, az: 0, bx: 20, bz: 0, fixY: null,
+        t: (r * 0.19) % 1, dir: r % 2 ? 1 : -1,
+        sp: baseSp, ph: r * 2.7, needsRecycle: true
+      });
+    }
     info.walkers = animWalkers.length;
   }
 
@@ -726,6 +1068,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     npcModels[key] = { scene: gl.scene, refH };
     info.walkerModels[key] = true;
 
+    if (key === 'woman-casual' && !srcBindPose) srcBindPose = captureBindPose(gl.scene);
     if (!sharedClips && gl.animations && gl.animations.length) {
       const byName = (n) => gl.animations.find(a => a.name === n);
       sharedClips = {
@@ -764,6 +1107,65 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   });
 
   let walkClock = 0;
+
+  function snapOffRoad(x, z) {
+    const D = window.__ieFx && window.__ieFx.v121Data;
+    if (!D || !D.roads) return [x, z];
+    let best = null;
+    for (const road of D.roads) {
+      const cls = road[0], width = road[1], pts = road[4];
+      if (cls < 1 || !pts) continue;
+      const hw = width / 2;
+      for (let i = 0; i < pts.length - 2; i += 2) {
+        const ax = pts[i], an = pts[i + 1], bx = pts[i + 2], bn = pts[i + 3];
+        const az = -an, bz = -bn;
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        let t = ((x - ax) * dx + (z - az) * dz) / L2;
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + dx * t, pz = az + dz * t;
+        const d = Math.hypot(x - px, z - pz);
+        if (d < hw + 0.15 && (!best || d < best.d)) best = { d, px, pz, dx, dz, hw, L: Math.sqrt(L2) };
+      }
+    }
+    if (!best) return [x, z];
+    let nx = -best.dz / best.L, nz = best.dx / best.L;
+    const side = ((x - best.px) * nx + (z - best.pz) * nz) >= 0 ? 1 : -1;
+    const off = best.hw + 1.35;
+    return [best.px + nx * side * off, best.pz + nz * side * off];
+  }
+
+  function recycleRoamWalker(w, px, pz) {
+    const roads = fx.roads || [];
+    const cands = [];
+    for (let i = 0; i < roads.length; i++) {
+      const road = roads[i];
+      const cls = road[0], width = road[1], pts = road[4];
+      if (cls < 1 || !pts || pts.length < 4) continue;
+      for (let j = 0; j < pts.length - 2; j += 2) {
+        const ax = pts[j], az = -pts[j + 1], bx = pts[j + 2], bz = -pts[j + 3];
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const d = Math.hypot(mx - px, mz - pz);
+        if (d >= 26 && d <= 115) {
+          const L = Math.hypot(bx - ax, bz - az);
+          if (L >= 10) cands.push([ax, az, bx, bz, width, L]);
+        }
+      }
+    }
+    if (!cands.length) return false;
+    const pick = cands[(w.idx * 7 + Math.floor(walkClock * 3)) % cands.length];
+    const [ax, az, bx, bz, width, L] = pick;
+    const nx = -(bz - az) / L, nz = (bx - ax) / L;
+    const side = (w.idx % 2 === 0) ? 1 : -1;
+    const off = width * 0.5 + 1.45;
+    const [sax, saz] = snapOffRoad(ax + nx * side * off, az + nz * side * off);
+    const [sbx, sbz] = snapOffRoad(bx + nx * side * off, bz + nz * side * off);
+    w.ax = sax; w.az = saz; w.bx = sbx; w.bz = sbz;
+    w.t = 0.15 + ((w.idx * 0.37) % 0.7);
+    w.dir = (w.idx % 2 === 0) ? 1 : -1;
+    w.curYaw = null; w.snap = null; w.needsRecycle = false;
+    return true;
+  }
+
   function stepWalkers(dt) {
     if (!animWalkers.length) return;
     const lvl = gfx();
@@ -780,18 +1182,22 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       if (!w.obj) continue;
       let x = w.ax, z = w.az, yaw = w.yaw || 0;
       if (w.kind === 'walk') {
+        if (w.roam) {
+          const md = Math.hypot((w.ax + w.bx) * 0.5 - px, (w.az + w.bz) * 0.5 - pz);
+          if (w.needsRecycle || md > 140) recycleRoamWalker(w, px, pz);
+        }
         w.stateT -= dStep;
         if (w.stateT <= 0) {
           if (w.state === 'walk') {
             w.state = (i % 3 === 0) ? 'idle_phone' : 'idle_stand';
             w.stateT = 4.0 + (i % 4) * 1.4;
-            w.walkAct.fadeOut(0.35);
-            w.idleAct.reset().fadeIn(0.35).play();
+            w.idleAct.reset().setEffectiveWeight(1).play();
+            w.walkAct.crossFadeTo(w.idleAct, 0.4, false);
           } else {
             w.state = 'walk';
             w.stateT = 10.0 + (i % 6) * 3.0;
-            w.idleAct.fadeOut(0.35);
-            w.walkAct.reset().fadeIn(0.35).play();
+            w.walkAct.reset().setEffectiveWeight(1).play();
+            w.idleAct.crossFadeTo(w.walkAct, 0.4, false);
           }
         }
         const L = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1;
@@ -802,8 +1208,15 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
         x = w.ax + (w.bx - w.ax) * w.t;
         z = w.az + (w.bz - w.az) * w.t;
-        yaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
-        w.curX = x; w.curZ = z; w.curYaw = yaw;
+        const targetYaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
+        if (w.curYaw == null) w.curYaw = targetYaw;
+        else {
+          let dy = targetYaw - w.curYaw;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          w.curYaw += dy * (1 - Math.exp(-dStep * 6.5));
+        }
+        yaw = w.curYaw;
+        w.curX = x; w.curZ = z;
       } else if (w.kind === 'kid' && w.parent) {
         const p = w.parent;
         yaw = p.curYaw || 0;
@@ -824,6 +1237,10 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       }
       const dist = Math.hypot(x - px, z - pz);
       w.obj.visible = true;
+      if (w.fixY == null) {
+        if (!w.snap || Math.hypot(x - w.snap.x, z - w.snap.z) > 0.45) { const sn = snapOffRoad(x, z); w.snap = { x, z, ox: sn[0], oz: sn[1] }; }
+        x = w.snap.ox; z = w.snap.oz;
+      }
       const y = w.fixY != null ? w.fixY : gAt(x, z);
       w.obj.position.set(x, y, z);
       w.obj.rotation.y = yaw;
@@ -846,14 +1263,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           head.rotation.x += Math.sin(walkClock * 0.4 + w.ph * 1.7) * 0.04;
         }
       }
-      if (uArmR && fArmR) {
+      /* v190: smoothly damped anatomical arm pose so limbs never snap or clip into torso */
+      const wantPose = (w.state === 'phone' || w.state === 'idle_phone' || w.state === 'chat') ? 1 : 0;
+      w.poseW = (w.poseW || 0) + (wantPose - (w.poseW || 0)) * (1 - Math.exp(-dStep * 5.0));
+      if (uArmR && fArmR && w.poseW > 0.01) {
         if (w.state === 'phone' || w.state === 'idle_phone') {
-          uArmR.rotation.x += -0.85;
-          fArmR.rotation.x += -1.05;
+          uArmR.rotation.x += -0.52 * w.poseW;
+          fArmR.rotation.x += -0.72 * w.poseW;
         } else if (w.state === 'chat') {
-          const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph));
-          uArmR.rotation.x += -0.35 * gest;
-          fArmR.rotation.x += -0.50 * gest;
+          const gest = Math.max(0, Math.sin(walkClock * 1.7 + w.ph)) * w.poseW;
+          uArmR.rotation.x += -0.28 * gest;
+          fArmR.rotation.x += -0.40 * gest;
         }
       }
     }
@@ -912,8 +1332,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
     const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
-    if (el && !/v188/.test(el.textContent || '')) {
-      el.textContent = (el.textContent || '').replace(/v187b?/i, 'v188') || 'v188';
+    if (el && !/v190/.test(el.textContent || '')) {
+      el.textContent = (el.textContent || '').replace(/v18[78]b?/i, 'v190') || 'v190';
     }
   }
 
@@ -934,13 +1354,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   function etFlash(msg) { if (!et.prompt) return; et.prompt.textContent = msg; clearTimeout(etFlashT); etFlashT = setTimeout(() => { etFlashT = 0; if (et.prompt) et.prompt.textContent = etReadLabel(); }, 1600); }
 
   function etPlaqueTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
-    g.fillStyle = '#8d7a55'; g.fillRect(0, 0, 512, 320);
-    g.fillStyle = '#b59a63'; g.fillRect(14, 14, 484, 292);
-    g.strokeStyle = '#5e4d30'; g.lineWidth = 8; g.strokeRect(18, 18, 476, 284);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 620; const g = c.getContext('2d');
+    g.fillStyle = '#8d7a55'; g.fillRect(0, 0, 1024, 620);
+    g.fillStyle = '#b59a63'; g.fillRect(22, 22, 980, 576);
+    g.strokeStyle = '#5e4d30'; g.lineWidth = 12; g.strokeRect(30, 30, 964, 560);
     g.fillStyle = '#2a2114'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 62px Georgia, "Times New Roman", serif'; g.fillText("The Evans'tree", 256, 125);
-    g.font = 'italic 40px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 256, 215);
+    g.font = '700 108px Georgia, "Times New Roman", serif'; g.fillText("The Evans'tree", 512, 230, 900);
+    g.font = 'italic 72px Georgia, "Times New Roman", serif'; g.fillText('Where everything comes to mind', 512, 400, 900);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   }
 
@@ -969,13 +1389,13 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     /* v188e: proper lectern plaque: stone footing, short stone post, angled brass plate in a stone frame, facing the path (+z). */
     const stone = new T.MeshStandardMaterial({ color: 0x7d786d, roughness: 0.95 });
     const stoneDark = new T.MeshStandardMaterial({ color: 0x5d594f, roughness: 0.95 });
-    const foot = new T.Mesh(new T.BoxGeometry(0.9, 0.14, 0.62), stoneDark); foot.position.y = 0.07; pq.add(foot);
+    const foot = new T.Mesh(new T.BoxGeometry(1.35, 0.16, 0.78), stoneDark); foot.position.y = 0.07; pq.add(foot);
     const post = new T.Mesh(new T.BoxGeometry(0.34, 0.78, 0.26), stone); post.position.set(0, 0.14 + 0.39, -0.1); pq.add(post);
     const head = new T.Group(); head.position.set(0, 1.02, 0); head.rotation.x = -0.5; pq.add(head);
-    const frame = new T.Mesh(new T.BoxGeometry(1.22, 0.78, 0.07), stone); head.add(frame);
-    const face = new T.Mesh(new T.PlaneGeometry(1.1, 0.68), new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.55, metalness: 0.25 }));
-    face.position.z = 0.037; head.add(face);
-    for (const [bx, by] of [[-0.5, 0.29], [0.5, 0.29], [-0.5, -0.29], [0.5, -0.29]]) { const bolt = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 8), new T.MeshStandardMaterial({ color: 0x3a3326, metalness: 0.6, roughness: 0.4 })); bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, 0.04); head.add(bolt); }
+    const frame = new T.Mesh(new T.BoxGeometry(2.05, 1.26, 0.08), stone); head.add(frame);
+    const face = new T.Mesh(new T.PlaneGeometry(1.88, 1.12), new T.MeshStandardMaterial({ map: etPlaqueTexture(), roughness: 0.55, metalness: 0.25 }));
+    face.position.z = 0.048; head.add(face);
+    for (const [bx, by] of [[-0.88, 0.48], [0.88, 0.48], [-0.88, -0.48], [0.88, -0.48]]) { const bolt = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 8), new T.MeshStandardMaterial({ color: 0x3a3326, metalness: 0.6, roughness: 0.4 })); bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, 0.04); head.add(bolt); }
     g.add(pq);
     // prompt
     const pr = document.createElement('button'); pr.type = 'button'; pr.id = 'evanstree-prompt';
@@ -1009,6 +1429,64 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
   function removeEvansTreeFallback() { if (et.fallback) { et.group.remove(et.fallback); et.fallback = null; } }
 
+
+  function addEvansBlossom() {
+    if (!et.sway || et.blossom) return;
+    const g = new T.Group(); g.name = 'evanstree-blossom';
+    const geo = new T.SphereGeometry(0.22, 5, 4);
+    const pink = new T.MeshBasicMaterial({ color: 0xf3a0bc });
+    const white = new T.MeshBasicMaterial({ color: 0xfff4f7 });
+    const N = 420;
+    const pinkMesh = new T.InstancedMesh(geo, pink, N);
+    const whiteMesh = new T.InstancedMesh(geo, white, N);
+    pinkMesh.name = 'evanstree-blossom-pink'; whiteMesh.name = 'evanstree-blossom-white';
+    pinkMesh.frustumCulled = false; whiteMesh.frustumCulled = false;
+    const dummy = new T.Object3D();
+    let ip = 0, iw = 0;
+    for (let i = 0; i < N * 2; i++) {
+      const a = i * 2.399963;
+      const u = (i % 17) / 16;
+      const rad = 0.8 + u * 10.2 + (i % 5) * 0.22;
+      const y = 7.2 + ((i * 7) % 13) * 0.78 + Math.sin(i * 1.3) * 0.4;
+      const sc = 1.05 + (i % 4) * 0.22;
+      dummy.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad * 0.92);
+      dummy.scale.set(sc * 1.25, sc * 0.85, sc * 1.15);
+      dummy.rotation.set(0, a, 0);
+      dummy.updateMatrix();
+      if (i % 2 === 0) pinkMesh.setMatrixAt(ip++, dummy.matrix);
+      else whiteMesh.setMatrixAt(iw++, dummy.matrix);
+    }
+    pinkMesh.count = ip; whiteMesh.count = iw;
+    pinkMesh.instanceMatrix.needsUpdate = true; whiteMesh.instanceMatrix.needsUpdate = true;
+    g.add(pinkMesh); g.add(whiteMesh);
+    const flowerGeo = new T.SphereGeometry(0.12, 5, 4);
+    const flowerMat = new T.MeshBasicMaterial({ color: 0xf0a0b8 });
+    const flowers = new T.InstancedMesh(flowerGeo, flowerMat, 36);
+    for (let i = 0; i < 36; i++) {
+      const a = i * 2.399;
+      const rad = 1.15 + (i % 6) * 0.32;
+      dummy.position.set(Math.cos(a) * rad, 0.12, Math.sin(a) * rad);
+      dummy.scale.set(1.15, 0.55, 1.15);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      flowers.setMatrixAt(i, dummy.matrix);
+    }
+    flowers.instanceMatrix.needsUpdate = true;
+    g.add(flowers);
+    const petalGeo = new T.PlaneGeometry(0.14, 0.09);
+    const petalMat = new T.MeshBasicMaterial({ color: 0xf7c0d2, side: T.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false });
+    const petals = [];
+    for (let i = 0; i < 12; i++) {
+      const m = new T.Mesh(petalGeo, petalMat);
+      m.userData.ph = i * 0.7;
+      m.userData.rad = 1.6 + (i % 5) * 0.75;
+      m.userData.ang = i * 0.9;
+      g.add(m); petals.push(m);
+    }
+    et.petals = petals;
+    et.sway.add(g); et.blossom = g;
+  }
+
   function loadEvansTree() {
     if (et.loading || et.loaded) return;
     if (et.retryAt && performance.now() < et.retryAt) return;
@@ -1023,7 +1501,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           o.updateMatrixWorld(true);
           const box = new T.Box3().setFromObject(o);
           const h = box.max.y - box.min.y || 1;
-          const k = 13.5 / h; // about 13.5 m tall
+          const k = 18.2 / h; // v190d: bigger Evans'tree, about 18 m tall
           o.scale.setScalar(k);
           // trunk centre: average of vertices in the lowest 6% of the height
           o.updateMatrixWorld(true);
@@ -1037,8 +1515,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
             for (const mm of mats) { if (!mm) continue; if (mm.alphaMap || mm.transparent || /lea|branch/i.test(mm.name || '')) { mm.alphaTest = Math.max(mm.alphaTest || 0, 0.45); mm.transparent = false; mm.side = T.DoubleSide; mm.depthWrite = true; } mm.needsUpdate = true; }
             m.frustumCulled = true; });
           const sway = new T.Group(); sway.name = 'evanstree-sway'; sway.add(o); et.group.add(sway); et.sway = sway;
-          et.loaded = true; removeEvansTreeFallback();
-          info.evanstree = { loaded: true, height: 13.5, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3), tries: et.tries };
+          et.loaded = true; removeEvansTreeFallback(); addEvansBlossom();
+          info.evanstree = { loaded: true, height: 18.2, trunkOffset: [+cx.toFixed(2), +cz.toFixed(2)], scale: +k.toFixed(3), tries: et.tries };
         } catch (e) { etFail('evanstree-setup: ' + e.message); }
       }, undefined, (e) => etFail('evanstree-load: ' + ((e && e.message) || e)));
     }).catch((e) => etFail('evanstree-meshopt: ' + e.message));
@@ -1085,6 +1563,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       const s = Math.sin(etT * 1.1) * 0.7 + Math.sin(etT * 2.3 + 1.3) * 0.3;
       et.sway.rotation.x = Math.cos(to) * amp * s;   // north is -z
       et.sway.rotation.z = -Math.sin(to) * amp * s;
+      if (et.petals) for (const p of et.petals) {
+        const u = (etT * 0.18 + p.userData.ph) % 1;
+        p.position.set(Math.cos(p.userData.ang + etT * 0.25) * p.userData.rad, 12.5 - u * 11.2, Math.sin(p.userData.ang + etT * 0.2) * p.userData.rad);
+        p.rotation.set(etT + p.userData.ph, etT * 0.6, 0.4);
+      }
     }
     if (et.prompt && et.bench) {
       const bp = et.bench.getWorldPosition(new T.Vector3());
@@ -1676,11 +2159,17 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (S.environment === envTex && 'environmentIntensity' in S) S.environmentIntensity = (lvl2 === 'real' ? 0.42 : 0.28) * (0.12 + 0.88 * day);
         info.skyNight = +skyNightU.value.toFixed(3);
       }
+      safe('celestials', updateCelestials);
+      safe('traffic', () => stepTraffic(dt));
       safe('walkers', () => stepWalkers(dt));
       safe('evanstree', () => updateEvansTree(dt));
       safe('ambient', () => updateAmbient(dt));
       acc += dt;
-      if (acc >= 2.0 || gfx() !== lastGfx) {
+      if (gfx() !== lastGfx) {
+        acc = 0;
+        safe('sky', applySky);
+        periodic();
+      } else if (acc >= 4.0) {
         acc = 0;
         periodic();
       }

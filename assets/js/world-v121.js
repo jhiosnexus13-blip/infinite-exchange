@@ -47,7 +47,7 @@ export function initV121(o) {
         if (bridge) { const g = ground(mx, mz, mh + 20); if (g != null && g > mh + 0.8) { info.skippedRaised++; continue; } }
         else { const g = ground(mx, mz, mh + 0.5); if (g != null && g > mh + 0.3) { info.skippedRaised++; continue; } }
         if (onCustom(mx, mz, mh)) { info.skippedCustom++; continue; }
-        const hAt = (vx, vz) => { const hh = H(vx, vz); return (bridge ? Math.max(hh, 0.12) : hh) + 0.14; };
+        const hAt = (vx, vz) => { const hh = H(vx, vz); return hh > 1.0 ? hh + 0.28 : (bridge ? Math.max(hh, 0.12) : hh) + 0.14; };
         const ya = hAt(a.x, a.z), yb = hAt(b.x, b.z); if (bridge) info.bridgesFlat++;
         const nx = -dz / L, nz = dx / L;
         const Vv = ped ? PV : RV, I = ped ? PI : RI, yo = ped ? 0.02 : 0;
@@ -77,11 +77,24 @@ export function initV121(o) {
           dashAcc = ((dashAcc - L) % 9 + 9) % 9; }
         any = true; info.segs++; }
       if (any) info.roads++; }
+    /* v190d: Hall Quay forecourt. Drop pavement and kerb triangles that cut across the square in front of the Town Hall. Keep the carriageway and the pavements along the outer roads. */
+    const dropForecourt = (Vv, I) => {
+      const keep = [];
+      for (let t = 0; t < I.length; t += 3) {
+        let cx = 0, cz = 0;
+        for (let k = 0; k < 3; k++) { const i = I[t + k]; cx += Vv[i * 3]; cz += Vv[i * 3 + 2]; }
+        cx /= 3; cz /= 3;
+        const inside = cx > -838 && cx < -772 && cz > -338 && cz < -292;
+        if (!inside) keep.push(I[t], I[t + 1], I[t + 2]);
+      }
+      I.length = 0; for (const v of keep) I.push(v);
+    };
+    dropForecourt(PV, PI); dropForecourt(KV, KI);
     const mk = (Vv, I, mat, name, ro) => { if (!Vv.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Vv, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
       const m = new T.Mesh(g, mat); m.name = name; m.renderOrder = ro; m.receiveShadow = true; m.raycast = () => {}; grp.add(m); return m; };
-    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.90, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-carriageway', 2);
+    mk(RV, RI, new T.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.90, metalness: 0, envMapIntensity: 0.14, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 'v121-carriageway', 2);
     mk(KV, KI, new T.MeshStandardMaterial({ color: 0xb2afa6, roughness: 0.95, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'v121-kerbs', 2);
-    paveM = mk(PV, PI, new T.MeshStandardMaterial({ color: 0x8b877e, roughness: 0.96, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'v121-pavement', 1);
+    paveM = mk(PV, PI, new T.MeshStandardMaterial({ color: 0x8b877e, roughness: 0.96, metalness: 0, envMapIntensity: 0.08, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'v121-pavement', 1);
     dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'v121-dashes', 3);
     S.add(grp);
     for (const nm of ['v69-roads', 'v69-pave', 'v69-marks', 'v66-sheen']) { const m = S.getObjectByName(nm); if (m) { if (m.parent) m.parent.remove(m); m.traverse && m.traverse(c => { if (c.geometry) c.geometry.dispose(); }); info.hidden.push(nm); } }

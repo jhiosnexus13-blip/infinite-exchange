@@ -156,7 +156,7 @@ export function initTrain(o) {
     if (ray.intersectObject(hit, false).length) { if (st.riding) hopOff(); else if (trainDist() < 60) { const [h, d] = nearestStop(P.pos.x, P.pos.z); if (d < 16 || trainDist() < 12) board(null); else if (trainDist() < 60) { st.s = project(P.pos.x, P.pos.z)[0]; board(null); } } } });
   let uiT = 0, lastLabel = '';
   function update(t, dt) {
-    window.__trainRiding = st.riding;
+    window.__trainRiding = st.riding || !!(window.__jhiosOffice && window.__jhiosOffice.crowFly); /* v189c: crow flight keeps the free camera */
     if (st.riding && st.lastSet && Math.hypot(P.pos.x - st.lastSet[0], P.pos.z - st.lastSet[1]) > 4) { st.riding = false; st.hop = false; st.mode = 'dwell'; st.wait = 3; st.v = 0; P.pos.y = 1.7; st.lastSet = null; } // jumped away via the map
     if (st.riding) { const rem = Math.abs(st.target.s - st.s), vmax = st.rideSpeed, acc = vmax / 6;
       st.v = Math.min(vmax, st.v + acc * dt, Math.sqrt(2 * acc * rem) + 1); st.s += st.dir * Math.min(rem, st.v * dt);
@@ -169,7 +169,7 @@ export function initTrain(o) {
     const day = fx.env && fx.env.state ? fx.env.state.day : 0.5; tMat.opacity = 0.75 + (1 - day) * 0.25; sMat.opacity = (0.45 + (1 - day) * 0.5) * (0.85 + 0.15 * Math.sin(t * 2));
     if (t - uiT > 0.25) { uiT = t; const ns = st.riding ? nextStop() : null, lbl = st.riding ? (st.hop ? '🔔 STOP REQUESTED' : '🔔 REQUEST STOP') : canBoard() ? '🚂 BOARD TRAIN' : '';
       const nx = st.riding ? 'NEXT STOP: ' + ((st.hop ? st.target : ns || st.target) || { name: '—' }).name.toUpperCase() : ''; if (nx !== bNext.textContent) { bNext.textContent = nx; bNext.hidden = !nx; }
-      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); if (bExit) bExit.hidden = !st.riding; }
+      if (lbl !== lastLabel) { lastLabel = lbl; bMain.hidden = !lbl; bMain.textContent = lbl; bMain.classList.toggle('req', !!st.riding); /* v190: removed undeclared bExit ReferenceError */ }
       const nearRoute = st.riding || canBoard() || nearestStop(P.pos.x, P.pos.z)[1] < 180 || trainDist() < 180; floorG.visible = true; ui.style.display = (window.__mapOpen || !nearRoute) ? 'none' : ''; }
   }
   drawTrain();

@@ -71,7 +71,7 @@ export function initV115Solid(o) {
 
   const flat = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
   const PZ = window.__PLAZA || [140, -300];
-  const holesOf = (G) => [[PZ[0], -PZ[1], 62], ...((G && G.keep) || [])];
+  const holesOf = (G) => [[PZ[0], -PZ[1], 62], [-778, 276, 34], [-760, 355, 38], ...((G && G.keep) || [])];
 
   /* merge roofs by kind into 400 m tiles so we don't emit 10k meshes */
   const tiles = new Map();
@@ -152,9 +152,23 @@ export function initV115Solid(o) {
       const t = tileOf(cx, cy, kind);
       const eave = h + 0.04;
       const uu = Math.max(1, len / 4), vv = Math.max(1, wid / 4);
-      if (style === 'flat') {
+      const obbRatio = (len * wid) / Math.max(1, A);
+      if (obbRatio > 1.38) {
+        /* v190b: irregular/L-shaped polygon — polygon-exact cap so roof never overhangs into mid-air */
+        const y = h + 0.14;
+        const tr = T.ShapeUtils.triangulateShape(pts.map(([e, n]) => new T.Vector2(e, n)), []);
+        const ft = tileOf(cx, cy, 'felt');
+        for (const f of tr) {
+          const p0 = warp(pts[f[0]][0], pts[f[0]][1]), p1 = warp(pts[f[1]][0], pts[f[1]][1]), p2 = warp(pts[f[2]][0], pts[f[2]][1]);
+          const k = ft.v.length / 3;
+          ft.v.push(p0.x, y, p0.z, p1.x, y, p1.z, p2.x, y, p2.z);
+          ft.uv.push(p0.x / 6, p0.z / 6, p1.x / 6, p1.z / 6, p2.x / 6, p2.z / 6);
+          ft.i.push(k, k + 1, k + 2);
+        }
+        info.flat++;
+      } else if (style === 'flat') {
         const y = h + 0.22;
-        pushQuad(t, toW(u0 - 0.2, v0 - 0.2, y), toW(u1 + 0.2, v0 - 0.2, y), toW(u1 + 0.2, v1 + 0.2, y), toW(u0 - 0.2, v1 + 0.2, y), uu, vv);
+        pushQuad(t, toW(u0 - 0.1, v0 - 0.1, y), toW(u1 + 0.1, v0 - 0.1, y), toW(u1 + 0.1, v1 + 0.1, y), toW(u0 - 0.1, v1 + 0.1, y), uu, vv);
         info.flat++;
       } else if (style === 'gable') {
         /* ridge along the long axis (u) */

@@ -84,8 +84,8 @@ export function initV60(o, X) {
         for (let i = 0; i < NP; i++) { const vx = sh.vel[i * 3], vy = sh.vel[i * 3 + 1], vz = sh.vel[i * 3 + 2], x = sh.o.x + vx * dr, y = sh.o.y + vy * dr + g, z = sh.o.z + vz * dr;
           sh.pos[i * 3] = x; sh.pos[i * 3 + 1] = y; sh.pos[i * 3 + 2] = z; sh.seg.set([x, y, z, sh.o.x + vx * dr2, sh.o.y + vy * dr2 + g2, sh.o.z + vz * dr2], i * 6); }
         sh.pg.attributes.position.needsUpdate = true; sh.lg.attributes.position.needsUpdate = true; const f = 1 - a / sh.life; sh.pm.opacity = Math.min(1, f * 1.6); sh.lm.opacity = 0.55 * f * f; }
-      const F = fx.fwFlash; if (F) { const a = t - F.t; flash.position.copy(F.p); flash.material.color.copy(F.c); flash.material.opacity = a < 0.5 ? 0.18 * (1 - a / 0.5) : 0; } };
+      flash.visible = false; flash.material.opacity = 0; };
     out.shells = NS; out.particles = NS * NP; }
   fx.v60Info = out;
-  return { update(t) { if (race) race(t); if (fw) fw(t); } };
+  return { update(t) { if (race) race(t); if (fw && (window.__gfx || window.IE_GFX || 'solid') === 'neon') fw(t); } };
 }

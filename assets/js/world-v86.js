@@ -43,7 +43,7 @@ export function initV86({ T, S, LBL, LITE, warp, fx }) {
     if (L2) for (let i = 0; i < 5; i++) cyl(0x3f8a3a, 0.35, 0.2, 0.4, FE + 0.6 * DIR, N0 + i * 5, 3.1, 8);
     if (OLD) jump('troll_cart', 'The Troll Cart', -440, 437, -458, 437, 0.12, 'market_gates'); else jump('troll_cart', 'The Troll Cart', -495, 444, -478, 447, 0.12, 'market_gates'); info.troll = 1; info.trollFront = OLD ? 'east' : 'west'; });
 
-  run('buses', () => { if (!L1) return; for (const [e, n, ry] of [[-490.5, 452, 0.05]]) for (const s of [-1, 1]) { const ox = Math.cos(ry) * 1.31 * s, on = -Math.sin(ry) * 1.31 * s;
+  run('buses', () => { /* v190: old Market Gates parked block bus removed at source */ return; for (const [e, n, ry] of []) for (const s of [-1, 1]) { const ox = Math.cos(ry) * 1.31 * s, on = -Math.sin(ry) * 1.31 * s;
       board('first', 3.2, 0.7, e + ox, n + on, 1.15, ry + (s > 0 ? E_ : W_), '#5b2a86', '#ffffff', 0.8); }
     for (const [e, n] of [[-497, 404], [-480, 401], [-460, 412], [-530, 392]]) { cyl(0x1f2a24, 0.32, 0.3, 1.0, e, n, 0.5, 10); info.bins++; } });
 

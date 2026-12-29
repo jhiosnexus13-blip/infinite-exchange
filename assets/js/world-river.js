@@ -143,7 +143,7 @@ export function initRiver(o) {
       if (sty.kind === 'herring' && Math.abs(sm0 - Lb / 2) < 64.5) continue; // the Herring model supplies its own span
       const span = (sm0 > 0 && sm0 < Lb) || (sty.kind === 'herring' && sm0 > -17 && sm0 <= 2);
       if (span) A(new T.BoxGeometry(len, 1.1, HW * 2), DECKC, sm0, hm - 0.55, 0, 0, 0, sl); // deck slab with thickness
-      else { A(new T.BoxGeometry(len, Math.max(0.2, hm + 0.05), HW * 2 + 1.2), 0x8a8478, sm0, Math.max(0.1, hm + 0.05) / 2 - 0.05, 0, 0, 0, 0); A(new T.BoxGeometry(len, 0.06, HW * 2 - 0.4), 0x4a4c50, sm0, hm + 0.02, 0, 0, 0, sl); } // ramp embankment + its surface
+      else if (sty.kind === 'herring') { const rh = Math.max(0.35, hm + 0.08); A(new T.BoxGeometry(len + 0.35, rh, HW * 2 + 1.2), 0x8a8478, sm0, hm - rh / 2 + 0.01, 0, 0, 0, sl); A(new T.BoxGeometry(len + 0.4, 0.08, HW * 2 + 0.2), 0x3f4246, sm0, hm + 0.03, 0, 0, 0, sl); } else { A(new T.BoxGeometry(len, Math.max(0.2, hm + 0.05), HW * 2 + 1.2), 0x8a8478, sm0, Math.max(0.1, hm + 0.05) / 2 - 0.05, 0, 0, 0, 0); A(new T.BoxGeometry(len, 0.06, HW * 2 - 0.4), 0x4a4c50, sm0, hm + 0.02, 0, 0, 0, sl); } // ramp embankment + its surface
       if (sty.kind === 'haven') for (const z of [-1, 1]) A(new T.BoxGeometry(len, 0.1, 1.9), 0xa9a49a, sm0, hm + 0.08, z * (HW - 1.3), 0, 0, sl); // v137: footways + landing pavements
       for (const z of [-1, 1]) { const zz = z * (HW + (span ? 0 : 0.6)); // parapets / railings either side
         if (sty.kind === 'acle' || (!span && hm > 0.3)) A(new T.BoxGeometry(len, 1.0, 0.35), sty.kind === 'acle' && span ? 0x9a9c98 : 0x8a8478, sm0, hm + 0.5, zz, 0, 0, sl);
