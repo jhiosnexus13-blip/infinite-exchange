@@ -1,3 +1,6 @@
+## v195e (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- Arcade (/arcade/, cache-bust v195e): Neon Runner now uses a side-on view instead of the old chase camera, so the rolling gold-and-pink token and the crates are visible and the token hops upward over crates coming from the right, fitted to the visible width on portrait phones. Jump control and sound unchanged.
+
 ## v195d (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
 - Arcade (/arcade/, cache-bust v195d): Pier Derby no longer favours Bay; every horse draws its own pace and surges each race, odds and payouts unchanged, and the track, horses and lane names are fitted to the visible width on portrait phones.
 - Prize Wheel: scoring and the value plate now share one wedge function, floor(mod(-rot, 2pi)/(pi/4)), matching the drawn labels; the 3D disc turns the same way as the labels.
