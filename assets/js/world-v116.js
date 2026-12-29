@@ -1005,8 +1005,9 @@ export function initV116(o) {
     if (t - (fx.cullT || 0) < 0.2) { /* world-fx already culled; extend */ }
     for (const c of fx.chunks) {
       const d = Math.hypot(c.c.x - P.pos.x, c.c.z - P.pos.z) - c.r;
-      if (c.o && c.o[0] && d < far) c.o[0].visible = true;
-      if (c.edge && d < edge) c.edge.visible = true;
+      const neonOld = window.__gfx === 'neon'; /* v195b: never re-show the old OSM neon slabs/edges outside NEON */
+      if (c.o && c.o[0]) c.o[0].visible = neonOld && d < far;
+      if (c.edge) c.edge.visible = neonOld && d < edge;
     }
     fx._v116far = far;
   }

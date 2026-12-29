@@ -1,3 +1,9 @@
+## v195b (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- Evans'tree lake: the older v118 inland water copies that duplicate the newer v188 OSM water are removed from the v118 group (world-wide, only where v188 water covers them). On desktop the v118 group is lifted to 4 cm, which put the old lake copy above the v188 lake. Venetian Waterways and v118-only ponds stay.
+- Old green OSM neon slabs and roof edges (osm-buildings): distance culling in world-fx and v116 switched them back on outside NEON, which is desktop-only for the edges (full detail). They now stay off in LITE, SOLID and REAL, and NEON keeps them.
+- Fishing: the "Go fishing" prompt now hides when you go more than 260 m from the spot.
+- Cache-bust v195b. Preview only.
+
 # Infinite Exchange 3D world — changelog and decision log (expansion-pack protocols)
 
 Live is v130 on main (merged PR #20). Work for this pass lives on branch `v181-vehicles` (preview only, never merged without Joseph saying "live").

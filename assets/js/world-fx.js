@@ -120,7 +120,7 @@ export function buildEnvironment(o) {
   if (window.IE_V181 !== false) import('./world-v181.js?v=181').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE, CAM }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V182 !== false) import('./world-v182.js?v=182').then(m => { fx.v182 = m.initV182({ T, S, warp, fx }); }).catch(e => worldErr('v182', e)); // v182: GLB plane, light helicopter, river boats, tug
   if (window.IE_V183 !== false) import('./world-v183.js?v=183').then(m => { fx.v183 = m.initV183({ T, S, warp, fx }); }).catch(e => worldErr('v183', e)); // v183: rotor/prop spin past 40 s, Barnard east ramp walk surface
-  if (window.IE_V195_FISHING !== false) import('./world-v195-fishing.js?v=195').then(m => { fx.v195fish = m.initV195Fishing({ T, S, CAM, P, warp, fx }); }).catch(e => worldErr('v195-fishing', e)); // v195: Evans'tree bottle fishing
+  if (window.IE_V195_FISHING !== false) import('./world-v195-fishing.js?v=195b').then(m => { fx.v195fish = m.initV195Fishing({ T, S, CAM, P, warp, fx }); }).catch(e => worldErr('v195-fishing', e)); // v195: Evans'tree bottle fishing
   if (window.IE_V185 !== false) import('./world-v185.js?v=185').then(m => { fx.v185 = m.initV185({ T, S, warp, fx }); }).catch(e => worldErr('v185', e)); // v185: ride the Giant Wheel in a carriage
   if (window.IE_V186 !== false) import('./world-v186.js?v=186').then(m => { fx.v186 = m.initV186({ T, S }); }).catch(e => worldErr('v186', e)); // v186: light the whole built town (lite/solid/real) and wet the mapped streets
   if (window.IE_V184 !== false) import('./world-v184.js?v=184').then(m => { fx.v184 = m.initV184({ T, S, warp }); }).catch(e => worldErr('v184', e)); // v184: boat bow along the drift, keel draught, Market Gates bus lengthways
@@ -134,7 +134,7 @@ export function buildEnvironment(o) {
   if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=194').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
   if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=181').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
   if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=179').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
-  if (window.IE_V116 !== false) import('./world-v116.js?v=168').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
+  if (window.IE_V116 !== false) import('./world-v116.js?v=195b').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
 }
 
 
@@ -1125,7 +1125,9 @@ export function updateWorldFX(t, dt) {
   if (fx.feature) { const f = fx.feature; f.grp.position.y = f.y0 + (RED ? 0 : Math.sin(t * 0.8) * 1.2); f.grp.lookAt(CAM.position.x, f.grp.position.y, CAM.position.z);
     const on = window.JX && JX.playing && JX.current && JX.current.id === f.track; f.frMat.opacity = on ? 0.6 + 0.4 * (window.__beat ? __beat() : 1) : 0.75 + 0.2 * Math.sin(t * 2); f.glow.material.opacity = on ? 0.08 : 0.05; } /* v102: dimmer aura so card text stays sharp */
   if (fx.chunks && t - (fx.cullT || 0) > 0.25) { fx.cullT = t; const far = LOW ? 1500 : ((window.__detail ?? 1) >= 2 || window.__gfx === 'real' ? 3200 : 2400), edge = LOW ? 400 : ((window.__detail ?? 1) >= 2 || window.__gfx === 'real' ? 1200 : 900); // v116: longer fade / less pop-in
-    for (const c of fx.chunks) { const d = Math.hypot(c.c.x - P.pos.x, c.c.z - P.pos.z) - c.r; c.o[0].visible = d < far; if (c.edge) c.edge.visible = d < edge; } }
+    const neonOld = window.__gfx === 'neon' || window.IE_GFX === 'neon'; /* v195b: the old green OSM slabs + neon roof edges are the NEON look only; distance culling used to switch them back on in LITE/SOLID/REAL */
+    if (!neonOld) { const oc = S.getObjectByName('osm-buildings'); if (oc && oc.visible) oc.visible = false; }
+    for (const c of fx.chunks) { const d = Math.hypot(c.c.x - P.pos.x, c.c.z - P.pos.z) - c.r; c.o[0].visible = neonOld && d < far; if (c.edge) c.edge.visible = neonOld && d < edge; } }
   if (fx.policeBar) fx.policeBar.material.color.setHex(Math.floor(t * 3) % 2 ? 0x3b7bff : 0xff3b3b);
   if (fx.archiveCore && !RED) fx.archiveCore.rotation.y += dt * 0.6;
   updateClusters(t, dt);
@@ -1190,7 +1192,7 @@ export function updateWorldFX(t, dt) {
   if (fx.v168) { try { fx.v168.update(t, dt); } catch (e) { worldErr('v168 manhunt', e); fx.v168 = null; } } /* v187: Manhunt's update was never called, so rounds never ran */
   if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=187b').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
   if (fx.v187) { try { fx.v187.update(t, dt); } catch (e) { worldErr('v187', e); fx.v187 = { update() {} }; } }
-    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=188').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
+    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=195b').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
     if (fx.v188) { try { fx.v188.update(t, dt); } catch (e) { worldErr('v188', e); fx.v188 = { update() {} }; } }
   if (fx.v184) { try { fx.v184.update(t, dt); } catch (e) { worldErr('v184', e); fx.v184 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }

@@ -436,7 +436,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     const d = Math.hypot(p.pos.x - spotXZ[0], p.pos.z - spotXZ[1]);
     if (!built) { if (d < 220) safe('build', build); return; }
     const vis = d < 260; grp.visible = vis;
-    if (!vis) { if (info.active) stopFishing(); for (const b of bottles) b.visible = false; return; }
+    if (!vis) { if (info.active) stopFishing(); for (const b of bottles) b.visible = false; if (prompt) { prompt.style.display = 'none'; prompt.dataset.k = ''; } return; }
     if (!bottles.length && lake) placeBottles();
 
     // bottles drift and bob on the water

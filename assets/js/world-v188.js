@@ -2014,6 +2014,31 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   };
   /* ---------------- v188f: Citywide Real OSM Water + Bure Park / Evans'tree Lake + Complete OSM Harbour Mouth ---------------- */
   let whLoaded = false;
+  /* v195b: v118 also drew every inland OSM water polygon (flat, LIDAR-levelled). Where v188 draws the newer water
+     for the same polygon, the old v118 copy is removed at its source group, so it can never sit on top of the v188 surface
+     (on desktop the whole v118 group is lifted to >= 4 cm, which put the old lake copy above the v188 lake).
+     v118 copies with no v188 water under them, and the Venetian Waterways, are kept. */
+  let v188WaterPolys = null;
+  function dropOldInlandWater() {
+    if (!v188WaterPolys || !v188WaterPolys.length) return;
+    const g = S.getObjectByName('v118-waterways-water'); if (!g) return;
+    const inPoly = (e, n, pts) => { let r = false; for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) { const xi = pts[i], yi = pts[i + 1], xj = pts[j], yj = pts[j + 1]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) r = !r; } return r; };
+    let removed = 0;
+    for (const m of [...g.children]) {
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) continue;
+      const pos = m.geometry.attributes.position; if (pos.count < 3) continue;
+      let a = 1e9, b = -1e9, c = 1e9, d = -1e9, se = 0, sn = 0;
+      for (let i = 0; i < pos.count; i++) { const e = pos.getX(i) + m.position.x, n = -(pos.getZ(i) + m.position.z); se += e; sn += n; a = Math.min(a, e); b = Math.max(b, e); c = Math.min(c, n); d = Math.max(d, n); }
+      if (a > 100 && b < 170 && c > 1100 && d < 1800) continue; /* Venetian Waterways: v118 is the only surface there */
+      const ce = se / pos.count, cn = sn / pos.count;
+      const samples = [[ce, cn]];
+      for (let i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 6))) { const e = pos.getX(i) + m.position.x, n = -(pos.getZ(i) + m.position.z); samples.push([ce + (e - ce) * 0.5, cn + (n - cn) * 0.5]); }
+      const dup = v188WaterPolys.some(pts => samples.some(([e, n]) => inPoly(e, n, pts)));
+      if (!dup) continue;
+      g.remove(m); if (m.geometry) m.geometry.dispose(); removed++;
+    }
+    if (removed) info.v118DupWaterRemoved = (info.v118DupWaterRemoved || 0) + removed;
+  }
   function buildOsmWaterAndHarbour() {
     if (whLoaded) return;
     whLoaded = true;
@@ -2033,6 +2058,12 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       if (oldW) { if (oldW.parent) oldW.parent.remove(oldW); if (oldW.geometry) oldW.geometry.dispose(); }
       const oldWW = S.getObjectByName('v118-waterways-water');
       if (oldWW) oldWW.position.y = Math.max(oldWW.position.y, 0.04);
+      v188WaterPolys = (D.waterPolys || []).filter(wp => {
+        let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+        for (let i = 0; i < wp.pts.length; i += 2) { const e = wp.pts[i], n = wp.pts[i + 1]; if (e < a) a = e; if (e > b) b = e; if (n < c) c = n; if (n > d) d = n; }
+        return !(a > 100 && b < 170 && c > 1100 && d < 1800); /* Venetian Waterways stay with v118 */
+      }).map(wp => wp.pts);
+      dropOldInlandWater();
 
       const WV = [], WI = [];
       const addPolyPts = (pts, yLift) => {
@@ -2144,7 +2175,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     });
   }
 
-  [1500, 4000, 9000, 18000].forEach(ms => setTimeout(() => { periodic(); safe('wh', buildOsmWaterAndHarbour); safe('matte', sweepMatteAndRealism); }, ms));
+  [1500, 4000, 9000, 18000].forEach(ms => setTimeout(() => { periodic(); safe('wh', buildOsmWaterAndHarbour); safe('matte', sweepMatteAndRealism); safe('oldWater', dropOldInlandWater); }, ms));
 
   return {
     info,
