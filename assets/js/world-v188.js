@@ -275,9 +275,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     mat.depthWrite = false;
     mat.depthTest = true;
     mat.side = T.BackSide;
-    const prev = mat.onBeforeCompile;
+    /* v195c: Material.clone() does not copy onBeforeCompile, so the old `prev` was the default no-op and the veil lost the
+       v188b far-plane pin and night shading (grey circle back in the sky centre at short draw distance). Chain the dome's own hook. */
+    const prev = skyDome.material.onBeforeCompile;
     mat.onBeforeCompile = (sh) => {
-      if (prev) prev(sh);
+      if (typeof prev === 'function' && prev !== T.Material.prototype.onBeforeCompile) prev(sh);
       sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
         float v190lum = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         float v190mx = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
@@ -286,7 +288,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         if (v190cloud < 0.08) discard;
         gl_FragColor.a = clamp(v190cloud * 1.15, 0.0, 1.0);`);
     };
-    mat.customProgramCacheKey = () => 'v190-cloud-veil';
+    mat.customProgramCacheKey = () => 'v195c-cloud-veil-far-night';
     mat.needsUpdate = true;
     cloudVeil = new T.Mesh(skyDome.geometry, mat);
     cloudVeil.name = 'v190-cloud-veil';

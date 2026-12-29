@@ -1,3 +1,8 @@
+## v195c (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- One shared rule (world-v115-ui.js) for every world button, prompt, HUD and panel: no text selection or copy menu on hold (inputs and chat fields stay selectable), and on touch any fixed control that overlaps the MOVE / LOOK joysticks is lifted above them using the sticks' real rectangles. Fishing buttons stay in one row.
+- Grey sky circle: the v190 cloud veil cloned the sky material, which dropped the v188b far-plane pin. The veil now uses the sky dome's own far-plane pin and night shading. No extra layer.
+- Cache-bust v195c. Preview only.
+
 ## v195b (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
 - Evans'tree lake: the older v118 inland water copies that duplicate the newer v188 OSM water are removed from the v118 group (world-wide, only where v188 water covers them). On desktop the v118 group is lifted to 4 cm, which put the old lake copy above the v188 lake. Venetian Waterways and v118-only ponds stay.
 - Old green OSM neon slabs and roof edges (osm-buildings): distance culling in world-fx and v116 switched them back on outside NEON, which is desktop-only for the edges (full detail). They now stay off in LITE, SOLID and REAL, and NEON keeps them.

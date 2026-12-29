@@ -232,3 +232,58 @@ export function tidyV115Fx(fx, CAM, T) {
     if (E.strMat) { E.strMat.toneMapped = false; E.strMat.size = Math.min(E.strMat.size || 0.9, 0.45); E.strMat.sizeAttenuation = true; }
   }
 }
+
+
+/* v195c: one shared rule for every world HUD / prompt / panel / game button (all versions, desktop + mobile, every graphics mode).
+   1) No text selection or Android copy menu on hold. Real text inputs, textareas and editable fields stay selectable.
+   2) On touch, any visible fixed control that overlaps the MOVE / LOOK joysticks is lifted above them, using the sticks' real rectangles. */
+(() => {
+  if (window.__ieV195cUI) return; window.__ieV195cUI = true;
+  const EDIT = 'input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,[contenteditable=""],[contenteditable="true"]';
+  const CTL = 'button,[role=button],a,.stick,.v195-row,#v195-hud,#v195-prompt';
+  const st = document.createElement('style'); st.id = 'v195c-ui';
+  st.textContent = CTL.split(',').map(s => s + ':not(' + EDIT + ')').join(',') + '{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}'
+    + 'button,[role=button],.stick{-webkit-tap-highlight-color:transparent}'
+    + '#v195-hud,#v195-hud *,#v195-prompt{touch-action:none!important}'
+    + '#v195-hud .v195-row{flex-wrap:nowrap!important;max-width:96vw}'
+    + '#v195-hud .v195-row button{white-space:nowrap;padding-left:10px;padding-right:10px}'
+    + '@media (max-width:430px){#v195-hud .v195-row button{font-size:14px;padding-left:8px;padding-right:8px;min-width:44px}}'
+    + EDIT + '{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}';
+  document.head.appendChild(st);
+  const isEdit = t => t && t.closest && t.closest(EDIT);
+  const isCtl = t => t && t.closest && t.closest(CTL);
+  for (const ev of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(ev, e => { if (!isEdit(e.target) && isCtl(e.target)) e.preventDefault(); }, true);
+
+  const moved = new Map();
+  const vis = el => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity !== 0 && el.getClientRects().length > 0; };
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  function layout() {
+    if (!document.body.classList.contains('touch')) return;
+    const sticks = [...document.querySelectorAll('.stick')].filter(vis).map(s => s.getBoundingClientRect());
+    const restore = (el, o) => { el.style.transform = o.t; el.style.translate = o.tr; };
+    for (const [el, o] of moved) { if (!sticks.length || !vis(el)) { restore(el, o); moved.delete(el); } }
+    if (!sticks.length) return;
+    const stickTop = Math.min(...sticks.map(r => r.top));
+    const els = new Set();
+    document.querySelectorAll('button,[role=button],a[href],[id$="prompt"],[id$="hud"],[id$="act"],[id$="bar"]').forEach(el => {
+      if (el.closest('.stick') || isEdit(el)) return;
+      let f = el;
+      while (f && f !== document.body) { if (getComputedStyle(f).position === 'fixed') break; f = f.parentElement; }
+      if (!f || f === document.body || f.closest('.wmap,.wwel')) return;
+      els.add(f);
+    });
+    for (const el of els) {
+      if (!vis(el)) continue;
+      const o = moved.get(el);
+      if (o) restore(el, o);
+      const r = el.getBoundingClientRect();
+      if ((r.width >= innerWidth * 0.98 && r.height >= innerHeight * 0.98) || !sticks.some(s => hit(r, s))) { if (o) moved.delete(el); continue; }
+      const dy = Math.ceil(r.bottom - stickTop + 10);
+      if (dy <= 0) { if (o) moved.delete(el); continue; }
+      moved.set(el, o || { t: el.style.transform, tr: el.style.translate });
+      el.style.translate = '0 ' + (-dy) + 'px';
+    }
+  }
+  setInterval(layout, 350);
+  addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 300));
+})();
