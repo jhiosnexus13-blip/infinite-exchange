@@ -1,3 +1,6 @@
+## v195g (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- Arcade (/arcade/, cache-bust v195g): after a round, a tap, Space or pad press starts a new play through the same path as Play again (one play, one debit, one result); taps within 0.8 s of the end and the second press of a double tap are ignored, and the old in-game free resets are removed. Pier Derby card no longer calls a lane the favourite. The in-game Sound button listener is removed when the game closes or restarts. Shared stage lighting, exposure, bloom and emissive glow toned down across all arcade games so shapes and labels stay readable; the win/loss banner sits above the end-of-round message instead of overlapping it.
+
 ## v195f (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
 - Arcade (/arcade/, cache-bust v195f): fixed shapes vanishing across all arcade games when a reused shape changed kind; Neon Runner token is now round and rolls.
 
