@@ -1,3 +1,11 @@
+## v195d (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
+- Arcade (/arcade/, cache-bust v195d): Pier Derby no longer favours Bay; every horse draws its own pace and surges each race, odds and payouts unchanged, and the track, horses and lane names are fitted to the visible width on portrait phones.
+- Prize Wheel: scoring and the value plate now share one wedge function, floor(mod(-rot, 2pi)/(pi/4)), matching the drawn labels; the 3D disc turns the same way as the labels.
+- Neon Runner: the person model is replaced by a rolling neon token; the Character model is no longer loaded. Jump control unchanged.
+- Sound: original Web Audio effects (taps, starts, coins, wins, losses, wheel ticks, derby off/gallop/finish, runner jump) and a quiet ambience, started only after a tap or key. Sound on/off toggle in the header and in each game remembers its setting. Audio stops and closes when leaving the arcade or going back to the world.
+- Arcade buttons and controls no longer select text or open the copy menu on hold.
+- Preview only.
+
 ## v195c (preview only, 29 Dec 2026, 1Bot V2) — DO NOT MERGE until Joseph says live
 - One shared rule (world-v115-ui.js) for every world button, prompt, HUD and panel: no text selection or copy menu on hold (inputs and chat fields stay selectable), and on touch any fixed control that overlaps the MOVE / LOOK joysticks is lifted above them using the sticks' real rectangles. Fishing buttons stay in one row.
 - Grey sky circle: the v190 cloud veil cloned the sky material, which dropped the v188b far-plane pin. The veil now uses the sky dome's own far-plane pin and night shading. No extra layer.
