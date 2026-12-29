@@ -130,7 +130,7 @@ export function buildEnvironment(o) {
   if (window.IE_V141 !== false) import('./world-v141.js?v=179').then(m => { fx.v141 = m.initV141({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v141', e));
   if (window.IE_V137 !== false) import('./world-v137.js?v=179').then(m => { fx.v137 = m.initV137({ T, S, warp, fx }); }).catch(e => worldErr('v137', e));
   if (window.IE_V135 !== false) import('./world-v135.js?v=157').then(m => { fx.v135 = m.initV135({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v135', e));
-  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=157').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
+  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=194').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
   if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=181').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
   if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=179').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
   if (window.IE_V116 !== false) import('./world-v116.js?v=168').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));

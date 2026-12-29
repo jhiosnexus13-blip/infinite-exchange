@@ -161,7 +161,32 @@ export function initV114Arcade(o) {
   panel.addEventListener('click', e => { if (e.target.classList.contains('x')) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && openKind) close(); });
 
+  /* v194: cabinets open Grok Build's new JHIOS Arcade (/arcade/, own three 0.187, loaded only when opened) in a full-screen overlay. IE_V194_ARCADE=false restores the old 2D panel. */
+  let ov = null;
+  function closeArcade() {
+    if (!ov) return;
+    ov.remove(); ov = null;
+    try { window.__ieWorldLoop && window.__ieWorldLoop(true); } catch {}
+  }
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'jhios-arcade-close') closeArcade(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ov) closeArcade(); });
+  function openArcade(kind) {
+    closeArcade();
+    if (openKind) close();
+    ov = document.createElement('div'); ov.id = 'v194arcade';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#070b10';
+    const f = document.createElement('iframe'); f.title = 'JHIOS Arcade'; f.allow = 'gamepad; fullscreen';
+    f.src = '/arcade/' + (GAMES[kind] ? '?game=' + encodeURIComponent(kind) : '');
+    f.style.cssText = 'border:0;width:100%;height:100%;display:block';
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕ World'; x.setAttribute('aria-label', 'Close arcade and return to the world');
+    x.style.cssText = 'position:absolute;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2;padding:6px 10px;border-radius:999px;border:1px solid #e7c27a;background:#070b10dd;color:#e7c27a;font:600 12px ui-sans-serif,system-ui,sans-serif;opacity:.85';
+    x.onclick = closeArcade;
+    ov.append(f, x); document.body.appendChild(ov);
+    try { window.__ieWorldLoop && window.__ieWorldLoop(false); } catch {}
+  }
+
   function openGame(kind) {
+    if (window.IE_V194_ARCADE !== false) { openArcade(kind); return; }
     const meta = GAMES[kind]; if (!meta) return;
     if (gameStop) gameStop(), gameStop = null;
     openKind = kind;
