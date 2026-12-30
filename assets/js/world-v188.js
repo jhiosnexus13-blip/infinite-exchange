@@ -596,6 +596,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   }
   let trafficRespawnIdx = 0;
   function stepTraffic(dt) {
+    if (window.IE_V196_TRAFFIC !== false) { trafficGrp.visible = false; return; } // v196 replaces v190-traffic
     if (!trafficReady) ensureTraffic();
     if (!trafficPool.length) return;
     const show = gfx() !== 'neon';
