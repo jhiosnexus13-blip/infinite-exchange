@@ -106,7 +106,7 @@ function lamps() {
     sacc = (sacc + L) % 4; total += L; }
   const pg = new T.CylinderGeometry(0.09, 0.12, 6.2, 5); pg.translate(0, 3.1, 0);
   const pm = new T.MeshBasicMaterial({ color: 0x1c4a3c }), im = new T.InstancedMesh(pg, pm, poles.length), M = new T.Matrix4();
-  poles.forEach(([x, z], i) => im.setMatrixAt(i, M.makeTranslation(x, 0, z))); im.frustumCulled = false; S.add(im);
+  E.lampHeads = poles.slice(); poles.forEach(([x, z], i) => im.setMatrixAt(i, M.makeTranslation(x, 0, z))); im.frustumCulled = false; S.add(im);
   const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(heads, 3));
   E.lampMat = new T.PointsMaterial({ size: 2.6, map: spriteTex('255,200,110'), color: 0xffd28a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.1, fog: false });
   S.add(Object.assign(new T.Points(hg, E.lampMat), { frustumCulled: false }));
@@ -131,6 +131,167 @@ function waves() {
 
 /* ---------- per frame ---------- */
 const C = {}; const col = (k, h) => C[k] || (C[k] = new T.Color(h));
+
+/* ---------- v195h: one night street-lighting system on the real lamp heads ----------
+   Replaces the Golden Mile-only glow points as the street light source for the whole map.
+   Glow sprites + ground pools are two instanced/points draws. A few pooled point lights
+   (none on LITE/NEON) sit on the nearest heads so REAL/SOLID materials pick up the light.
+   All of it goes through the existing ACES tone mapping; no second bloom, shadow or tone-map pass. */
+const NL = { built: false, heads: [], glow: null, pool: null, lights: [], tries: 0 };
+function gAt(x, z) { for (const f of window.__groundParts || []) { try { const v = f(x, z, 2); if (v != null) return v; } catch (e) {} } return 0; }
+function softTex(inner) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,236,200,' + inner + ')'); g.addColorStop(0.35, 'rgba(255,206,130,0.45)'); g.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+function addHead(list, x, y, z, gy) { for (const h of list) { if ((h.x - x) ** 2 + (h.z - z) ** 2 < 6.25) return; } list.push({ x, y, z, gy }); }
+function collectHeads() {
+  const list = [];
+  const hh = S.getObjectByName('v187-lampheads');
+  if (hh && hh.isInstancedMesh) {
+    const a = hh.instanceMatrix.array;
+    for (let i = 0; i < hh.count; i++) { const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14]; addHead(list, x, y, z, gAt(x, z)); }
+  }
+  // Golden Mile posts drawn by this module (heads at 6.2 m)
+  if (E.lampHeads) for (const [x, z] of E.lampHeads) addHead(list, x, 6.2, z, gAt(x, z));
+  const V = T.Vector3;
+  S.traverse(o => {
+    if (o.isInstancedMesh && (o.parent && /^v138/.test(o.parent.name || '')) && o.geometry.type === 'CylinderGeometry') {
+      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox;
+      if (Math.abs((bb.max.y - bb.min.y) - 4.4) < 0.05) { const a = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) { const x = a[i*16+12], z = a[i*16+14]; addHead(list, x, a[i*16+13] + 2.25, z, gAt(x, z)); } }
+      return;
+    }
+    if (!o.isMesh || o.isInstancedMesh || !o.material || Array.isArray(o.material)) return;
+    const par = (o.parent && o.parent.name) || '';
+    const m = o.material;
+    const col = m.color ? m.color.getHexString() : '';
+    let head = false, drop = 0;
+    if (par === 'v188-magdalen-parade' && o.geometry.type === 'BoxGeometry' && col === 'fff3d4') head = true;
+    else if (par === 'v115-bridges' && o.geometry.type === 'SphereGeometry' && col === 'ffe2a8') head = true;
+    else if (par === 'v69' && col === 'ffcf7a') head = true;
+    else if (m.emissive && m.emissive.getHexString() === '443318' && o.geometry.type === 'SphereGeometry') head = true; // North Drive lanterns
+    else if ((par === 'v138' || par === 'v138-sgp' || par === 'v138-bure') && o.geometry.type === 'CylinderGeometry') {
+      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (Math.abs((bb.max.y - bb.min.y) - 4.4) < 0.05) { head = true; drop = -2.25; }
+    }
+    if (!head) return;
+    const wp = o.getWorldPosition(new V());
+    addHead(list, wp.x, wp.y - drop, wp.z, gAt(wp.x, wp.z));
+  });
+  return list;
+}
+function buildNightLights() {
+  if (NL.built) return;
+  const hh = S.getObjectByName('v187-lampheads');
+  const neon = (window.__gfx || window.IE_GFX || 'solid') === 'neon';
+  if (!hh && !neon && NL.tries++ < 240) return; // wait for v187 props (neon does not draw them)
+  NL.built = true;
+  const heads = collectHeads();
+  NL.heads = heads;
+  if (!heads.length) return;
+  const gfx = () => window.__gfx || window.IE_GFX || 'solid';
+  // head glow: one Points draw, small soft round sprite
+  const pos = new Float32Array(heads.length * 3);
+  heads.forEach((h, i) => { pos[i * 3] = h.x; pos[i * 3 + 1] = h.y; pos[i * 3 + 2] = h.z; });
+  const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3));
+  NL.glowMat = new T.PointsMaterial({ size: 1.9, map: softTex(0.95), color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true, fog: true });
+  NL.glow = new T.Points(gg, NL.glowMat); NL.glow.frustumCulled = false; NL.glow.name = 'v195h-lamp-glow'; NL.glow.raycast = () => {}; NL.glow.renderOrder = 3;
+  S.add(NL.glow);
+  // ground pools: one instanced draw of soft discs, sitting on the ground under each head
+  const disc = new T.CircleGeometry(1, 20); disc.rotateX(-Math.PI / 2);
+  NL.poolMat = new T.MeshBasicMaterial({ map: softTex(0.7), color: 0xffc98a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
+  const pool = new T.InstancedMesh(disc, NL.poolMat, heads.length); pool.name = 'v195h-lamp-pools'; pool.frustumCulled = false; pool.raycast = () => {}; pool.renderOrder = 2;
+  const M = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), pv = new T.Vector3();
+  let kept = 0;
+  heads.forEach((h) => {
+    const gy = h.gy;
+    // skip pools that would sit over water or far below the lamp base (bad ground sample)
+    let wet = false;
+    if (fx.waterHit) { try { wet = !!fx.waterHit(h.x, -h.z); } catch (e) {} }
+    if (wet || h.y - gy > 14 || h.y - gy < 2.2) return;
+    const r = gfx() === 'lite' ? 4.2 : 5.4;
+    pv.set(h.x, gy + 0.045, h.z); sc.set(r, 1, r);
+    M.compose(pv, q, sc); pool.setMatrixAt(kept++, M);
+  });
+  pool.count = kept; pool.instanceMatrix.needsUpdate = true;
+  S.add(pool); NL.pool = pool;
+  // pooled real lights, created once so materials do not recompile later
+  const nL = 3;
+  for (let i = 0; i < nL; i++) { const lt = new T.PointLight(0xffd2a0, 0, 18, 2); lt.name = 'v195h-lamp-light'; lt.visible = gfx() !== 'lite' && gfx() !== 'neon'; S.add(lt); NL.lights.push(lt); }
+  E.nightLights = { heads: heads.length, pools: kept };
+}
+const nlNear = [null, null, null], nlDist = new Float64Array(3), nlNorth = [];
+function collectNorthLight(o) { if (o.isPointLight && o.userData && o.userData.v116) nlNorth.push(o); }
+let nlInitial = false, nlRoad = null, nlHead = null, nlCacheNext = -Infinity, nlPicked = false, nlPickAt = 0, nlPickX = 0, nlPickZ = 0;
+function updateNightLights() {
+  buildNightLights();
+  if (!NL.glow) return;
+  const now = performance.now();
+  if (now >= nlCacheNext) {
+    // Cache fixed scene objects. Retry only while a module is missing or an object has been removed.
+    const headMissing = !nlHead || !nlHead.parent;
+    let roadMissing = !nlRoad || !nlRoad.parent;
+    for (let i = 0; i < nlNorth.length; i++) if (!nlNorth[i].parent) roadMissing = true;
+    if (headMissing || roadMissing) {
+      // Both modules attach their groups directly to the scene; search only those groups.
+      for (let i = 0; i < S.children.length; i++) {
+        const root = S.children[i];
+        if (headMissing && root.name === 'v187') { const found = root.getObjectByName('v187-lampheads'); if (found) nlHead = found; }
+        if (roadMissing && root.name === 'v116') {
+          nlRoad = root.getObjectByName('v116-road') || null;
+          nlNorth.length = 0;
+          if (nlRoad) nlRoad.traverse(collectNorthLight);
+        }
+      }
+      if (!nlInitial) {
+        nlInitial = true;
+        if (!nlHead) nlHead = S.getObjectByName('v187-lampheads') || null;
+        if (!nlRoad) {
+          nlRoad = S.getObjectByName('v116-road') || null;
+          nlNorth.length = 0;
+          S.traverse(collectNorthLight);
+        }
+      }
+    }
+    nlCacheNext = now + 1000;
+  }
+  const night = Math.max(0, Math.min(1, 1 - (E.day ?? 1)));
+  const gfx = window.__gfx || window.IE_GFX || 'solid';
+  const glowK = gfx === 'neon' ? 0.62 : gfx === 'lite' ? 0.72 : gfx === 'real' ? 0.8 : 0.76;
+  const poolK = gfx === 'neon' ? 0.22 : gfx === 'lite' ? 0.32 : gfx === 'real' ? 0.46 : 0.40;
+  NL.glowMat.opacity = night * glowK;
+  NL.glow.visible = night > 0.04;
+  if (NL.pool) { NL.poolMat.opacity = night * poolK; NL.pool.visible = night > 0.06 && gfx !== 'neon'; }
+  // lamp heads themselves: lit at night, unlit by day
+  const hh = nlHead;
+  if (hh && hh.material) hh.material.emissiveIntensity = 0.04 + night * 0.85;
+  // Golden Mile glow points are superseded by the shared head glow
+  if (E.lampMat) { E.lampMat.opacity = 0; E.lampMat.visible = false; }
+  const lightMode = gfx !== 'lite' && gfx !== 'neon';
+  const useLights = night > 0.12 && lightMode && NL.heads.length && CAM;
+  const cp = CAM ? CAM.position : null;
+  if (useLights && cp) {
+    const dx = cp.x - nlPickX, dz = cp.z - nlPickZ;
+    if (!nlPicked || now - nlPickAt >= 400 || dx * dx + dz * dz >= 9) {
+      const heads = NL.heads;
+      for (let j = 0; j < 3; j++) { nlNear[j] = null; nlDist[j] = Infinity; }
+      for (let i = 0; i < heads.length; i++) {
+        const h = heads[i], hx = h.x - cp.x, hz = h.z - cp.z, d = hx * hx + hz * hz;
+        if (d >= nlDist[2]) continue;
+        let j = 2;
+        while (j > 0 && d < nlDist[j - 1]) { nlDist[j] = nlDist[j - 1]; nlNear[j] = nlNear[j - 1]; j--; }
+        nlDist[j] = d; nlNear[j] = h;
+      }
+      for (let i = 0; i < NL.lights.length; i++) { const h = nlNear[i]; if (h) NL.lights[i].position.set(h.x, h.y - 0.3, h.z); }
+      nlPicked = true; nlPickAt = now; nlPickX = cp.x; nlPickZ = cp.z;
+    }
+  } else nlPicked = false;
+  for (let i = 0; i < NL.lights.length; i++) {
+    const lt = NL.lights[i];
+    // Keep the REAL/SOLID light count constant to avoid material recompiles.
+    lt.visible = lightMode;
+    lt.intensity = useLights && cp && nlNear[i] && nlDist[i] <= 70 * 70 ? night * (gfx === 'real' ? 10 : 8) : 0;
+  }
+  // North Drive's own fixed lamp lights: keep them, but only as part of this night system and never brighter than the pooled ones
+  for (let i = 0; i < nlNorth.length; i++) { const o = nlNorth[i]; o.intensity = Math.min(o.intensity, night * 4.2); if (gfx === 'lite') { o.intensity = 0; o.visible = false; } }
+}
+
 function update(t, dt) {
   if (!E.holdPhase) E.phase = (E.phase + dt / CYCLE) % 1; /* v116: holdPhase freezes the 5-min cycle so the sky can follow real GY time */
   const sun = Math.sin((E.phase - 0.05) * Math.PI * 2); // >0 day; noon at phase .30, midnight .80
@@ -144,7 +305,8 @@ function update(t, dt) {
   if (fx.goldMat && fx.goldMat.uniforms.uGlow) fx.goldMat.uniforms.uGlow.value = 0.8 + night * 1.0;
   if (fx.lmMat) fx.lmMat.opacity = 0.6 + night * 0.4;
   if (fx.wheel) fx.wheel.traverse(o => { if (o.isLineSegments || o.isLineLoop) { o.material.color.setHex(night > 0.5 ? 0xff7ad9 : 0x00ff9d); } });
-  if (E.lampMat) E.lampMat.opacity = Math.max(0.06, night); if (E.strMat) E.strMat.opacity = 0.15 + night * 0.85;
+  try { updateNightLights(); } catch (e) { err('night-lights', e); }
+  if (E.lampMat) E.lampMat.opacity = 0; if (E.strMat) E.strMat.opacity = 0.15 + night * 0.85;
   strUpdate(t);
   const w = Math.min(1, E.wind / 50);
   const wh = E.marine ? E.waveH : (0.45 + w * 1.6 + E.storm * 0.7);

@@ -726,19 +726,60 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   };
   const npcModels = {};
   let sharedClips = null;
-  let srcBindPose = null;
+  /* v195h: pose-copy retarget (replaces the v193 change-from-rest retarget).
+     The donor rig woman-casual rests with its arms down, but man-casual, man-casual2, man-suit, man-worker and
+     woman-formal rest in a T-pose, so laying the donor's change-from-rest onto their rest pose left their arms
+     straight out sideways. Both rigs share the same bone axes (+Y along each bone), so instead every target bone
+     takes the donor bone's orientation in model space at the same moment: limbs point exactly where the donor's do. */
+  let retargetSrc = null;
   const retargetCache = new Map();
-  function captureBindPose(rootObj) {
-    rootObj.updateMatrixWorld(true);
-    const map = new Map();
-    const wp = new T.Quaternion();
-    rootObj.traverse((o) => {
-      if (!o.name) return;
-      if (o.parent) o.parent.getWorldQuaternion(wp);
-      else wp.identity();
-      map.set(o.name, { local: o.quaternion.clone(), parentWorld: wp.clone() });
+  function makeRetargetSource(scene) {
+    const src = SkeletonUtils.clone(scene);
+    const mixer = new T.AnimationMixer(src);
+    const by = new Map();
+    src.traverse(o => { if (o.name && !by.has(o.name)) by.set(o.name, o); });
+    const rest = [];
+    src.traverse(o => rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+    return { src, mixer, by, rest };
+  }
+  function retargetAlias(by, n) {
+    if (by.has(n)) return n;
+    if (n.startsWith('Hand') && by.has('Wrist' + n.slice(4))) return 'Wrist' + n.slice(4);
+    if (n.startsWith('Wrist') && by.has('Hand' + n.slice(4))) return 'Hand' + n.slice(4);
+    return null;
+  }
+  function retargetClip(clip, tgtScene, modelKey) {
+    const R = retargetSrc;
+    const tgt = SkeletonUtils.clone(tgtScene);
+    tgt.position.set(0, 0, 0); tgt.quaternion.identity(); tgt.scale.set(1, 1, 1);
+    const pairs = [];
+    tgt.traverse(o => { if (!o.isBone || !o.name) return; const a = retargetAlias(R.by, o.name); if (a) pairs.push([o, R.by.get(a)]); });
+    const times = new Set();
+    for (const tr of clip.tracks) for (const t of tr.times) times.add(+t.toFixed(5));
+    const ts = Array.from(times).sort((a, b) => a - b);
+    const out = new Map(pairs.map(([o]) => [o, new Float32Array(ts.length * 4)]));
+    R.mixer.stopAllAction();
+    const act = R.mixer.clipAction(clip); act.reset().play();
+    const pw = new T.Quaternion(), sw = new T.Quaternion(), lq = new T.Quaternion();
+    ts.forEach((t, i) => {
+      for (const [o, p, q, sc] of R.rest) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); }
+      R.mixer.setTime(t); R.src.updateMatrixWorld(true);
+      tgt.updateMatrixWorld(true);
+      for (const [o, s] of pairs) {
+        s.getWorldQuaternion(sw);
+        if (o.parent) o.parent.getWorldQuaternion(pw); else pw.identity();
+        lq.copy(pw).invert().multiply(sw).normalize();
+        o.quaternion.copy(lq);
+        o.updateMatrixWorld(true);
+        const arr = out.get(o), k = i * 4;
+        // keep quaternion signs continuous so interpolation never takes the long way round
+        if (i > 0 && arr[k - 4] * lq.x + arr[k - 3] * lq.y + arr[k - 2] * lq.z + arr[k - 1] * lq.w < 0) lq.set(-lq.x, -lq.y, -lq.z, -lq.w);
+        arr[k] = lq.x; arr[k + 1] = lq.y; arr[k + 2] = lq.z; arr[k + 3] = lq.w;
+      }
     });
-    return map;
+    act.stop();
+    const tracks = pairs.map(([o]) => new T.QuaternionKeyframeTrack(o.name + '.quaternion', ts.slice(), out.get(o)));
+    return new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
   }
   const animWalkers = [];
   let walkersPlanned = false;
@@ -882,44 +923,19 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
     const nodeNames = new Set();
     clone.traverse(o => { if (o.name) nodeNames.add(o.name); });
-    const tgtBind = modelKey !== 'woman-casual' ? captureBindPose(entry.scene) : null;
     const fitClip = (clip) => {
       if (!clip) return clip;
       const cacheKey = clip.name + '|' + modelKey;
       if (retargetCache.has(cacheKey)) return retargetCache.get(cacheKey);
-      /* v193: retarget woman-casual quaternion tracks into each target skeleton's bind frame
-         so man-casual/man-suit/man-worker/woman-formal limbs swing forward/backward naturally, never backwards/sideways. */
-      const tracks = [];
-      const qSrc = new T.Quaternion(), qDelta = new T.Quaternion(), qOut = new T.Quaternion();
-      const qRel = new T.Quaternion(), qRelInv = new T.Quaternion(), qSrcRestInv = new T.Quaternion();
-      for (const tr of clip.tracks) {
-        const dot = tr.name.lastIndexOf('.');
-        const node = dot > 0 ? tr.name.slice(0, dot) : tr.name;
-        const prop = dot > 0 ? tr.name.slice(dot + 1) : '';
-        if (prop !== 'quaternion') continue;
-        let tgtNode = nodeNames.has(node) ? node : null;
-        if (!tgtNode) {
-          const alt = node.replace(/^Wrist\./, 'Hand.').replace(/^Hand\./, 'Wrist.');
-          if (alt !== node && nodeNames.has(alt)) tgtNode = alt;
-        }
-        if (!tgtNode) continue;
-        if (!tgtBind || !srcBindPose || !srcBindPose.has(node) || !tgtBind.has(tgtNode)) {
-          const cTr = tr.clone(); cTr.name = tgtNode + '.quaternion'; tracks.push(cTr); continue;
-        }
-        const sb = srcBindPose.get(node), tb = tgtBind.get(tgtNode);
-        qSrcRestInv.copy(sb.local).invert();
-        qRel.copy(tb.parentWorld).invert().multiply(sb.parentWorld);
-        qRelInv.copy(qRel).invert();
-        const vals = new Float32Array(tr.values.length);
-        for (let k = 0; k < tr.values.length; k += 4) {
-          qSrc.set(tr.values[k], tr.values[k + 1], tr.values[k + 2], tr.values[k + 3]);
-          qDelta.copy(qSrc).multiply(qSrcRestInv);
-          qOut.copy(qRel).multiply(qDelta).multiply(qRelInv).multiply(tb.local).normalize();
-          vals[k] = qOut.x; vals[k + 1] = qOut.y; vals[k + 2] = qOut.z; vals[k + 3] = qOut.w;
-        }
-        tracks.push(new T.QuaternionKeyframeTrack(tgtNode + '.quaternion', tr.times.slice(), vals));
+      /* v195h: copy the donor pose onto this body (see retargetClip) so every model walks, idles, chats and
+         stands with arms hanging and swinging naturally, never stuck out sideways. */
+      if (modelKey === 'woman-casual' || !retargetSrc) {
+        const cTr = clip.tracks.filter(tr => tr.name.endsWith('.quaternion')).map(tr => tr.clone());
+        const out = new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, cTr);
+        retargetCache.set(cacheKey, out);
+        return out;
       }
-      const out = new T.AnimationClip(clip.name + '_' + modelKey, clip.duration, tracks);
+      const out = retargetClip(clip, entry.scene, modelKey);
       retargetCache.set(cacheKey, out);
       return out;
     };
@@ -1070,7 +1086,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     npcModels[key] = { scene: gl.scene, refH };
     info.walkerModels[key] = true;
 
-    if (key === 'woman-casual' && !srcBindPose) srcBindPose = captureBindPose(gl.scene);
+    if (key === 'woman-casual' && !retargetSrc) retargetSrc = makeRetargetSource(gl.scene);
     if (!sharedClips && gl.animations && gl.animations.length) {
       const byName = (n) => gl.animations.find(a => a.name === n);
       sharedClips = {
