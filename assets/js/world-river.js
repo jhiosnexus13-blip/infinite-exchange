@@ -72,7 +72,7 @@ export function initRiver(o) {
   const lab = (txt, col, s, p) => { const l = LBL(txt, col, s); l.position.copy(p); S.add(l); return l; };
 
   // Herring Bridge: OSM outline 52.592825-52.593105 N, 1.72547-1.72664 E => ~79 m E-W span, ~31 m wide incl. footways. Local x = east, z = south.
-  { const { grp, A, done } = kit('herring-bridge', 52.592965, 1.726055); const L2 = 79, HALF = L2 / 2, DW = 20, FW = 3.2, Y = 0.28;
+  if (window.IE_V196_BRIDGES === false) { const { grp, A, done } = kit('herring-bridge', 52.592965, 1.726055); const L2 = 79, HALF = L2 / 2, DW = 20, FW = 3.2, Y = 0.28;
     const GREY = 0x8c9096, DARK = 0x3a3d42, STEEL = 0x5e6c78, WHITE = 0xe8eaec, RAIL = 0xb9c2c9;
     for (const s of [-1, 1]) { // concrete pier / machinery houses on each bank (the leaves pivot here), with approach deck
       A(new T.BoxGeometry(18, 6.5, DW + FW * 2 + 4), GREY, s * (HALF - 4), -3.0, 0); // pier body down to the water
@@ -132,7 +132,7 @@ export function initRiver(o) {
     'Acle New Road (Bure)': { H: 2.0, hump: 0.2, piers: [0.33, 0.66], girder: 0x8a8c88, deck: 0x9a9c98, rail: 0x8a4a3a, kind: 'acle' } };
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const decks = [];
-  for (const [la1, lo1, la2, lo2, hw, name] of BRIDGES) { const sty = BSTY[name]; if (!sty) continue;
+  for (const [la1, lo1, la2, lo2, hw, name] of BRIDGES) { const sty = BSTY[name]; if (!sty) continue; if (window.IE_V196_BRIDGES !== false && (sty.kind === 'haven' || sty.kind === 'herring')) continue;
     const a = W(la1, lo1), b = W(la2, lo2), dx = b.x - a.x, dz = b.z - a.z, Lb = Math.hypot(dx, dz), R = sty.R || sty.H * 9, H = sty.H;
     const hp = s => s < 0 ? H * sm(1 + s / R) : s > Lb ? H * sm(1 - (s - Lb) / R) : H + sty.hump * Math.sin(Math.PI * s / Lb);
     const d = { a, ux: dx / Lb, uz: dz / Lb, Lb, R, hw: Math.min(hw, 14), hp, name }; decks.push(d);

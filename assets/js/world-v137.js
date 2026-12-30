@@ -11,6 +11,7 @@ export function initV137({ T, S, warp, fx }) {
   /* ---- town centre & quays stops (lat/lon -> world once the projection origin is ready) ---- */
   const STOPS = [
     ['haven_bridge', 'Haven Bridge', [52.60643 + 0.000542 * 0.14, 1.721964 + 0.001286 * 0.14], [52.606972, 1.72325], 2.4, true, '#7fd4ff', 'HAVEN BR'],
+    ['herring_bridge', 'Herring Bridge', [52.592916 + 0.00009 * 0.10, 1.724964 + 0.002042 * 0.10], [52.593006, 1.727006], 6.8, true, '#7fd4ff', 'HERRING BR'],
     ['breydon_bridge', 'Breydon Bridge', [52.61313 - 0.002055 * 0.10, 1.716614 - 0.001855 * 0.10], [52.611075, 1.714759], 4.1, true, '#7fd4ff', 'BREYDON BR'],
     ['market_place', 'Market Place', [52.6084, 1.7270], [52.6098, 1.7270], null, false, '#ffcc66', 'MARKET PL'],
     ['the_rows', 'The Rows', [52.606869, 1.724646], [52.606768, 1.724396], null, false, '#ffcc66', null],
