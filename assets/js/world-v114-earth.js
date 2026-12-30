@@ -82,12 +82,36 @@ export function initV114Earth(o) {
     const r = (1 - fy_) * ((1 - fx_) * at(x0, y0) + fx_ * at(x0 + 1, y0)) + fy_ * ((1 - fx_) * at(x0, y0 + 1) + fx_ * at(x0 + 1, y0 + 1));
     return HMIN + (r / 255) * (HMAX - HMIN);
   }
+  /* v196: seabed clearance seaward of OSM coastline so rolling/crashing wave troughs never clip flat DTM sand */
+  const COAST_FB = [[4000,228],[3467,363],[2933,580],[2400,611],[1867,490],[1333,348],[800,303],[267,166],[-267,138],[-800,128],[-1333,53],[-1867,42],[-2400,559],[-2933,536],[-3467,460],[-4000,-208]];
+  function coastAt(n) {
+    if (fx.coastE) return fx.coastE(n);
+    for (let i = 0; i < COAST_FB.length - 1; i++) {
+      const a = COAST_FB[i], b = COAST_FB[i + 1];
+      if (n <= a[0] && n >= b[0]) return a[1] + (b[1] - a[1]) * (n - a[0]) / (b[0] - a[0]);
+    }
+    return n > 0 ? COAST_FB[0][1] : COAST_FB[COAST_FB.length - 1][1];
+  }
+  function shoreAdjust(e, n, y) {
+    if (window.IE_V196_SHORE === false) return y;
+    const de = e - coastAt(n);
+    if (de <= -16) return y; // town, promenade, piers' landward roots & dunes untouched
+    if (de <= 0) {
+      const t = (de + 16) / 16;
+      const s = t * t * (3 - 2 * t);
+      return Math.min(y, y * (1 - s) + (-0.28) * s);
+    }
+    const t = Math.min(1, de / 28);
+    const s = 1 - (1 - t) * (1 - t); // drops swiftly below deepest wave troughs (-2.62m at max storm uAmp=3.2)
+    return Math.min(y, -0.28 - 3.52 * s);
+  }
+
   function heightAt(x, z) {
     const e = x, n = -z;
     const u = (ORG.lon + e / ME - BBOX.lon0) / (BBOX.lon1 - BBOX.lon0);
     const vv = (ORG.lat + n / MN - BBOX.lat0) / (BBOX.lat1 - BBOX.lat0);
     if (u < 0 || u > 1 || vv < 0 || vv > 1) return 0;
-    return sampleAOD(u, 1 - vv) - ORG.aod - SINK;
+    return shoreAdjust(e, n, sampleAOD(u, 1 - vv) - ORG.aod - SINK);
   }
   info.heightAt = heightAt;
 
@@ -104,7 +128,7 @@ export function initV114Earth(o) {
       const e = e0 + (e1 - e0) * u;
       const n = n0 + (n1 - n0) * v; /* v=0 south */
       const w = warp(e, n);
-      const y = sampleAOD(u, 1 - v) - ORG.aod - SINK;
+      const y = shoreAdjust(e, n, sampleAOD(u, 1 - v) - ORG.aod - SINK);
       pos.setXYZ(i, w.x, y, w.z);
     }
     pos.needsUpdate = true;
@@ -140,7 +164,7 @@ export function initV114Earth(o) {
       const u = (ORG.lon + e / ME - BBOX.lon0) / (BBOX.lon1 - BBOX.lon0);
       const vv = (ORG.lat + n / MN - BBOX.lat0) / (BBOX.lat1 - BBOX.lat0);
       if (u < 0 || u > 1 || vv < 0 || vv > 1) return null;
-      return sampleAOD(u, 1 - vv) - ORG.aod - SINK;
+      return shoreAdjust(e, n, sampleAOD(u, 1 - vv) - ORG.aod - SINK);
     });
   }
 
