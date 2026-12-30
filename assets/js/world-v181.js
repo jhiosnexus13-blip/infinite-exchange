@@ -22,7 +22,7 @@ function vehiclesV181b(T, S, fx, info) {
     proc(true);
     pend.set(veh, { glbs, proc, kind, t0: performance.now(), err0: info.shaderErr, draws: 0 });
   };
-  const fail = (veh, st, why) => { for (const g of st.glbs) { shown(g, false); g.visible = false; } st.proc(true); veh.userData.v181b = 'fallback'; info.reasons[st.kind] = why; info.fallback = (info.fallback || 0) + 1; pend.delete(veh); };
+  const fail = (veh, st, why) => { if (st.kind === 'train' && veh.userData.realTrainV175) { ok(veh, st); return; } /* v195i: loaded GLB train stays; old train only if the GLB failed to load */ for (const g of st.glbs) { shown(g, false); g.visible = false; } st.proc(true); veh.userData.v181b = 'fallback'; info.reasons[st.kind] = why; info.fallback = (info.fallback || 0) + 1; pend.delete(veh); };
   const ok = (veh, st) => { for (const g of st.glbs) { g.visible = true; shown(g, true); } st.proc(false); veh.userData.v181b = 'glb'; info.draw[st.kind] = 'drawn'; pend.delete(veh); };
   const scan = () => {
     const root = S.getObjectByName('v163'); let k = 0;
@@ -104,7 +104,7 @@ export function initV181({ T, S, warp, fx, CAM }) {
       if (dmu.userData.realTrainV175 && !dmu.userData.v181ok && !dmu.userData.v181b) {
         const cars = dmu.children.filter(c => c.visible);
         if (cars.length && cars.every(okModel)) { dmu.userData.v181ok = true; dmu.userData.v181 = false; }
-        else { dmu.children.forEach(c => { c.visible = !c.isGroup || !c.scale || c.scale.x === 1; }); info.fallback++; dmu.userData.v181ok = true; }
+        else { /* v195i: the GLB loaded, so keep the newer Commuter_Train; the procedural train is only for a load failure */ for (const c of dmu.children) c.visible = c.name === 'Commuter_Train' || c.children.some(q => q.name === 'Commuter_Train'); info.fallback++; dmu.userData.v181ok = true; }
       }
       prepRoot(dmu);
     }

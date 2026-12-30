@@ -46,7 +46,7 @@ function apply(c, forced) {
   E.rain = (code >= 61 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? Math.min(1, 0.35 + pr / 4) : E.drizzle ? 0.25 : pr > 0 ? Math.min(0.5, pr / 3) : 0;
   E.storm = code >= 95 ? 1 : 0;
   const vis = c.visibility ?? 20000; E.fogK = (code === 45 || code === 48) ? 3.2 : 1 + Math.max(0, (10000 - vis) / 10000) * 1.8 + E.rain * 0.6;
-  if (first) E.phase = c.is_day ? 0.3 : 0.8; // start the fast cycle at GY's real day/night
+  if (first && !E.holdPhase && !/[?&]sky=(day|night)/.test(location.search)) E.phase = c.is_day ? 0.3 : 0.8; /* v195i: don't flash night over ?sky=day or the real GY daylight clock */ // start the fast cycle at GY's real day/night
   chip();
 }
 function hud() {
