@@ -71,7 +71,7 @@ export function initV149({ T, S, warp, fx, LITE }) {
     /* a few parked cars + lamp posts */
     const cars = [0xb9bcc2, 0x2a3d66, 0x8c1f24, 0xe6e6e2, 0x3a4a3a]; let ci = 0;
     for (const [x, z] of [[-48, -18.6], [-40.4, -18.6], [-25.2, -18.6], [-14.8, -18.6], [-45.4, 18.4], [-32.4, 18.4], [-22, 18.4], [-12, 18.4], [10.5, -3], [10.5, 5]]) if (okPt(x, z)) { const hex = cars[ci++ % cars.length]; boxL(solid, x - 1.0, x + 1.0, z - 2.2, z + 2.2, DECK + 0.15, DECK + 0.95, hex); boxL(solid, x - 0.85, x + 0.85, z - 1.1, z + 1.0, DECK + 0.95, DECK + 1.45, 0x22303c); }
-    for (const [x, z] of [[-50, 0], [-30, -17], [-30, 17], [-14, -17], [-14, 17], [10, -9], [10, 9]]) if (okPt(x, z)) { boxL(solid, x - 0.07, x + 0.07, z - 0.07, z + 0.07, DECK, DECK + 5.2, 0x2b2d31); boxL(glow, x - 0.3, x + 0.3, z - 0.3, z + 0.3, DECK + 5.2, DECK + 5.45, 0xfff1c8); }
+    for (const [x, z] of [[-50, 0], [-30, -17], [-30, 17], [-14, -17], [-14, 17], [10, -9], [10, 9]]) if (okPt(x, z)) { boxL(solid, x - 0.07, x + 0.07, z - 0.07, z + 0.07, DECK, DECK + 5.2, 0x2b2d31); boxL(glow, x - 0.3, x + 0.3, z - 0.3, z + 0.3, DECK + 5.2, DECK + 5.45, 0xfff1c8); (window.__ieLampRegistry ||= []).push({src:'v149 car park',ver:149,owner:()=>(S.getObjectByName('v149-deck')),base:[warp(...L2W(x,z)).x,DECK,warp(...L2W(x,z)).z],head:[warp(...L2W(x,z)).x,DECK+5.325,warp(...L2W(x,z)).z],bridge:true,merged:()=>S.getObjectByName('v149-deck')?.children||[]}); window.__ieLampChanged?.(); }
     /* collision: tower + block keep their v146 solids (v146 'solids' + block solid below); deck edge handled in corrSolid */
   });
 

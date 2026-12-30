@@ -11,10 +11,9 @@ export function initV135({ T, S, CAM, P, LITE, warp, fx }) {
 
   /* ---- west-edge haze + ground skirt so the walkable cutoff is not a hard black plain ---- */
   { const haze = new T.Group(); haze.name = 'v135-haze'; S.add(haze);
-    const mk = (w, h, col, op) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, fog: true, side: T.DoubleSide, toneMapped: false }));
-    const wall = mk(8200, 280, 0x8a97a0, 0.28); wall.position.set(-1520, 40, -400); wall.rotation.y = Math.PI / 2; wall.raycast = () => {}; haze.add(wall);
-    const skirt = mk(500, 8200, 0x2a322c, 1); skirt.rotation.x = -Math.PI / 2; skirt.position.set(-1720, -0.2, -400); skirt.raycast = () => {}; haze.add(skirt);
-    info.haze = true;
+    /* v196h: the vertical west-edge haze wall cut a hard seam through the sky beside Magdalen Way. Removed; existing scene fog provides the haze. */
+    const skirt = new T.Mesh(new T.PlaneGeometry(500, 8200), new T.MeshBasicMaterial({ color: 0x2a322c, transparent: true, opacity: 1, depthWrite: false, fog: true, side: T.DoubleSide, toneMapped: false })); skirt.rotation.x = -Math.PI / 2; skirt.position.set(-1720, -0.2, -400); skirt.raycast = () => {}; haze.add(skirt);
+    info.haze = false;
   }
 
   /* ---- hide huge tilted cream slabs / floating black polys at Harbour Mouth ---- */

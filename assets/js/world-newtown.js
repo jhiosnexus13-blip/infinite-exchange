@@ -28,7 +28,7 @@ export function initNewtown(o, X) {
       for (const off of [4.2, -4.2]) seg(0xc4ccd4, a.clone().addScaledVector(n, off).setY(0.18), b.clone().addScaledVector(n, off).setY(0.18)); // kerbs
       if (!LITE) for (const off of [6.8, -6.8]) seg(0x5fa894, a.clone().addScaledVector(n, off).setY(0.12), b.clone().addScaledVector(n, off).setY(0.12)); // pavement back edge
       for (let s = (LS - acc % LS) % LS; s < L; s += LS) { const side = lampN++ % 2 ? 1 : -1, q = a.clone().addScaledVector(d, s / L).addScaledVector(n, side * 5.2);
-        seg(0xffd27a, q.clone().setY(0), q.clone().setY(6)); seg(0xffd27a, q.clone().setY(6), q.clone().addScaledVector(n, -side * 1.4).setY(6)); }
+        seg(0xffd27a, q.clone().setY(0), q.clone().setY(6)); const end = q.clone().addScaledVector(n, -side * 1.4).setY(6); seg(0xffd27a, q.clone().setY(6), end); (window.__ieLampRegistry ||= []).push({src:'Newtown North Denes',ver:41,owner:()=>(S.children.find(o=>o.userData?.nlNewtown)),base:[q.x,0,q.z],head:[end.x,6,end.z],merged:()=>S.children.filter(o=>o.userData?.nlNewtown)}); window.__ieLampChanged?.(); }
       acc += L; }
     for (const j of ND.junctions) { const q = W(j.at, 0.2); for (let k = 0; k < 8; k++) { const a0 = k / 8 * 6.283, a1 = (k + 1) / 8 * 6.283; seg(0xffffff, q.clone().add(new T.Vector3(Math.cos(a0) * 3, 0, Math.sin(a0) * 3)), q.clone().add(new T.Vector3(Math.cos(a1) * 3, 0, Math.sin(a1) * 3))); }
       if (!LITE && j.name) label(j.name.toUpperCase(), j.at, 4, '#9fd8c8', 0.9); }
@@ -40,7 +40,7 @@ export function initNewtown(o, X) {
   const BC = X.beatty_close; if (BC) { for (const R of BC.roads) ring(0xc4ccd4, R, 0.15, false); /* v60: no floating label; the close has its real street-name sign on the flats gable */ info.beatty = { blocks: BC.blocks.length }; }
   for (const [hex, s] of buckets) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(s, 3));
     const m = new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false, fog: false }); m.userData.op = 0.75; mats.push(m);
-    const l = new T.LineSegments(g, m); l.raycast = () => {}; S.add(l); }
+    const l = new T.LineSegments(g, m); l.raycast = () => {}; if (hex === 0xffd27a) { l.userData.nlNewtown = true; l.name = 'v41-newtown'; } S.add(l); }
   info.drawCalls = buckets.size; fx.newtownInfo = info;
   return { update() { const day = fx.env && fx.env.state ? fx.env.state.day : 0.5; for (const m of mats) m.opacity = m.userData.op * (0.6 + (1 - day) * 0.4); } };
 }
