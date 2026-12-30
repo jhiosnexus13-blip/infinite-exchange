@@ -335,23 +335,39 @@ export function initV196Traffic(o) {
     const pool = graph.mainEdges;
     if (!pool.length) return;
     let chosen = -1;
-    for (let tries = 0; tries < 24; tries++) {
+    let chosenS = 0;
+    for (let tries = 0; tries < 60; tries++) {
       const idx = pool[Math.abs((seed * 73 + tries * 197 + 31) | 0) % pool.length];
       const e = graph.edges[idx];
       if (e.bridge && isBridgeBlocked(e.bridge)) continue;
       const d = Math.hypot(e.mx - px, e.mz - pz);
       if (avoidVisible && d < 150) continue;
-      if (d < 420) { chosen = idx; break; }
+      if (tries < 40 && d > 420) continue;
+      const sTry = e.len * (0.15 + (((seed + tries * 11) * 29) % 70) / 100);
+      sampleEdge(e, sTry, sampleOut);
+      const tx = sampleOut.x + sampleOut.dz * e.laneOff;
+      const tz = sampleOut.z - sampleOut.dx * e.laneOff;
+      let clear = true;
+      for (let j = 0; j < cars.length; j++) {
+        if (cars[j] === car) continue;
+        if (Math.hypot(cars[j].x - tx, cars[j].z - tz) < 14.0) { clear = false; break; }
+      }
+      if (clear) { chosen = idx; chosenS = sTry; break; }
     }
-    if (chosen < 0) chosen = pool[Math.abs(seed * 97) % pool.length];
+    if (chosen < 0) {
+      chosen = pool[Math.abs(seed * 97) % pool.length];
+      chosenS = graph.edges[chosen].len * 0.5;
+    }
     const e = graph.edges[chosen];
     car.edgeIdx = chosen;
-    car.s = e.len * (0.15 + ((seed * 29) % 70) / 100);
+    car.s = chosenS;
     car.vel = e.speed * 0.7;
     car.maxVel = e.speed * (0.88 + ((seed * 13) % 24) / 100);
     car.yaw = e.startYaw;
-    car.y = groundY(e.mx, e.mz);
-    car.x = e.mx; car.z = e.mz;
+    sampleEdge(e, car.s, sampleOut);
+    car.x = sampleOut.x + sampleOut.dz * e.laneOff;
+    car.z = sampleOut.z - sampleOut.dx * e.laneOff;
+    car.y = groundY(car.x, car.z);
     car.waiting = false;
   }
 
