@@ -9,7 +9,8 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
   const at = (m, x, y, z) => (m.position.set(x, y, z), m);
   const near = (x, z, cx, cz, r) => (x - cx) ** 2 + (z - cz) ** 2 < r * r;
   const sheenMat = new T.MeshBasicMaterial({ color: 0x9db3c9, transparent: true, opacity: 0.08, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const lampMat = new T.PointsMaterial({ color: 0xd99a3c, size: LITE ? 2.6 : 3.4, sizeAttenuation: true, transparent: true, opacity: 0.0, depthWrite: false });
+  /* v195h: the old v66 dirty-amber lamp points had no sprite map, so each drew as a big flat amber square floating at lamp height.
+     Removed outright; the newer round-glow lamps (world-env.js E.lampMat and later lamp models) stay. */
   const poolMat = new T.MeshBasicMaterial({ color: 0xb87a2a, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   function ribbon(pos, pts, w) { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w, nz = dx / L * w;
       pos.push(a.x + nx, 0.035, a.z + nz, a.x - nx, 0.035, a.z - nz, b.x + nx, 0.035, b.z + nz, b.x + nx, 0.035, b.z + nz, a.x - nx, 0.035, a.z - nz, b.x - nx, 0.035, b.z - nz); } }
@@ -30,7 +31,7 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
   const g = new T.Group(); g.name = 'v66-art'; S.add(g);
   if (sheen.length) { const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(sheen, 3)); const m = new T.Mesh(ge, sheenMat); m.name = 'v66-sheen'; m.renderOrder = 2; g.add(m); st.sheen = sheen.length / 18; }
   const MAXL = LITE ? 500 : 1400; if (lp.length / 3 > MAXL) { const k = Math.ceil(lp.length / 3 / MAXL), a = [], b = []; for (let i = 0; i < lp.length / 3; i += k) { a.push(lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2]); b.push(pools[i * 2], pools[i * 2 + 1]); } lp.length = 0; lp.push(...a); pools.length = 0; pools.push(...b); }
-  if (lp.length) { const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); g.add(new T.Points(ge, lampMat)); st.lamps = lp.length / 3;
+  if (lp.length) { st.lamps = 0; /* v195h: old square lamp points removed */
     if (!LITE) { const pg = [], R = 4.2; for (let i = 0; i < pools.length; i += 2) { const x = pools[i], z = pools[i + 1]; for (let s = 0; s < 8; s++) { const a0 = s / 8 * 6.283, a1 = (s + 1) / 8 * 6.283; pg.push(x, 0.04, z, x + Math.cos(a1) * R, 0.04, z + Math.sin(a1) * R, x + Math.cos(a0) * R, 0.04, z + Math.sin(a0) * R); } }
       const ge2 = new T.BufferGeometry(); ge2.setAttribute('position', new T.Float32BufferAttribute(pg, 3)); const pm = new T.Mesh(ge2, poolMat); pm.renderOrder = 3; g.add(pm); } }
   // optional film grain, OFF by default; adjustable in the Operator panel (off / low / high)
@@ -154,7 +155,7 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
   let acc = 0;
   return { st, open: id => ({ globe: globePanel, arcade: arcadePanel, stack: stackPanel, op: opPanel })[id](), close,
     update(t, dt) { const E = fx.env && fx.env.state, night = E ? 1 - (E.day ?? 1) : 0.3, rain = E ? (E.rain || 0) : 0;
-      sheenMat.opacity = 0.05 + 0.1 * rain + 0.05 * night; lampMat.opacity = 0.15 + 0.8 * night; poolMat.opacity = 0.11 * night;
+      sheenMat.opacity = 0.05 + 0.1 * rain + 0.05 * night; poolMat.opacity = 0.11 * night;
       hr.material.opacity = 0.4 + 0.3 * Math.sin(t * 2); scr.material.color.setHSL(0.42 + 0.05 * Math.sin(t * 3), 1, 0.5);
       if (halo) halo.material.opacity = Math.min(0.5, 0.03 + Math.log10(1 + st.names) * 0.12);
       if (grain !== 'off' && (acc += dt) > 0.08) { acc = 0; const a = gimg.data; for (let i = 0; i < a.length; i += 4) { const v = Math.random() * 255; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } gx.putImageData(gimg, 0, 0); }

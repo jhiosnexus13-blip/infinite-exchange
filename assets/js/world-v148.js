@@ -163,7 +163,7 @@ export function initV148({ T, S, warp, fx, LITE }) {
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.quad(lo[i], lo[j], hi[j], hi[i], hex); } M.quad(hi[0], hi[1], hi[2], hi[3], hex); };
     const cols = [0xff4fb0, 0x3f8cff, 0x3fdc7a]; let k = 0;
     for (let n = -8; n <= 188; n += 22, k++) { const e = at(n) - 9.2; /* lamp posts on the building-side pavement */
-      box(e, n, 4.0, 0.22, 8.0, 0.22, 0x2b2d31); box(e, n, 8.1, 0.5, 0.5, 0.5, 0xfff1c8, glow);
+      box(e, n, 4.0, 0.22, 8.0, 0.22, 0x2b2d31); box(e, n, 8.1, 0.5, 0.5, 0.5, 0xfff1c8, glow); (window.__ieLampRegistry ||= []).push({src:'v148 seafront',ver:148,owner:()=>(grp),base:[warp(e,n).x,0,warp(e,n).z],head:[warp(e,n).x,8.1,warp(e,n).z],merged:()=>grp.children.filter(o=>o.name==='v148-solid'||o.name==='v148-glow')}); window.__ieLampChanged?.();
       const c = cols[k % 3]; /* diamond / teardrop banner */
       const q = (de, y) => [e + 0.75 + de, n, y]; solid.quad(q(0, 6.9), q(0.55, 6.1), q(0, 4.9), q(-0.55, 6.1), c); glow.quad(q(0, 6.7), q(0.4, 6.1), q(0, 5.2), q(-0.4, 6.1), c);
       box(e + 2.6, n + 4, 0.5, 0.18, 1.0, 0.18, 0x222428); /* bollard */

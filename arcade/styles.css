@@ -558,3 +558,14 @@
 }
 .board-row code { color: #e7c27a; }
 .board-row em { font-style: normal; color: #b7c0c8; }
+
+/* v195d: arcade buttons and controls never select text or open the copy menu on hold. */
+html, body, button, canvas, .arcade, .phone, .phone-back {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button, canvas { touch-action: manipulation; }
+canvas { touch-action: none; }
+#soundBtn.off { opacity: .6; }
+.phone-head .snd { padding: 6px 10px; font-size: 12px; white-space: nowrap; }

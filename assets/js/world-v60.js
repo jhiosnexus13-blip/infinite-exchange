@@ -66,7 +66,9 @@ export function initV60(o, X) {
   if (!RED) { const NS = LITE ? 3 : 6, NP = LITE ? 48 : 90, cols = [0xff3b6b, 0x3bd6ff, 0xffd23b, 0x7dff6a, 0xc77dff, 0xff8a3b, 0xffffff], shells = [];
     for (let s = 0; s < NS; s++) { const pos = new Float32Array(NP * 3), seg = new Float32Array(NP * 6), vel = new Float32Array(NP * 3);
       const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3)); const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(seg, 3));
-      const pm = new T.PointsMaterial({ color: 0xffffff, size: LITE ? 9 : 7, transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+      const fwTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })(); // v195h: round sparks, not flat squares
+      const pm = new T.PointsMaterial({ color: 0xffffff, size: LITE ? 3.2 : 2.6, map: fwTex, transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false, fog: false });
       const lm = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, fog: false });
       const pts = new T.Points(pg, pm), ln = new T.LineSegments(lg, lm); for (const o2 of [pts, ln]) { o2.frustumCulled = false; o2.raycast = () => {}; o2.visible = false; S.add(o2); }
       shells.push({ pos, seg, vel, pg, lg, pm, lm, pts, ln, t0: s * 0.9 + 0.5, life: 2.8, o: new T.Vector3() }); }

@@ -107,8 +107,7 @@ export function initV114Arcade(o) {
   /* v118: more locations (raw world x, floor y, z) beside real jump spots — piers' decks, Youth Centre forecourt,
      Newtown park steps, North Drive by The Iron Duke, Venetian Waterways. Cabinets only; no fake fronts. */
   const outdoorRaw = window.IE_V118_ARCADE_MORE === false ? [] : [
-    ['bass', 255.0, 1.6, -507.0, -2.24],   /* britannia pier */
-    ['stack', 255.0, 1.6, -515.0, -0.90],   /* britannia pier */
+    /* v195i: old Britannia Pier cabinets (bass 255,-507 and stack 255,-515) removed; v188 hid them but the distance cull re-showed them */
     ['stack', 70.0, 1.6, 482.0, -2.24],   /* wellington pier: on OSM deck, west of v151 Bowl footprint */
     ['memory', 70.0, 1.6, 472.0, -0.90],   /* wellington pier: on OSM deck, west of v151 Bowl footprint */
     ['bass', -62.0, 0.0, -2377.0, -2.21],   /* youth centre */

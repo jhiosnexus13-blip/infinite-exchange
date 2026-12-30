@@ -148,7 +148,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
         S.traverse(o => { if (o.isDirectionalLight && !o.castShadow) { o.castShadow = true; o.shadow.mapSize.set(1024, 1024); o.shadow.camera.left = o.shadow.camera.bottom = -120; o.shadow.camera.right = o.shadow.camera.top = 120; o.shadow.camera.far = 600; } });
         S.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material.isMeshStandardMaterial && n < 4000) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (bb && bb.max.y - bb.min.y > 2.5 && bb.max.x - bb.min.x < 120) { o.castShadow = true; o.receiveShadow = true; n++; } } });
         info.shadowCasters = n; }
-    } else if (info.shadowSet && R.shadowMap.enabled) { R.shadowMap.enabled = false; }
+    } else if (R.shadowMap.enabled) { R.shadowMap.enabled = false; } /* v195i: REAL shadows never carry into SOLID/LITE/NEON */
   }
   /* v187b: the sun's shadow camera sat at the world origin, so nothing near the player cast a visible shadow.
      Keep a shadow frustum around the player, with the sun low enough in the south-west for long, readable shadows. */
