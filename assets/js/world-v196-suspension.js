@@ -18,21 +18,19 @@ export function initV196Suspension(o) {
     return 0;
   };
   const stdMat = (color, roughness = 0.82, metalness = 0.08) =>
-    LITE
-      ? new T.MeshLambertMaterial({ color })
-      : new T.MeshStandardMaterial({ color, roughness, metalness });
+    new T.MeshBasicMaterial({ color });
 
   /* ---- 1. Land-side historical marker on the River Bure east bank (clear of North Quay road & water) ---- */
   // Approximate historical site just north of the modern Acle New Road Bure crossing (Lawn Ave / North Quay bank)
   const plaquePos = warp(-864, 1040);
-  const clownPos = warp(-888, 1040);
+  const clownPos = warp(-884, 1040); // nearer the plaque bank, still in open water
   const py = Math.max(0.25, groundAt(plaquePos.x, plaquePos.z));
 
   const plaqueGrp = new T.Group();
   plaqueGrp.name = 'v196-suspension-plaque';
   plaqueGrp.position.set(plaquePos.x, py, plaquePos.z);
   // Face east-southeast toward the bank path while keeping the river & clown in view right behind it
-  plaqueGrp.rotation.y = Math.PI * 0.42;
+  plaqueGrp.rotation.y = Math.PI * 0.5; // face east, toward the bank path
   root.add(plaqueGrp);
 
   const matPost = stdMat(0x2f363c, 0.72, 0.25);
@@ -58,34 +56,30 @@ export function initV196Suspension(o) {
   const cv = document.createElement('canvas');
   cv.width = 1024; cv.height = 576;
   const g = cv.getContext('2d');
-  g.fillStyle = '#20272e';
+  g.fillStyle = '#efe4cc';
   g.fillRect(0, 0, cv.width, cv.height);
-  g.strokeStyle = '#c8b48c';
-  g.lineWidth = 14;
-  g.strokeRect(20, 20, cv.width - 40, cv.height - 40);
-  g.strokeStyle = 'rgba(200,180,140,0.45)';
-  g.lineWidth = 4;
-  g.strokeRect(36, 36, cv.width - 72, cv.height - 72);
-  g.fillStyle = '#f3ead6';
+  g.strokeStyle = '#5c4630';
+  g.lineWidth = 16;
+  g.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+  g.fillStyle = '#1c140e';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = 'bold 46px Georgia, serif';
-  g.fillText('Site of the Yarmouth Suspension Bridge,', 512, 168);
-  g.fillText('1829–1845', 512, 228);
-  g.fillStyle = '#d9ccb0';
-  g.font = '34px Georgia, serif';
-  g.fillText('Collapsed 2 May 1845 while a crowd watched', 512, 336);
-  g.fillText('a circus stunt on the river.', 512, 386);
-  g.fillStyle = '#a89c82';
-  g.font = '24px Georgia, serif';
-  g.fillText('Press F or tap prompt for full history', 512, 476);
+  g.font = 'bold 78px Georgia, serif';
+  g.fillText('Site of the Yarmouth', 512, 108);
+  g.fillText('Suspension Bridge,', 512, 196);
+  g.fillText('1829–1845', 512, 284);
+  g.fillStyle = '#2a2118';
+  g.font = 'bold 52px Georgia, serif';
+  g.fillText('Collapsed 2 May 1845 while a', 512, 382);
+  g.fillText('crowd watched a circus stunt', 512, 444);
+  g.fillText('on the river.', 512, 506);
 
   const plaqueTex = new T.CanvasTexture(cv);
   plaqueTex.colorSpace = T.SRGBColorSpace;
   plaqueTex.anisotropy = 4;
   const face = new T.Mesh(
     new T.PlaneGeometry(1.16, 0.65),
-    new T.MeshBasicMaterial({ map: plaqueTex, fog: true })
+    new T.MeshBasicMaterial({ map: plaqueTex, fog: false })
   );
   face.position.set(0, 1.128, 0.039);
   face.rotation.x = -0.22;
@@ -97,6 +91,7 @@ export function initV196Suspension(o) {
   floatGrp.position.set(clownPos.x, 0.08, clownPos.z);
   // Facing gently north-northeast along the River Bure channel
   floatGrp.rotation.y = 0.25;
+  floatGrp.scale.setScalar(1.75);
   root.add(floatGrp);
 
   const matWood = stdMat(0x8a6544, 0.88, 0.02);
@@ -217,15 +212,17 @@ export function initV196Suspension(o) {
     st.id = 'v196-susp-style';
     st.textContent = [
       '#v196-susp-prompt{position:fixed;left:50%;bottom:calc(31% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9400;display:none;padding:10px 16px;min-height:44px;border-radius:10px;border:1px solid #c8b48c;background:rgba(28,34,40,0.92);color:#f3ead6;font:600 13px/1.2 Georgia,serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.35);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
-      '#v196-susp-modal{position:fixed;z-index:9500;display:none;flex-direction:column;background:rgba(26,31,37,0.95);color:#f1e8d6;border:1.5px solid #c8b48c;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,0.48);font-family:Georgia,serif;overflow:hidden;box-sizing:border-box;',
-      '  right:max(18px,env(safe-area-inset-right));top:304px;bottom:max(138px,env(safe-area-inset-bottom));width:min(370px,calc(100vw - 36px));max-height:min(410px,calc(100vh - 442px));}',
-      '@media (max-width:760px){#v196-susp-modal{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:calc(304px + env(safe-area-inset-top));bottom:calc(204px + env(safe-area-inset-bottom));max-height:none;}}',
-      '#v196-susp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 9px 14px;border-bottom:1px solid rgba(200,180,140,0.35);background:rgba(20,25,30,0.7);flex:0 0 auto;}',
+      '#v196-susp-modal{padding:0;position:fixed;z-index:9500;display:none;flex-direction:column;background:rgba(26,31,37,0.95);color:#f1e8d6;border:1.5px solid #c8b48c;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,0.48);font-family:Georgia,serif;overflow:hidden;box-sizing:border-box;',
+      '  right:max(18px,env(safe-area-inset-right));top:168px;bottom:max(138px,env(safe-area-inset-bottom));width:min(390px,calc(100vw - 36px));max-height:none;}',
+      '@media (max-width:760px){#v196-susp-modal{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:calc(158px + env(safe-area-inset-top));bottom:calc(188px + env(safe-area-inset-bottom));max-height:none;}}',
+      '#v196-susp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid rgba(200,180,140,0.35);background:rgba(20,25,30,0.7);flex:0 0 auto;}',
+      '#v196-susp-titles{display:flex;flex-direction:column;gap:2px;min-width:0;}',
+      '#v196-susp-dates{font:600 13px/1.2 Georgia,serif;color:#e6d7b8;letter-spacing:.04em;}',
       '#v196-susp-head h3{margin:0;font:700 15px/1.25 Georgia,serif;color:#f6eedc;}',
       '#v196-susp-close{min-width:44px;min-height:44px;border-radius:8px;border:1px solid rgba(200,180,140,0.55);background:rgba(44,52,60,0.9);color:#f3ead6;font:700 18px/1 sans-serif;cursor:pointer;flex:0 0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
       '#v196-susp-body{padding:12px 15px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font:400 14px/1.55 Georgia,serif;color:#ece3cf;user-select:text;-webkit-user-select:text;flex:1 1 auto;}',
       '#v196-susp-body p{margin:0 0 11px;}',
-      '#v196-susp-body p:last-child{margin-bottom:0;color:#bdb197;font-size:12.5px;}'
+      '#v196-susp-body p:last-child{margin-bottom:0;}'
     ].join('');
     document.head.appendChild(st);
 
@@ -244,7 +241,15 @@ export function initV196Suspension(o) {
     const head = document.createElement('div');
     head.id = 'v196-susp-head';
     const h3 = document.createElement('h3');
-    h3.textContent = 'Yarmouth Suspension Bridge (1829–1845)';
+    h3.textContent = 'SITE OF THE YARMOUTH SUSPENSION BRIDGE';
+    const sub = document.createElement('div');
+    sub.id = 'v196-susp-dates';
+    sub.textContent = '1829 – 1845';
+    const titles = document.createElement('div');
+    titles.id = 'v196-susp-titles';
+    titles.appendChild(h3);
+    titles.appendChild(sub);
+    head.appendChild(titles);
     closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.id = 'v196-susp-close';
@@ -252,7 +257,6 @@ export function initV196Suspension(o) {
     closeBtn.textContent = '×';
     closeBtn.addEventListener('pointerdown', e => e.stopPropagation());
     closeBtn.addEventListener('click', e => { e.stopPropagation(); closePanel(); });
-    head.appendChild(h3);
     head.appendChild(closeBtn);
 
     scrollBox = document.createElement('div');
@@ -260,12 +264,11 @@ export function initV196Suspension(o) {
     scrollBox.tabIndex = 0;
 
     const paragraphs = [
-      'Authorised by an Act of Parliament in 1827, the Yarmouth Suspension Bridge over the River Bure was funded by the Cory family to replace a ferry and link the town with marshland, the Vauxhall Pleasure Gardens, and a bowling green. Designed by London architect Joseph John Scoles and constructed by Gidney Goddard under local surveyor Mr Green, it opened on 23 April 1829.',
-      'The bridge’s clear span was lengthened on site from 63 ft (19 m) to 86 ft (26 m) without raising its cast-iron towers. In 1832 the Yarmouth–Acle road was routed across it, and in 1844 the deck was widened by about 2 ft on each side so two carriages could pass.',
-      'On 2 May 1845, Cooke’s Royal Circus advertised that clown Arthur Nelson would travel up the River Bure in a washtub pulled by four geese — a river illusion first devised in 1809 using a hidden underwater line to a towing rowboat. Thousands lined the riverbanks, and between 300 and 400 spectators crowded onto the bridge’s southern footway.',
-      'At around 5:40 pm, one eyebar in the southern suspension chain snapped. The second eyebar held the load for about five minutes before failing as well, tipping the southern side of the deck and the crowd into the River Bure. Seventy-nine people died, most of them children — widely described as the largest recorded single loss of life in Great Yarmouth’s history.',
-      'The coroner’s inquest and a government inquiry by civil engineer James Walker found that the local blacksmith’s eyebars had imperfectly welded scarf joints (with one weld covering only about a third of the joint) and that no iron testing had been specified, alongside the unconsulted span increase and later widening.',
-      'Today the site is remembered by a blue plaque on Lawn Avenue and a 2013 memorial tribute along the River Bure. (Approximate historical location; no victims’ names are listed here.)'
+      'The bridge spanned the River Bure. It was built in 1829 by Gidney Goddard to a design by Joseph John Scoles, replacing a ferry belonging to the Cory family. It was widened in 1844.',
+      'On 2 May 1845 a large crowd gathered to watch Arthur Nelson, a clown with Cooke’s Royal Circus, travel up the river in a washing tub drawn by four geese. The tub was towed by a hidden boat. As he approached, hundreds of people crowded onto the southern side of the bridge.',
+      'At about 5:40 pm one of the suspension-chain eyebars failed. A second bar held for roughly five minutes, then also failed. The south side of the deck dropped into the river. Hundreds of people fell in. 79 were killed, most of them children.',
+      'The inquest found the main cause was faulty welding in the chains. The sudden shift of the crowd and the earlier widening were contributing factors.',
+      'This is the largest single loss of life recorded in Great Yarmouth’s history. A blue plaque and a 2013 granite book memorial mark the site nearby.'
     ];
     for (const txt of paragraphs) {
       const p = document.createElement('p');
@@ -289,9 +292,17 @@ export function initV196Suspension(o) {
     return Math.hypot(P.pos.x - plaquePos.x, P.pos.z - plaquePos.z);
   }
 
+  function hideHints() {
+    const hint = document.querySelector('.wctl70');
+    if (hint) hint.style.display = 'none';
+    const help = document.getElementById('whelp-box');
+    if (help) help.hidden = true;
+  }
+
   function openPanel() {
     if (info.panelOpen || otherModalOpen()) return;
     buildUI();
+    hideHints();
     lastFocused = document.activeElement;
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch (_) {}
@@ -364,6 +375,7 @@ export function initV196Suspension(o) {
       ge.grp.position.y = 0.05 + Math.sin(t * 2.1 + ge.phase) * 0.025;
       ge.grp.rotation.x = Math.sin(t * 1.7 + ge.phase) * 0.06;
     }
+
 
     const d = distToPlaque();
     if (info.panelOpen) {

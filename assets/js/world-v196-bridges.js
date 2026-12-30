@@ -515,7 +515,44 @@ export function initV196Bridges(o) {
   info.haven = haven.st;
   info.herring = herring.st;
 
+  /* v196f: harbour water is draped with gAt(), which returns bridge-deck height on Haven/Herring.
+     Those lifted vertices pull a blue water slab up onto the deck and out over the bank.
+     Put only those deck-lifted vertices back on the terrain water level. */
+  let waterSettled = false;
+  function settleHarbourWater() {
+    if (waterSettled) return;
+    const m = S.getObjectByName('v188-osm-water');
+    const terr = (window.__groundParts || []).__terr;
+    if (!m || !terr || !m.geometry || !m.geometry.attributes.position) return;
+    const pos = m.geometry.attributes.position;
+    let changed = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      let ty = null;
+      try { ty = terr(x, z); } catch (_) {}
+      if (ty == null || y - ty < 0.7) continue;
+      let onDeck = false;
+      for (const d of [haven.st, herring.st]) {
+        const rx = x - d.a.x, rz = z - d.a.z;
+        const s = rx * d.ux + rz * d.uz;
+        const lat = rx * d.uz - rz * d.ux;
+        if (s >= -d.R - 2 && s <= d.Lb + d.R + 2 && Math.abs(lat) <= d.hw + 2.5) { onDeck = true; break; }
+      }
+      if (!onDeck) continue;
+      pos.setY(i, Math.max(ty + 0.08, -0.04));
+      changed++;
+    }
+    if (changed) {
+      pos.needsUpdate = true;
+      m.geometry.computeVertexNormals();
+      m.geometry.computeBoundingSphere();
+    }
+    waterSettled = true;
+    info.harbourWaterLowered = changed;
+  }
+
   function update(t, dt) {
+    settleHarbourWater();
     refreshUKTime(performance.now());
     const dtC = Math.min(dt || 0.016, 0.1);
     haven.step(t, dtC);
