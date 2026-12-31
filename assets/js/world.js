@@ -556,7 +556,7 @@ function tick() {
      Also tighten the camera far plane so the town cannot bleed through room walls. */
   const inOffice = !!(window.__jhiosOffice && window.__jhiosOffice.inside && !window.__jhiosOffice.crowFly);
   const indoors = !!(window.__ieInside || (window.__fx87 && window.__fx87.inside) || inOffice || (window.__fx128 && window.__fx128.inside) || (window.__b23 && window.__b23.inside));
-  const SPD = (gp.sprint ? 2 : 1) * MOVE * (indoors ? 0.45 : (1 + Math.min(5, Math.max(0, (Math.hypot(player.pos.x - PZ[0], player.pos.z - PZ[1]) - 60) / 40)))); // stroll in the lane plaza / rooms, cruise speed out in the real-scale town
+  const SPD = (gp.sprint ? 2 : 1) * MOVE * (indoors ? 0.7 : (1 + Math.min(5, Math.max(0, (Math.hypot(player.pos.x - PZ[0], player.pos.z - PZ[1]) - 60) / 40)))); // stroll in the lane plaza / rooms, cruise speed out in the real-scale town
   const wantFar = inOffice ? 180 : 120;
   if (indoors) { if (camera.userData._far == null) camera.userData._far = camera.far; if (camera.far !== wantFar) { camera.far = wantFar; camera.near = Math.min(camera.near, 0.1); camera.updateProjectionMatrix(); } }
   else if (camera.userData._far != null) { camera.far = camera.userData._far; camera.userData._far = null; camera.updateProjectionMatrix(); }
