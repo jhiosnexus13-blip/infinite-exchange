@@ -91,12 +91,17 @@ export function initChat(o) {
     try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
     catch (e) { R.state = 'idle'; R.want = false; open(false); say(e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings to send voice notes.' : 'No microphone found.'); return; }
     if (!R.want) { stopStream(); R.state = 'idle'; open(false); say('Mic ready. Hold the button (or V) to record.'); return; }
-    try { R.mr = new MediaRecorder(R.stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); }
-    catch (_) { try { R.mr = new MediaRecorder(R.stream); } catch (_) { stopStream(); R.state = 'idle'; R.want = false; open(false); say('Could not start the recorder.'); return; } }
-    R.mime = (R.mr.mimeType || mime || 'audio/webm'); R.chunks = []; R.mr.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
-    R.mr.onstop = finish; R.mr.start(250); R.t0 = performance.now(); R.state = 'rec'; ui(true);
-    const upd = () => { const ms = performance.now() - R.t0; rec.innerHTML = ''; rec.appendChild(el('i')); rec.appendChild(document.createTextNode(`REC ${fmt(ms)} / 0:15 · release to send`)); if (ms >= MAX_MS) stop(); };
-    upd(); R.tick = setInterval(upd, 200); }
+    try {
+      try { R.mr = new MediaRecorder(R.stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); }
+      catch (_) { R.mr = new MediaRecorder(R.stream); }
+      R.mime = (R.mr.mimeType || mime || 'audio/webm'); R.chunks = []; R.mr.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
+      R.mr.onstop = finish;
+      R.mr.onerror = () => { dropClip = true; clearInterval(R.tick); stopStream(); if (R.state === 'rec') { R.state = 'stopping'; try { R.mr.stop(); } catch (_) { finish(); } } else { R.state = 'idle'; ui(false); say('Recording stopped. Nothing was sent.'); } };
+      R.mr.start(250); R.t0 = performance.now(); R.state = 'rec'; ui(true);
+      const upd = () => { const ms = performance.now() - R.t0; rec.replaceChildren(); rec.append(el('i'), document.createTextNode(`REC ${fmt(ms)} / 0:15 · release to send`)); if (ms >= MAX_MS) stop(); };
+      upd(); R.tick = setInterval(upd, 200);
+    } catch (_) { clearInterval(R.tick); stopStream(); R.mr = null; R.state = 'idle'; R.want = false; ui(false); open(false); say('Could not start the recorder.'); }
+  }
   function stop() { R.want = false; if (R.state !== 'rec') return; dropClip = false; R.state = 'stopping'; clearInterval(R.tick); R.dur = Math.min(MAX_MS, performance.now() - R.t0); try { R.mr.stop(); } catch (_) { finish(); } }
   function discardRec() { R.want = false; dropClip = true; if (R.state !== 'rec') return; R.state = 'stopping'; clearInterval(R.tick); R.dur = 0; try { R.mr.stop(); } catch (_) { finish(); } }
   async function finish() { ui(false); stopStream(); const blob = new Blob(R.chunks, { type: R.mime.split(';')[0] }), d = R.dur, cancelled = dropClip; R.chunks = []; R.state = 'idle'; dropClip = false;

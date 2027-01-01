@@ -86,7 +86,7 @@ test('no invented door 36; the real runway 18/36 designation stays', () => {
 test('preview badge is v199', () => {
   const badge = read('assets/js/world-v188.js');
   const html = read('world.html');
-  assert.match(badge, /v199-preview/);
+  assert.match(badge, /v199b-preview/);
   assert.match(html, /world-load-gate\.js\?v=199/);
   assert.match(html, /world\.js\?v=199/);
   assert.match(read('assets/js/world-fx.js'), /world-chat\.js\?v=199/);
