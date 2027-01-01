@@ -27,6 +27,7 @@ setTimeout(function(){if(window.__worldReady)return;var c=document.createElement
 var css=[].slice.call(document.styleSheets).map(function(s){try{return (s.href||'inline').split('/').pop()+':'+s.cssRules.length}catch(x){return 'blocked'}}).join(' ');
 show('3D world did not start after 12 s. webgl='+(gl?'yes':'NO')+' css='+(css||'none')+' mem='+(navigator.deviceMemory||'?')+' dpr='+devicePixelRatio+' '+innerWidth+'x'+innerHeight+' '+navigator.userAgent.replace(/^.*?\) /,'').slice(0,60));var w=setInterval(function(){if(window.__worldReady){clearInterval(w);show('');}},500);setTimeout(function(){clearInterval(w);},180000);},12000);})();</script>
 <link rel="stylesheet" href="/assets/css/site.css?v=157">
+
 <script src="/config.js"></script>
 <script src="/assets/js/player.js?v=157" defer></script>
 
@@ -44,7 +45,7 @@ show('3D world did not start after 12 s. webgl='+(gl?'yes':'NO')+' css='+(css||'
 <div class="stick right" id="stickR" aria-hidden="true"><div class="knob"></div><span>LOOK</span></div>
 <small class="wcredits">Great Yarmouth buildings, roads &amp; coast from map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Terrain: Environment Agency LIDAR Composite DTM 1m (Open Government Licence v3). Aerial: Copernicus Sentinel-2 cloudless 2025 by <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX</a> (CC BY 4.0; contains modified Copernicus Sentinel data). Showcase materials: <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a> brick_4, roof_tiles_14, asphalt_04, aerial_grass_rock, overcast_soil_puresky (CC0). Buses and the Wherry train: City Bus, Open-Top Tour Bus and Commuter Train by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a> (CC BY 4.0). Light plane, light helicopter, fishing boat, speedboat, rescue boat and harbour tug by vinish.dev (CC BY 4.0). Road, brick, concrete and grass maps: ambientCG (CC0).</small>
 <noscript><p style="padding:2rem">The 3D world needs JavaScript. <a href="/vault">Open the vault instead</a>.</p></noscript>
-<script src="/assets/js/world-welcome.js?v=157" defer></script>
-<script src="/assets/js/world-load-gate.js?v=198load"></script>
-<script type="module" src="/assets/js/world.js?v=198-load"></script>
+<script src="/assets/js/world-welcome.js?v=198f" defer></script>
+<script src="/assets/js/world-load-gate.js?v=198f"></script>
+<script type="module" src="/assets/js/world.js?v=198f"></script>
 </body></html>

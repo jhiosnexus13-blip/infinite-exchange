@@ -21,6 +21,7 @@
    aerial_grass_rock, overcast_soil_puresky) + procedural red block-paving /
    sand / render. See assets/img/v116/CREDITS.txt. */
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { createSceneSweep } from './world-scene-budget.js?v=198f';
 
 const LEVELS = [
   { id: 'neon',  label: 'NEON',  tip: 'Holographic neon lines and wireframe landmarks' },
@@ -60,6 +61,11 @@ export function initV116(o) {
     return LOW ? 'solid' : 'real';
   }
   let gfx = pickDefault(), appliedGfx = false;
+  const largeSprites=new Set(), facadeHidden=new Map(), spriteHidden=new Map(); let skyCache=null,pintCache=null,jellicoeUnder=null;
+  const attached=o=>{for(let p=o;p;p=p.parent)if(p===S)return true;return false;};
+  function isFacadeSkin(o){if(!o.isMesh||!o.material||Array.isArray(o.material))return false;try{const key=String(o.material.customProgramCacheKey?.()||'');return /facade69|v127brick-local/.test(key);}catch(_){return false;}}
+  function facadeMode(o,neon){if(neon&&isFacadeSkin(o)){if(!facadeHidden.has(o))facadeHidden.set(o,o.visible);o.visible=false;}
+    else if(!neon&&facadeHidden.has(o)){o.visible=facadeHidden.get(o);facadeHidden.delete(o);}}
   window.__gfx = gfx; window.IE_GFX = gfx;
   try { localStorage.setItem('IE_GFX', gfx); } catch (_) {}
 
@@ -369,19 +375,16 @@ export function initV116(o) {
     }
     const s115 = S.getObjectByName('v115-solid'); if (s115) s115.visible = !on;
     /* v69 facade skins stay for lite/solid/real; hide at neon so the holo reads */
-    S.traverse(o => {
-      if (!o.isMesh || !o.material) return;
-      const key = o.material.customProgramCacheKey ? String(o.material.customProgramCacheKey()) : '';
-      if (key.indexOf('facade69') >= 0) o.visible = !on;
-    });
+    // A mode change may restore only facades this module hid. Never re-enable a bespoke duplicate intentionally hidden by its owner.
+    if(!on)for(const o of [...facadeHidden.keys()])facadeMode(o,false);
+    S.traverse(o=>{facadeMode(o,on);observeLegacy(o);});
     const oldDuke = S.getObjectByName('v69-iron-duke'); if (oldDuke) oldDuke.visible = on; /* neon keeps the old massing underneath the holo; realistic uses the new Duke */
     if (!on && oldDuke) oldDuke.visible = false;
   }
 
   /* attach "These Streets Done Nuttin" to the Jellicoe underpass wall at realistic levels */
-  function placeJellicoeScreen(realistic) {
-    const under = wpos(-63.8, 2668.8, 2.6);
-    S.traverse(o => {
+  function pinJellicoeNode(o,realistic) {
+    const under=jellicoeUnder||(jellicoeUnder=wpos(-63.8,2668.8,2.6));
       if (!o.isMesh || !o.userData) return;
       const id = o.userData.track || o.userData.title || '';
       const near = o.parent && o.parent.position && Math.hypot((o.parent.position.x || 0) - under.x, (o.parent.position.z || 0) - under.z) < 80;
@@ -398,8 +401,8 @@ export function initV116(o) {
       } else if (o.userData.v116pinned && o.userData._v116home) {
         const h = o.userData._v116home; o.position.copy(h.p); o.scale.copy(h.s);
       }
-    });
   }
+  function placeJellicoeScreen(realistic){S.traverse(o=>pinJellicoeNode(o,realistic));}
 
   /* ---------- school path: ends at a south gate, does not run into the Duke ---------- */
   function buildPath() {
@@ -800,6 +803,7 @@ export function initV116(o) {
     const qg = warp(duneE, midN); grass.rotation.x = -Math.PI / 2; grass.position.set(qg.x, 0.06, qg.z); grass.receiveShadow = true; g.add(grass);
     const sand = new T.Mesh(new T.PlaneGeometry(70, len + 12), soft(proc.sand, 70, len + 12));
     const qs = warp(duneE + duneW / 2 + 8, midN); sand.rotation.x = -Math.PI / 2; sand.position.set(qs.x, 0.05, qs.z); g.add(sand);
+    (fx.legacyDuneMeshes||(fx.legacyDuneMeshes=[])).push(grass,sand);if(fx.earthInfo?.terrain){grass.visible=false;sand.visible=false;}
     /* walkable road + pavement */
     const gpFn = window.__groundParts || (window.__groundParts = []);
     gpFn.unshift((x, z) => {
@@ -919,6 +923,7 @@ export function initV116(o) {
     applyFloatingCleanup(!neon);
     placeJellicoeScreen(!neon);
     tidyV115();
+    sceneSweep.restart();
     refreshUI();
     info.level = id;
     console.info('[IE] v116 graphics', id);
@@ -926,24 +931,48 @@ export function initV116(o) {
   /* v141: floating music players (clusters, orbits, feature, screens, track panels) stay on every graphics layer; IE_V141=false restores the old NEON-only rule */
   function keepPlayers() { return window.IE_V141 !== false; }
   function inPlayer(o) { for (let p = o; p; p = p.parent) { if (fx.feature && p === fx.feature.grp) return true; if (fx.clusters && fx.clusters.some(c => c.grp === p)) return true; if (fx.orbits && fx.orbits.some(c => c.grp === p)) return true; } return false; }
-  function applyFloatingCleanup(realistic) {
-    /* at realistic levels, hide unattached floating neon / giant labels; at NEON, restore */
-    neonObjs.forEach(o => { if (!o) return; if (o.parent && o.parent.name === 'osm-buildings') return; /* already handled */ });
-    if (!keepPlayers()) {
-    if (fx.feature && fx.feature.grp && !fx.feature.grp.userData.v116pinned) {
-      fx.feature.grp.visible = !realistic;
-    }
-    if (fx.clusters) fx.clusters.forEach(c => { if (c.grp) c.grp.visible = !realistic; });
-    }
-    /* GREAT YARMOUTH RACECOURSE giant sprite (h=12, y=26) */
-    S.traverse(o => {
-      if (!o.isSprite) return;
-      if (o.userData && o.userData.v116) return;
-      if (keepPlayers() && inPlayer(o)) return;
-      const sc = Math.max(o.scale.x, o.scale.y);
-      if (o.position.y > 12 || sc > 6) o.visible = !realistic;
-    });
+  function observeLegacy(o){
+    if(o.name==='v114-sky')skyCache=o;
+    if(o.name==='neon-pint')pintCache=o;
+    if(o.isSprite&&!o.userData?.v116&&(o.position.y>12||Math.max(o.scale.x,o.scale.y)>6))largeSprites.add(o);
   }
+  function applyFloatingCleanup(realistic) {
+    if(!keepPlayers()){
+      if(fx.feature?.grp&&!fx.feature.grp.userData.v116pinned)fx.feature.grp.visible=!realistic;
+      if(fx.clusters)for(const c of fx.clusters)if(c.grp)c.grp.visible=!realistic;
+    }
+    // Only the discovered giant labels need reasserting, not every scene object every frame.
+    for(const o of largeSprites)spriteMode(o,realistic);
+  }
+  function spriteMode(o,realistic){
+    // Explicit mode catalogue already owns these labels; do not cache its temporary hidden value as the original state.
+    if(neonObjs.includes(o)){spriteHidden.delete(o);return;}
+    const hide=realistic&&!(keepPlayers()&&inPlayer(o))&&(o.position.y>12||Math.max(o.scale.x,o.scale.y)>6);
+    if(hide){if(!spriteHidden.has(o))spriteHidden.set(o,o.visible);o.visible=false;}
+    else if(spriteHidden.has(o)){o.visible=spriteHidden.get(o);spriteHidden.delete(o);}
+  }
+  function discoverLegacy(o){
+    observeLegacy(o);
+    const neon=window.__gfx==='neon';
+    facadeMode(o,neon);
+    if(o.isSprite&&largeSprites.has(o))spriteMode(o,!neon);
+    if(!neon){
+      pinJellicoeNode(o,true);
+      if(!keepPlayers()&&(o.isMesh||o.isGroup)&&!o.userData?.v116){
+        const u=o.userData||(o.parent&&o.parent.userData)||{};
+        if((u.track||u.feature||u.orbit)&&!u.v116pinned){
+          const host=o.parent?.userData?.orbit?o.parent:o;if(!host.userData?.v116pinned)host.visible=false;
+        }
+      }
+    }
+  }
+  const sceneSweep=createSceneSweep(S,{visit:discoverLegacy,interval:1.5,maxNodes:160,budgetMs:1.5,complete(){
+    for(const o of largeSprites)if(!attached(o)){largeSprites.delete(o);spriteHidden.delete(o);}
+    for(const o of facadeHidden.keys())if(!attached(o))facadeHidden.delete(o);
+    if(skyCache&&!attached(skyCache))skyCache=null;
+    if(pintCache&&!attached(pintCache))pintCache=null;
+  }});
+  info.sceneSweep=sceneSweep.stats;
 
   /* ---------- sky: real GY time + weather, not forced day. Proper night (not a void). ---------- */
   let userSky = false;
@@ -974,9 +1003,7 @@ export function initV116(o) {
     const night = 1 - day;
     lampLights.forEach(l => { l.intensity = night * 6.5; l.visible = night > 0.25; });
     /* v114 sky / lights / fog already ran; nudge for overcast day and a visible night sky */
-    const sky = S.getObjectByName('v114-sky');
-    const sunL = S.getObjectByName('v114-sun');
-    const hemi = S.getObjectByName('v114-hemi');
+    const sky=skyCache; // found by the bounded discovery pass; no three scene-name scans per frame
     if (day > 0.35 && gloom > 0.4) {
       if (sky && sky.material && sky.material.uniforms) {
         sky.material.uniforms.turbidity.value = 10 + gloom * 10;
@@ -996,21 +1023,7 @@ export function initV116(o) {
     }
   }
 
-  /* ---------- pop-in: raise chunk cull distances (applied each few frames) ---------- */
-  function reducePopin() {
-    if (!fx.chunks) return;
-    const far = LOW ? 1500 : ((window.__gfx === 'real' || (window.__detail ?? 1) >= 2) ? 3200 : 2400);
-    const edge = LOW ? 400 : 1100;
-    const t = performance.now() / 1000;
-    if (t - (fx.cullT || 0) < 0.2) { /* world-fx already culled; extend */ }
-    for (const c of fx.chunks) {
-      const d = Math.hypot(c.c.x - P.pos.x, c.c.z - P.pos.z) - c.r;
-      const neonOld = window.__gfx === 'neon'; /* v195b: never re-show the old OSM neon slabs/edges outside NEON */
-      if (c.o && c.o[0]) c.o[0].visible = neonOld && d < far;
-      if (c.edge) c.edge.visible = neonOld && d < edge;
-    }
-    fx._v116far = far;
-  }
+  /* world-fx owns distance culling; do not overwrite its chunk visibility every frame. */
 
   /* ---------- build the strip ---------- */
   function buildStrip() {
@@ -1079,29 +1092,13 @@ export function initV116(o) {
     if (fx.clusters) fx.clusters.forEach(c => { if (c.grp && !c.grp.userData.v116pinned) c.grp.visible = false; });
     if (fx.orbits) fx.orbits.forEach(o => { if (o.grp && !o.grp.userData.v116pinned) o.grp.visible = false; });
     if (fx.feature && fx.feature.grp && !fx.feature.grp.userData.v116pinned) fx.feature.grp.visible = false;
-    const pint = S.getObjectByName('neon-pint'); if (pint && !(pint.parent && pint.parent.userData && pint.parent.userData.v116pinned)) pint.visible = false;
+    const pint=pintCache; if(pint&&!(pint.parent?.userData?.v116pinned))pint.visible=false;
     if (fx.screens) fx.screens.forEach(s => { if (s && !s.userData.v116pinned) s.visible = false; });
   }
-  function update(/* t, dt */) {
+  function update(t) {
     tuneSky();
-    reducePopin();
-    /* keep neon visibility stable against v115-solid's delayed re-hide */
-    if (window.__gfx === 'neon' && (update._n = (update._n || 0) + 1) % 40 === 0) setNeonVisible(true);
-    if (window.__gfx !== 'neon') {
-      hideRealisticFloaters();
-      if ((update._f = (update._f || 0) + 1) % 45 === 0) {
-        placeJellicoeScreen(true);
-        S.traverse(o => {
-          if (!o.isMesh && !o.isGroup) return;
-          if (o.userData && o.userData.v116) return;
-          const u = o.userData || (o.parent && o.parent.userData) || {};
-          if (!keepPlayers() && (u.track || u.feature || u.orbit) && !u.v116pinned) {
-            const host = (o.parent && o.parent.userData && o.parent.userData.orbit) ? o.parent : o;
-            if (!host.userData || !host.userData.v116pinned) host.visible = false;
-          }
-        });
-      }
-    }
+    sceneSweep.tick(Number.isFinite(t)?t:performance.now()/1000);
+    if(window.__gfx!=='neon')hideRealisticFloaters();
     if (window.__gfx !== 'neon' && fx.feature && fx.feature.grp && fx.feature.grp.userData.v116pinned) {
       fx.feature.y0 = 2.8;
     }

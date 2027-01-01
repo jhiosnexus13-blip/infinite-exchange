@@ -398,19 +398,20 @@ loadListeners();
 const keys = new Set();
 const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'tl', ArrowLeft: 'tl', KeyD: 'tr', ArrowRight: 'tr', KeyQ: 'sl', KeyE: 'sr' };
 const typing = e => { const a = document.activeElement; return /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable) || !!(a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)); }; // v69: world hotkeys never fire while a text field has focus
-addEventListener('keydown', e => { const k = KEYMAP[e.code]; if (!k || typing(e)) return; if (e.target === document.body || e.target === canvas) e.preventDefault(); keys.add(k); });
+addEventListener('keydown', e => { const k = KEYMAP[e.code]; if (!k || typing(e) || window.__worldLoading || window.__welcomeOpen || window.__ieNavLock) return; if (e.target === document.body || e.target === canvas) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys.delete(k); });
 addEventListener('blur', () => keys.clear());
 
 const LOOK_SENS = 0.005;
 let drag = null;
 canvas.addEventListener('pointerdown', e => {
+  if(window.__worldLoading||window.__welcomeOpen||window.__ieNavLock)return;
   canvas.focus({ preventScroll: true });
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
+  if (window.__worldLoading||window.__welcomeOpen||window.__ieNavLock||!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
   if (window.__ieNavLock) return;
@@ -426,7 +427,7 @@ function makeStick(el) {
   const upd = e => { const r = el.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`; st.x = dx / R; st.y = -dy / R; }; // up = +y
-  el.addEventListener('pointerdown', e => { if (st.id !== null) return; st.id = e.pointerId; el.setPointerCapture(e.pointerId); upd(e); e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointerdown', e => { if (window.__worldLoading||window.__welcomeOpen||window.__ieNavLock||st.id !== null) return; st.id = e.pointerId; el.setPointerCapture(e.pointerId); upd(e); e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('pointermove', e => { if (e.pointerId === st.id) upd(e); });
   const end = e => { if (e.pointerId !== st.id) return; st.id = null; st.x = st.y = 0; knob.style.transform = ''; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
@@ -434,7 +435,7 @@ function makeStick(el) {
 }
 const stickL = makeStick(document.getElementById('stickL')), stickR = makeStick(document.getElementById('stickR'));
 const setTouch = on => document.body.classList.toggle('touch', on);
-setTouch(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window);
+setTouch(matchMedia('(pointer:coarse)').matches); // a touch-capable laptop is not necessarily using touch
 addEventListener('pointerdown', e => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'); else setTouch(e.pointerType === 'touch'); }, { capture: true, passive: true });
 addEventListener('keydown', () => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput('key'); else setTouch(false); }, { capture: true });
 
@@ -475,7 +476,7 @@ function nearToast(msg) {
   _nt.textContent = msg; _nt.style.opacity = '1'; clearTimeout(_ntT); _ntT = setTimeout(() => { _nt.style.opacity = '0'; }, 1600);
 }
 function pick(x, y, hit0) {
-  if (window.__mapOpen) return;
+  if (window.__mapOpen||window.__worldLoading||window.__welcomeOpen||window.__ieNavLock) return;
   const hit = hit0 || hitAt(x, y);
   if (!hit) return false; const u = hit.object.userData;
   if (tooFar(hit)) return true;
@@ -515,17 +516,27 @@ addEventListener('resize', resize); resize();
 const relayout = () => { resize(); setTimeout(resize, 150); setTimeout(resize, 600); };
 addEventListener('orientationchange', relayout); if (window.visualViewport) visualViewport.addEventListener('resize', resize); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', relayout);
 /* environment module is loaded dynamically: if it (or its data) fails, the lanes, plaza and controls keep running */
-let updateWorldFX = () => {};
+let updateWorldFX = () => {}, diagnostics = null, coreProgress = null, nextProgressAt=0;
+if (/[?&]dbg=1/.test(location.search)) import('./world-diagnostics.js?v=198f').then(m => {
+  diagnostics = m.createWorldDiagnostics(scene, renderer, () => ({
+    gfx:window.__gfx||window.IE_GFX, detail:window.__detail, width:innerWidth,height:innerHeight,
+    pixelRatio:renderer.getPixelRatio(), lite:LITE, low:LOW,
+    roadStage:window.__ieFx?.v121Info?.stage||null, roadReady:!!window.__ieFx?.v121Info?.ready,
+    pedestrianActive:window.__fx188?.pedestrianActive??null,
+    lamps:window.__ieFx?.env?.state?.nightLights?.heads??null
+  })); window.__ieDiagnostics=diagnostics;
+}).catch(e=>console.warn('diagnostics unavailable',e));
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
-import('./world-v115-ui.js?v=195c').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=198-load').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-v115-ui.js?v=198f').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
+import('./world-fx.js?v=198f').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+    coreProgress=m.worldLoadProgress;
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
-  .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));
+  .catch(e => { window.__ieCoreState={percent:10,ready:false,stage:'World modules could not load',failure:'World modules could not load'}; werr('could not load world-fx.js: ' + (e && e.message || e)); });
 /* v58: gamepad (world-gamepad.js) drives the same actions: centre tap = pick(), the same panel / map functions, and the same move/look sums as the touch sticks */
 let pad = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, poll() { return this; } };
 const nearScreens = () => { const v = new THREE.Vector3(), out = []; for (const o of clickables) { if (o.visible === false || (o.parent && o.parent.visible === false)) continue; o.getWorldPosition(v); const d = Math.hypot(v.x - player.pos.x, v.z - player.pos.z); if (d < 40 && d > 1) out.push({ o, x: v.x, y: v.y, z: v.z, a: Math.atan2(-(v.x - player.pos.x), -(v.z - player.pos.z)) }); } return out.sort((p, q) => p.a - q.a); };
-Promise.all([import('./world-gamepad.js?v=157'), import('./world-ui.js?v=157')]).then(([m, U]) => { const ui = U.initUI({ openPanel }); window.__ui = ui; const ctr = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+Promise.all([import('./world-gamepad.js?v=198f'), import('./world-ui.js?v=198f')]).then(([m, U]) => { const ui = U.initUI({ openPanel }); window.__ui = ui; const ctr = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   pad = m.initGamepad({ ui, pickCentre: h => !!pick(...ctr(), h), peekCentre: () => { if (window.__mapOpen) return null; const h = hitAt(...ctr()); if (!h) return null; const u = h.object.userData, t = u.track && window.JX && JX.tracks.find(x => x.id === u.track);
       return { hit: h, label: u.track ? 'PLAY TRACK' + (t || u.title ? ' · ' + (t ? t.title : u.title) : '') : u.popup ? 'OPEN · ' + (u.title || 'panel') : u.link ? 'OPEN LINK · ' + (u.title || u.label || 'link') : u.lane ? 'PLAY LANE · ' + u.lane : 'USE' }; }, openPanel,
   openMap: () => window.__world.openMap && window.__world.openMap(), closeMap: () => window.__world.closeMap && window.__world.closeMap(), nearScreens,
@@ -535,9 +546,9 @@ const MOVE = 7, TURN = 1.8;
 const sm = { mv: 0, st: 0, turn: 0 };
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  window.__ieFrames = (window.__ieFrames || 0) + 1;
-  const gp = pad.poll();
-  if (window.__ieNavLock) { keys.clear(); stickL.x = stickL.y = stickR.x = stickR.y = 0; }
+  const locked=!!(window.__worldLoading||window.__welcomeOpen||window.__ieNavLock);
+  if(locked){keys.clear();sm.mv=sm.st=sm.turn=0;stickL.x=stickL.y=stickR.x=stickR.y=0;}
+  const gp = locked?{mx:0,my:0,lx:0,ly:0,sprint:false}:pad.poll();
   let mv = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) + stickL.y + gp.my;
   let st = (keys.has('sr') ? 1 : 0) - (keys.has('sl') ? 1 : 0) + stickL.x + gp.mx;
   let turn = window.__mapOpen ? 0 : ((keys.has('tr') ? 1 : 0) - (keys.has('tl') ? 1 : 0) + stickR.x + gp.lx);
@@ -590,14 +601,25 @@ function tick() {
   updateGlow(clock.elapsedTime);
   if (!(renderer.xr && renderer.xr.isPresenting)) camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); /* v124: lock roll; train sway / anything after the look step cannot tilt the horizon */
   renderer.render(scene, camera);
+  window.__ieFrames=(window.__ieFrames||0)+1;
+  diagnostics?.frame();
   try { if (!(renderer.xr && renderer.xr.isPresenting)) window.__css3dRender && window.__css3dRender(camera); } catch (_) {}
   if (!window.__worldReady) { window.__worldReady = true; document.documentElement.dataset.world = 'ok'; }
+  if(window.__worldLoading&&performance.now()>=nextProgressAt){nextProgressAt=performance.now()+250; if(coreProgress)window.__ieCoreState=coreProgress(true); else if(!window.__ieCoreState?.failure)window.__ieCoreState={percent:10,ready:false,stage:'Preparing world modules'}; }
 }
 window.__iePrewarm = () => { try { renderer.compile(scene, camera); } catch (e) {} };
-renderer.setAnimationLoop(tick);
-document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden ? null : tick));
-/* v194: pause the world loop while the full-screen arcade overlay is open */
-window.__ieWorldLoop = (on) => renderer.setAnimationLoop(on && !document.hidden ? tick : null);
+// A visibility change must not restart the paused world underneath an open arcade.
+let worldLoopWanted=true, worldLoopRunning=false;
+function syncWorldLoop(){
+  const next=worldLoopWanted&&!document.hidden;
+  if(next===worldLoopRunning)return;
+  worldLoopRunning=next;window.__resetWorldFPS?.();
+  if(next){const elapsed=clock.elapsedTime;clock.start();clock.elapsedTime=elapsed;renderer.setAnimationLoop(tick);}
+  else {renderer.setAnimationLoop(null);clock.stop();keys.clear();sm.mv=sm.st=sm.turn=0;stickL.x=stickL.y=stickR.x=stickR.y=0;}
+}
+syncWorldLoop();
+document.addEventListener('visibilitychange',syncWorldLoop);
+window.__ieWorldLoop=on=>{worldLoopWanted=!!on;syncWorldLoop();};
 /* test/debug hook (read-only snapshot) */
 window.__world = { get player() { return player; }, face(lane) { const m = clickables.find(o => o.userData.id === lane); player.pos.set(m.position.x, 1.7, m.position.z + 14); player.yaw = 0; player.pitch = 0.15; }, project(lane) { const m = clickables.find(o => o.userData.id === lane); const v = m.position.clone().project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, visible: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 }; }, goto(x, z, yaw = 0, pitch = 0) { player.pos.set(x, 1.7, z); player.yaw = yaw; player.pitch = pitch; }, get low() { return LOW; }, get lite() { return LITE; }, get state() { return { x: player.pos.x, z: player.pos.z, yaw: player.yaw, pitch: player.pitch }; } };
 

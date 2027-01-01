@@ -1,3 +1,4 @@
+import { initScroby } from './world-offshore.js?v=198f';
 /* JHIOS world v63 — walkable levels + landmarks for the deferred track placements. All solid MeshBasic, merged per colour.
    1. Newtown path levels: from the Park / Community Centre footpath, steps DOWN to a lower path (~1.8 m, Joseph's description; the EA 1 m LiDAR DTM
       only shows a ~0.3-0.5 m dip along the OSM alley line, so the depth follows Joseph) between brick retaining walls with railings, then a RAMP back up
@@ -12,7 +13,7 @@
    5. Scroby Sands wind farm: 30 turbines at their OSM generator nodes (Vestas V80 scale: ~60 m hub, 40 m blades), rotors turn slowly.
    Collision: fx.addSolid(poly, ylo, yhi) (world-fx.js) with optional foot-height band; walk heights via window.__groundParts (x, z, eyeY). */
 export function initV63(o) {
-  const { T, S, LBL, LITE, warp, fx } = o, grp = new T.Group(); grp.name = 'v63'; S.add(grp);
+  const { T, S, LBL, LITE, warp, fx, CAM } = o, grp = new T.Group(); grp.name = 'v63'; S.add(grp);
   const MB = new Map(), info = {};
   const put = (hex, g) => { (MB.get(hex) || MB.set(hex, []).get(hex)).push(g.index ? g.toNonIndexed() : g); };
   // box: w along e, h up, d along n; centred at (e, n, y); ry rotation (radians, about up)
@@ -79,23 +80,16 @@ export function initV63(o) {
     AB(0x5a8a3c, 2.5, 0.06, 9, e + 0.5, n, 0.05);
     info.seashoreSign = [e, n]; }
 
-  // ---------- 5. Scroby Sands wind farm (OSM generator:source=wind nodes) ----------
-  const rotors = [];
-  { const P = [[3243, 2856], [2736, 2861], [2793, 3236], [3293, 3231], [3843, 3218], [2850, 3601], [3347, 3598], [3852, 3586], [3411, 3971], [3912, 3957], [3972, 4330],
+  // ---------- 5. Single low-cost offshore owner (original OSM turbine positions) ----------
+  const P = [[3243, 2856], [2736, 2861], [2793, 3236], [3293, 3231], [3843, 3218], [2850, 3601], [3347, 3598], [3852, 3586], [3411, 3971], [3912, 3957], [3972, 4330],
       [2868, 6213], [3362, 6195], [3863, 6199], [4277, 6200], [4217, 5820], [3810, 5825], [3372, 5836], [2932, 5836], [3006, 5464], [3618, 5450], [4058, 5447],
       [4112, 5084], [3084, 5087], [3026, 4723], [3438, 4768], [3954, 4716], [3421, 4334], [2967, 4346], [2909, 3969]];
-    const HUB = 60, BL = 40, bm = new T.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }); // v64: pure white, wider blades so they read at night
-    const blade = new T.BoxGeometry(3.4, BL, 0.8).translate(0, BL / 2, 0), bg = []; for (let k = 0; k < 3; k++) bg.push(blade.clone().rotateZ(k * 2.094).toNonIndexed());
-    const rg = mergeGeo(T, bg);
-    for (const [e, n] of P) { const p = warp(e, n), tw = new T.CylinderGeometry(1.6, 2.4, HUB, 8).toNonIndexed(); tw.translate(p.x, HUB / 2, p.z); put(0xe9ecef, tw);
-      AB(0xe9ecef, 3, 3, 8, e, n, HUB, Math.PI / 2); AB(0xf0c419, 5, 0.3, 5, e, n, 0.5); // nacelle (facing the shore), yellow transition piece
-      const r = new T.Mesh(rg, bm); r.position.set(p.x - 4.4, HUB, p.z); r.rotation.y = Math.PI / 2; r.rotation.z = Math.random() * 6.28; grp.add(r); rotors.push(r); }
-    const lb = LBL('SCROBY SANDS WIND FARM', '#e6f2ff', 18); const lw = warp(3300, 3400); lb.position.set(lw.x, 120, lw.z); S.add(lb);
-    info.turbines = P.length; }
+  const offshore=initScroby({T,S,CAM,warp,fx,LITE,turbines:P});
+  info.turbines=offshore.info.turbines;info.offshore=offshore.info;
 
   for (const [hex, gs] of MB) { const m = new T.Mesh(mergeGeo(T, gs), new T.MeshBasicMaterial({ color: hex, fog: hex !== 0xe9ecef })); grp.add(m); } // turbines (0xe9ecef) skip fog so they read offshore
-  info.drawCalls = MB.size + rotors.length + 1; fx.v63Info = info;
-  return { update(t, dt) { if (!LITE) for (const r of rotors) r.rotation.z += dt * 1.6; } };
+  info.drawCalls = MB.size + offshore.info.drawCalls; fx.v63Info = info;
+  return { update(t, dt) { offshore.update(t,dt); } };
 }
 function mergeGeo(T, gs) { let n = 0; for (const g of gs) n += g.attributes.position.count; const a = new Float32Array(n * 3); let o = 0;
   for (const g of gs) { a.set(g.attributes.position.array, o); o += g.attributes.position.count * 3; }

@@ -98,30 +98,26 @@ function spriteTex(rgb) { const c = document.createElement('canvas'); c.width = 
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, `rgba(${rgb},.85)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); }
 function lamps() {
   const R = fx.route; if (!R || R.length < 2) return;
-  const STEP = LITE ? 60 : 32, heads = [], poles = [], string = [], strCol = [];
-  let acc = 0, side = 1, sacc = 0, total = 0;
+  const STEP = LITE ? 60 : 32, heads = [], poles = [];
+  let acc = 0, side = 1;
   for (let i = 1; i < R.length; i++) { const [ax, az] = R[i - 1], [bx, bz] = R[i], L = Math.hypot(bx - ax, bz - az); if (!L) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L;
     for (let s = (STEP - acc); s < L; s += STEP) { const k = s / L, x = ax + (bx - ax) * k + nx * 6 * side, z = az + (bz - az) * k + nz * 6 * side; poles.push([x, z]); heads.push(x, 6.2, z); side = -side; }
     acc = (acc + L) % STEP;
-    if (total < 1700) for (let s = (4 - sacc); s < L; s += 4) { const k = s / L; string.push(ax + (bx - ax) * k - nx * 6, 4.6 + Math.sin(s * 0.8) * 0.3, az + (bz - az) * k - nz * 6); strCol.push(1, 1, 1); }
-    sacc = (sacc + L) % 4; total += L; }
+  }
   const pg = new T.CylinderGeometry(0.09, 0.12, 6.2, 5); pg.translate(0, 3.1, 0);
   const pm = new T.MeshBasicMaterial({ color: 0x1c4a3c }), im = new T.InstancedMesh(pg, pm, poles.length), M = new T.Matrix4();
   E.lampHeads = poles.slice(); poles.forEach(([x, z], i) => im.setMatrixAt(i, M.makeTranslation(x, 0, z))); im.frustumCulled = false; S.add(im); E.lampPosts = im;
   const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(heads, 3));
   E.lampMat = new T.PointsMaterial({ size: 2.6, map: spriteTex('255,200,110'), color: 0xffd28a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.1, fog: false });
   S.add(Object.assign(new T.Points(hg, E.lampMat), { frustumCulled: false }));
-  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(string, 3)); sg.setAttribute('color', new T.Float32BufferAttribute(strCol, 3));
-  E.strMat = new T.PointsMaterial({ size: 0.9, map: spriteTex('255,255,255'), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.2, fog: false });
-  S.add(Object.assign(new T.Points(sg, E.strMat), { frustumCulled: false })); E.str = sg;
-  E.lampInfo = { lamps: poles.length, parade_bulbs: string.length / 3 };
+  // Retire the detached synthetic parade string of cycling coloured sprites. Only
+  // physically supported lamp heads belong in the unified lighting system.
+  E.lampInfo = { lamps: poles.length, parade_bulbs: 0 };
 }
-const PAL = [[1, 0.2, 0.6], [0.2, 1, 0.6], [1, 0.8, 0.2], [0.3, 0.6, 1]];
-function strUpdate(t) { if (!E.str || t - (E.strT || 0) < 0.3) return; E.strT = t; const c = E.str.attributes.color, o = Math.floor(t * 3.3);
-  for (let i = 0; i < c.count; i++) { const p = PAL[(i + o) % 4]; c.setXYZ(i, p[0], p[1], p[2]); } c.needsUpdate = true; }
 
 /* ---------- beach waves: animated foam lines just seaward of the OSM coastline ---------- */
 function waves() {
+  if(fx.seaMesh)return; // the authoritative wave mesh now owns the shoreline foam
   if (!G || !G.coast) return; const s = [];
   for (const c of G.coast) { const W3 = []; for (let i = 0; i < c.length; i += 2) W3.push(warp(c[i], c[i + 1]));
     for (let k = 1; k <= (LITE ? 2 : 3); k++) for (let i = 0; i < W3.length - 1; i++) s.push(W3[i].x + k * 5, 0.12, W3[i].z, W3[i + 1].x + k * 5, 0.12, W3[i + 1].z); }
@@ -138,7 +134,7 @@ const C = {}; const col = (k, h) => C[k] || (C[k] = new T.Color(h));
    Glow sprites + ground pools are two instanced/points draws. A few pooled point lights
    (none on LITE/NEON) sit on the nearest heads so REAL/SOLID materials pick up the light.
    All of it goes through the existing ACES tone mapping; no second bloom, shadow or tone-map pass. */
-const NL = { built: false, heads: [], glow: null, pool: null, lights: [], tries: 0 };
+const NL = { built: false, heads: [], glow: null, pool: null, lights: [], waitSince: null, checkAt: 0 };
 function gAt(x, z) { for (const f of window.__groundParts || []) { try { const v = f(x, z, 2); if (v != null) return v; } catch (e) {} } return 0; }
 function softTex(inner) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,236,200,' + inner + ')'); g.addColorStop(0.35, 'rgba(255,206,130,0.45)'); g.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
@@ -393,10 +389,18 @@ function removeOldLamp(p) {
 function buildNightLights() {
   nlWatchScene();
   if (NL.built && !NL.force) return;
+  const now = performance.now();
+  // A phone may render very few frames during world startup. Bound startup in wall time,
+  // not 240 rendered frames. Build the existing lamps first, then add late v187 heads once.
+  const force = NL.force;
   NL.force = false;
+  if (!force && now < NL.checkAt) return;
+  NL.checkAt = now + 250;
   const hh = S.getObjectByName('v187-lampheads');
   const neon = (window.__gfx || window.IE_GFX || 'solid') === 'neon';
-  if (!hh && !neon && NL.tries++ < 240) return; // wait for v187 props (neon does not draw them)
+  if (NL.waitSince == null) NL.waitSince = now;
+  const propsReady = window.__fx187?.propStage === 'ready' || window.IE_V187 === false;
+  if (!hh && !neon && !propsReady && !force && now-NL.waitSince < 2000) return;
   NL.built = true;
   NL.rebuilding = true;
   let heads;
@@ -433,7 +437,7 @@ function buildNightLights() {
     if (h.noPool) return;
     const r = gfx() === 'lite' ? 4.2 : 5.4;
     pv.set(h.x, gy + 0.045, h.z); sc.set(r, 1, r);
-    M.compose(pv, q, sc); pool.setMatrixAt(kept++, M);
+    M.compose(pv, q, sc); NL.poolMap.push(hi); pool.setMatrixAt(kept++, M);
   });
   pool.count = kept; pool.instanceMatrix.needsUpdate = true;
   S.add(pool); NL.pool = pool;
@@ -444,7 +448,7 @@ function buildNightLights() {
   NL.gfx = window.__gfx || window.IE_GFX || 'solid';
 }
 function nlQueueRebuild() {
-  if (!NL.built || NL.rebuilding || NL.timer) return;
+  if (NL.rebuilding || NL.timer) return;
   NL.timer = setTimeout(() => {
     NL.timer = null;
     safe('night-lights-rebuild', () => { NL.force = true; buildNightLights(); });
@@ -533,7 +537,7 @@ function nightLightReport() {
     lights:NL.lights.map(l=>({visible:l.visible,intensity:l.intensity})),
     hiddenHeads: (NL.hidden||[]).reduce((n,p)=>n+Math.max(1,p.heads.length||p.fixedHeads?.length||0),0),
     noPools:NL.heads.filter(h=>h.noPool).reduce((a,h)=>{a[h.src+': '+h.noPool]=(a[h.src+': '+h.noPool]||0)+1;return a;},{}),
-    bySource};
+    roadStage:fx.v121Info?.stage || "not started", propStage:window.__fx187?.propStage || "not started", bySource};
 }
 function updateNightLights() {
   buildNightLights();
@@ -625,8 +629,7 @@ function update(t, dt) {
   if (fx.lmMat) fx.lmMat.opacity = 0.6 + night * 0.4;
   if (fx.wheel) fx.wheel.traverse(o => { if (o.isLineSegments || o.isLineLoop) { o.material.color.setHex(night > 0.5 ? 0xff7ad9 : 0x00ff9d); } });
   try { updateNightLights(); } catch (e) { err('night-lights', e); }
-  if (E.lampMat) E.lampMat.opacity = 0; if (E.strMat) E.strMat.opacity = 0.15 + night * 0.85;
-  strUpdate(t);
+  if (E.lampMat && !NL.glow) E.lampMat.opacity = night * 0.55;
   const w = Math.min(1, E.wind / 50);
   const wh = E.marine ? E.waveH : (0.45 + w * 1.6 + E.storm * 0.7);
   const wp = E.marine ? E.wavePeriod : Math.max(3.5, 7.5 - w * 3.0);

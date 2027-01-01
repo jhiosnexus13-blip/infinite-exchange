@@ -1,8 +1,8 @@
-/* v198-load: real percentage gate. Navigation stays locked until terrain, roads,
-   buildings, sea and a handful of drawn frames exist. The look is picked at random
+/* v198f: single real percentage gate. Navigation stays locked until core readiness and 24 drawn frames. The look is picked at random
    from the public JHIOS / SCR3WFAC3 / Luce Aether terminal language. */
 (() => {
-  window.__ieNavLock = true;
+  window.__ieNavLock = true; window.__worldLoading=true;
+  window.__ieLoadState={percent:0,ready:false,stage:'Starting graphics'};
   const STYLES = ['terminal', 'chain', 'bubbles', 'mirror', 'tide', 'thirteen'];
   const style = STYLES[(Math.random() * STYLES.length) | 0];
   const LORE = {
@@ -22,7 +22,7 @@
 .ielo-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px);mix-blend-mode:multiply}
 .ielo-glow{position:absolute;width:140%;height:46%;left:-20%;bottom:-8%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,255,157,.16),transparent 68%);animation:ieloPulse 3.2s ease-in-out infinite}
 @keyframes ieloPulse{50%{opacity:.45;transform:translateY(8px)}}
-.ielo-box{position:relative;width:min(460px,100%)}
+.ielo-box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;padding:.2rem .5rem}.ielo-guide .wwel{position:static;inset:auto;background:transparent;padding:.5rem 0;display:block}.ielo-guide .wwel[hidden]{display:none}.ielo-guide .wwel-box{width:100%;max-height:none;overflow:visible;box-shadow:none}.ielo-ready .ielo-visual{display:none}@media(prefers-reduced-motion:reduce){.ielo *{animation:none!important}}
 .ielo-kicker{margin:0 0 .35rem;font-size:.68rem;letter-spacing:.22em;color:#7dffd0}
 .ielo h1{margin:0;font-size:clamp(1.05rem,4.2vw,1.35rem);letter-spacing:.12em;color:#eafff6;
   text-shadow:2px 0 #ff2e4d,-2px 0 #00e5ff;animation:ieloGlitch 2.8s steps(2,end) infinite}
@@ -64,7 +64,7 @@
   const chain = Array.from({ length: 13 }, () => '<span class="ielo-link"></span>').join('');
   const lamps = Array.from({ length: 13 }, () => '<span class="ielo-lamp"></span>').join('');
   el.innerHTML = `<div class="ielo-scan"></div><div class="ielo-glow"></div>
-<div class="ielo-box">
+<div class="ielo-box"><div class="ielo-visual">
   <p class="ielo-kicker">JHIOS // INFINITE EXCHANGE</p>
   <h1 id="ielo-t">${title}</h1>
   <p class="ielo-sub">${sub}</p>
@@ -77,9 +77,11 @@
     ${style === 'thirteen' ? lamps : ''}
   </div>
   <p class="ielo-stat" role="status" aria-live="polite">Starting graphics… 0%</p>
-  <button type="button" class="ielo-go">ENTER ANYWAY</button>
+  <button type="button" class="ielo-go">RETRY / TRY LITE MODE</button></div><div class="ielo-guide"></div>
 </div>`;
   document.body.appendChild(el);
+  el.tabIndex=-1; el.focus({preventScroll:true});
+  for(const type of ['keydown','keyup','pointerdown','pointermove','wheel','click'])el.addEventListener(type,e=>e.stopPropagation());
 
   const bar = el.querySelector('.ielo-bar');
   const pctEl = el.querySelector('.ielo-pct');
@@ -92,42 +94,25 @@
   const halfL = el.querySelector('.ielo-half.l i');
   const halfR = el.querySelector('.ielo-half.r i');
   const t0 = performance.now();
-  let settleAt = 0, prewarmed = false, done = false, shown = 0;
+  let settleAt = null, prewarmed = false, done = false, shown = 0, guide=null, guideSync=null, guideDismissed=false;
   const bubbles = Array.from({ length: 28 }, (_, i) => ({
     x: Math.random(), r: 4 + Math.random() * 14, s: 0.15 + Math.random() * 0.45, p: Math.random(), hue: i % 3
   }));
 
-  const has = (name) => {
-    const s = window.__ieS;
-    return !!(s && typeof s.getObjectByName === 'function' && s.getObjectByName(name));
-  };
-  const core = [
-    { name: 'graphics', w: 12, test: () => !!window.__worldReady },
-    { name: 'terrain', w: 22, test: () => has('v114-terrain') || !!(window.__ieFx && window.__ieFx.earth && window.__ieFx.earth.info && window.__ieFx.earth.info.ready) },
-    { name: 'roads', w: 22, test: () => has('v121-roads') },
-    { name: 'buildings', w: 22, test: () => !!(window.__ieFx && window.__ieFx.geo && window.__ieFx.geo.done) },
-    { name: 'sea', w: 10, test: () => has('fx-sea-waves') }
-  ];
   const realPct = () => {
-    let p = 0;
-    const waiting = [];
-    for (const s of core) {
-      s.ok = !!s.test();
-      if (s.ok) p += s.w;
-      else waiting.push(s.name);
-    }
-    let framePart = 0;
-    if (core.every(s => s.ok)) {
+    const state=window.__ieCoreState||{percent:0,ready:false,stage:'Starting graphics'};
+    let p=Math.min(88,Math.max(0,(state.percent||0)*.88));
+    const waiting=state.ready?[]:[state.stage||'Preparing world'];
+    if (state.ready) {
       if (!prewarmed && typeof window.__iePrewarm === 'function') {
-        prewarmed = true;
-        try { window.__iePrewarm(); } catch (_) {}
+        prewarmed=true; try { window.__iePrewarm(); } catch (_) {}
       }
-      if (!settleAt) settleAt = window.__ieFrames || 0;
-      framePart = Math.min(1, ((window.__ieFrames || 0) - settleAt) / 24);
-      p += 12 * framePart;
-      if (framePart < 1) waiting.push('first frames');
-    }
-    return { p: Math.max(0, Math.min(100, p)), waiting, ready: p >= 100 };
+      if(settleAt===null)settleAt=window.__ieFrames||0;
+      const framePart=Math.max(0,Math.min(1,((window.__ieFrames||0)-settleAt)/24));
+      p+=12*framePart;
+      if(framePart<1)waiting.push('first frames');
+    } else settleAt=null;
+    return {p,waiting,ready:state.ready&&p>=100&&!state.failure,failure:state.failure||null};
   };
 
   const paint = (p, now) => {
@@ -147,7 +132,7 @@
       halfL.style.width = p + '%';
       halfR.style.width = p + '%';
     }
-    if (style !== 'bubbles' && style !== 'tide') return;
+    if (!ctx || (style !== 'bubbles' && style !== 'tide')) return;
     const w = cv.width, h = cv.height;
     ctx.clearRect(0, 0, w, h);
     if (style === 'bubbles') {
@@ -184,7 +169,7 @@
   };
 
   const stop = (e) => {
-    if (!window.__ieNavLock) return;
+    if (!window.__ieNavLock || document.getElementById('wglfail')?.contains(e.target)) return;
     if (el.contains(e.target)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -195,29 +180,43 @@
   addEventListener('pointermove', stop, true);
   addEventListener('wheel', stop, { capture: true, passive: false });
 
-  const finish = (forced) => {
-    if (done) return;
-    done = true;
-    window.__ieNavLock = false;
-    window.__ieLoadState = { ready: true, forced: !!forced, style, ms: Math.round(performance.now() - t0) };
-    el.hidden = true;
+  const dismiss = () => {
+    guideDismissed=true;
+    if(!done)return;
+    window.__ieNavLock=false; el.hidden=true;
+    for(const type of ['keydown','keyup','pointerdown','pointermove','wheel','click'])removeEventListener(type,stop,true);
   };
-  go.addEventListener('click', () => finish(true));
+  window.__ieGate={attachGuide(node,sync){
+    guide=node; guideSync=sync; node.removeAttribute('aria-modal'); node.removeAttribute('role');
+    el.querySelector('.ielo-guide').appendChild(node);
+    if(done)guideSync();
+  },dismissGuide:dismiss};
+  addEventListener('click',stop,true);
+  const finish = () => {
+    if(done)return;
+    done=true; window.__worldLoading=false;
+    window.__ieLoadState={percent:100,ready:true,forced:false,style,ms:Math.round(performance.now()-t0)};
+    guideSync?.();
+    if(guideDismissed||!guide||guide.hidden)dismiss();
+    else {el.classList.add('ielo-ready');el.setAttribute('aria-labelledby','wwel-t');guide.querySelector('.wwel-go:not(:disabled),.wwel-skip:not(:disabled)')?.focus();}
+  };
+  go.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.delete('full');url.searchParams.set('detail','0');url.searchParams.set('lite','1');location.href=url.href;});
 
   const tick = (now) => {
     if (done) return;
-    const { p, waiting, ready } = realPct();
+    const { p, waiting, ready, failure } = realPct();
+    window.__ieLoadState={percent:Math.floor(p),ready:false,stage:waiting[0]||'Preparing world',failure,style};
     shown = p;
-    const n = Math.round(shown);
+    const n = Math.floor(shown);
     pctEl.firstChild.textContent = String(n);
     const sec = Math.round((now - t0) / 1000);
     stat.textContent = waiting.length
-      ? 'Drawing ' + waiting[0] + '… ' + n + '%'
+      ? (failure||waiting[0]) + '… ' + n + '%'
       : 'Map ready. ' + n + '%';
     if (sec > 0 && waiting.length) stat.textContent += ' · ' + sec + 's';
     paint(shown, now);
-    if (now - t0 > 90000 && window.__worldReady) go.classList.add('on');
-    if (ready) finish(false);
+    if (failure||now-t0>90000) go.classList.add('on');
+    if (ready) finish();
     else requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

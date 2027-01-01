@@ -4,6 +4,7 @@
    streets and pavements get a thin moving wet film. Footprints and heights
    stay. No dotted stand-in walls. NEON stays the holographic look.
    Kill switch: window.IE_V186=false. Do not merge until Joseph says "live". */
+import { createSceneSweep } from './world-scene-budget.js?v=198f';
 export function initV186({ T, S }) {
   const info = { on: false, lit: 0, wet: 0 };
   window.__fx186 = info;
@@ -28,15 +29,20 @@ export function initV186({ T, S }) {
     return tx;
   })();
 
-  const litOf = new Map();
-  const isFacade = mat => {
-    if (!mat || !mat.customProgramCacheKey) return false;
-    try { return String(mat.customProgramCacheKey()).indexOf('facade69') >= 0; } catch (e) { return false; }
-  };
+  // One material variant per original source and role; retain variants across mode switches.
+  const variants=new Map(); const tracked=new Set(); let seenVariants=new Set(),cleanup=null;
+  const shaderKey=mat=>{try{return String(mat?.customProgramCacheKey?.()||'');}catch(_){return '';}};
+  const isFacade=mat=>shaderKey(mat).includes('facade69');
+  const isBrick=mat=>shaderKey(mat).includes('v127brick-local');
+  const isFlip=mat=>shaderKey(mat).includes('|v116flip');
+  const knownHook=mat=>isFacade(mat)||isBrick(mat)||isFlip(mat);
+  function variant(src,kind,make){let row=variants.get(src);if(!row)variants.set(src,row=new Map());let r=row.get(kind);if(!r){r={mat:make(),unused:0};row.set(kind,r);}r.unused=0;return r.mat;}
   function shouldLight(mat) {
-    if (!mat || mat.isShaderMaterial) return false;
+    if (!mat || mat.isShaderMaterial || mat.visible === false) return false;
     if (!(mat.isMeshBasicMaterial || mat.isMeshLambertMaterial)) return false;
     if (mat.userData && mat.userData.v186src) return false;
+    // Do not silently replace an unrelated custom shader with a plain Standard material.
+    if(T.Material?.prototype?.onBeforeCompile&&mat.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!knownHook(mat))return false;
     if (mat.toneMapped === false || mat.fog === false || mat.wireframe) return false;
     if (mat.depthWrite === false) return false;
     if (mat.blending && mat.blending !== T.NormalBlending) return false;
@@ -50,8 +56,7 @@ export function initV186({ T, S }) {
     return false;
   }
   function litVersion(src, grass) {
-    const key = grass ? src : src;
-    if (!grass && litOf.has(src)) return litOf.get(src);
+    return variant(src,grass?'grass':'lit',()=>{
     const m = new T.MeshStandardMaterial({
       color: src.color ? src.color.clone() : new T.Color(0xffffff),
       map: src.map || null,
@@ -63,12 +68,16 @@ export function initV186({ T, S }) {
       transparent: !!src.transparent,
       opacity: src.opacity != null ? src.opacity : 1,
       visible: src.visible !== false, /* v187b: keep invisible hit volumes (train boarding box, cabinet triggers) invisible */
+      alphaMap:src.alphaMap||null,alphaTest:src.alphaTest||0,depthWrite:src.depthWrite,depthTest:src.depthTest,
+      polygonOffset:!!src.polygonOffset,polygonOffsetFactor:src.polygonOffsetFactor||0,polygonOffsetUnits:src.polygonOffsetUnits||0,
+      fog:src.fog!==false,toneMapped:src.toneMapped!==false,
     });
-    if (isFacade(src) && src.onBeforeCompile) {
+    if (knownHook(src) && src.onBeforeCompile) {
       const prev = src.onBeforeCompile.bind(src);
       m.onBeforeCompile = (shader, renderer) => {
         prev(shader, renderer);
-        shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        // v127 already owns stable local brick UVs. Do not inject vW69 derivatives into that shader.
+        if(isFacade(src)) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           { vec3 nn = normalize(cross(dFdx(vW69), dFdy(vW69)));
             if (abs(nn.y) < 0.55) {
               vec2 t = normalize(vec2(-nn.z, nn.x));
@@ -82,14 +91,18 @@ export function initV186({ T, S }) {
     }
     m.userData.v186src = src;
     if (grass) m.userData.v186grass = 1;
-    else litOf.set(src, m);
     return m;
+    });
   }
   function wetVersion(src) {
+    return variant(src,'wet',()=>{
     const m = new T.MeshPhysicalMaterial({
       map: src.map || null,
       normalMap: src.normalMap || null,
       roughnessMap: src.roughnessMap || null,
+      normalScale:src.normalScale||new T.Vector2(1,1),vertexColors:!!src.vertexColors,alphaMap:src.alphaMap||null,alphaTest:src.alphaTest||0,
+      transparent:!!src.transparent,opacity:src.opacity??1,depthWrite:src.depthWrite,depthTest:src.depthTest,
+      fog:src.fog!==false,toneMapped:src.toneMapped!==false,
       color: src.color ? src.color.clone() : new T.Color(0xffffff),
       roughness: 0.86,
       metalness: 0,
@@ -104,9 +117,11 @@ export function initV186({ T, S }) {
       polygonOffsetFactor: src.polygonOffsetFactor || -2,
       polygonOffsetUnits: src.polygonOffsetUnits || -2,
     });
+    if(isFlip(src)&&src.onBeforeCompile){m.onBeforeCompile=src.onBeforeCompile.bind(src);m.customProgramCacheKey=()=>shaderKey(src)+'-v186-wet';}
     m.userData.v186src = src;
     m.userData.v186wet = 1;
     return m;
+    });
   }
   function isRoad(mesh) {
     const n = mesh.name || '';
@@ -121,55 +136,78 @@ export function initV186({ T, S }) {
     mesh.material = Array.isArray(mesh.material) ? next : next[0];
   }
 
-  function apply(built) {
-    let lit = 0, wet = 0;
-    S.traverse(o => {
-      if (!o.isMesh || !o.material) return;
-      const cur = slots(o);
-      if (!built) {
-        let changed = false;
-        const back = cur.map(mat => {
-          if (mat && mat.userData && mat.userData.v186src) { changed = true; return mat.userData.v186src; }
-          return mat;
-        });
-        if (changed) put(o, back);
-        return;
+  let litCount=0,wetCount=0;
+  function scanMesh(o) {
+    if(!o.isMesh||!o.material)return;
+    const cur=slots(o);
+    // Invisible meshes keep any variant referenced by them alive, but new hidden volumes are not converted.
+    if(o.visible===false){for(const mat of cur)if(mat?.userData?.v186src){seenVariants.add(mat);tracked.add(o);}return;}
+    if(isRoad(o)&&cur.length===1&&cur[0]){
+      const mat=cur[0],src=mat.userData?.v186src||mat;
+      // Keep road shaders owned by other modules (and non-solid hit volumes) intact.
+      const supported=src.isMeshBasicMaterial||src.isMeshLambertMaterial||src.isMeshStandardMaterial||src.isMeshPhysicalMaterial;
+      const custom=T.Material?.prototype?.onBeforeCompile&&src.onBeforeCompile!==T.Material.prototype.onBeforeCompile;
+      if(supported&&(!custom||isFlip(src))&&src.visible!==false&&src.depthWrite!==false){
+        const m=mat.userData?.v186wet?mat:wetVersion(src);
+        if(o.material!==m)o.material=m;
+        tracked.add(o);seenVariants.add(m);wetCount++;return;
       }
-      if (o.visible === false) return;
-      if (isRoad(o)) {
-        const mat = cur[0];
-        if (!mat || cur.length !== 1) return;
-        if (mat.userData && mat.userData.v186wet) { wet++; return; }
-        const src = (mat.userData && mat.userData.v186src) || mat;
-        if (!(o.userData.v186wetMat && o.userData.v186wetMat.userData.v186src === src)) {
-          if (o.userData.v186wetMat) o.userData.v186wetMat.dispose();
-          o.userData.v186wetMat = wetVersion(src);
-        }
-        o.material = o.userData.v186wetMat;
-        wet++;
-        return;
-      }
-      let changed = false;
-      const next = cur.map(mat => {
-        if (!shouldLight(mat)) return mat;
-        if (!o.geometry.getAttribute('normal')) o.geometry.computeVertexNormals();
-        changed = true;
-        return litVersion(mat, isGrassMesh(o, mat));
-      });
-      if (changed) { put(o, next); lit++; }
+    }
+    let changed=false;
+    const next=cur.map(mat=>{
+      if(!shouldLight(mat))return mat;
+      if(!o.geometry?.getAttribute('normal'))o.geometry?.computeVertexNormals();
+      changed=true;return litVersion(mat,isGrassMesh(o,mat));
     });
-    info.on = built; info.lit = lit; info.wet = wet;
+    if(changed)put(o,next);
+    let wrapped=false;
+    for(const mat of next)if(mat?.userData?.v186src){seenVariants.add(mat);wrapped=true;}
+    if(wrapped){tracked.add(o);litCount++;}
+    else tracked.delete(o);
   }
-
-  let acc = 1;
+  function completeScan(){
+    info.lit=litCount;info.wet=wetCount;litCount=0;wetCount=0;
+    // Even retirement/pruning is staged. Don't replace a whole-tree traversal with a large end-of-scan loop.
+    cleanup={live:seenVariants,track:tracked.values(),remaining:tracked.size,variant:variants.entries(),phase:'tracked',count:0};
+    seenVariants=new Set();
+  }
+  function cleanupTick(){
+    if(!cleanup)return;
+    const c=cleanup,start=performance.now();let n=0;
+    while(cleanup&&n<220&&(n<1||performance.now()-start<2)){
+      n++;
+      if(c.phase==='tracked'){
+        if(c.remaining--<=0){c.phase='variants';continue;}
+        const item=c.track.next();if(item.done){c.phase='variants';continue;}
+        const o=item.value;let p=o;while(p&&p!==S)p=p.parent;
+        if(p!==S){tracked.delete(o);continue;}
+        let active=false;for(const mat of slots(o))if(mat?.userData?.v186src){c.live.add(mat);active=true;}
+        if(!active)tracked.delete(o);
+      }else{
+        const item=c.variant.next();if(item.done){info.variants=c.count;cleanup=null;break;}
+        const [src,row]=item.value;for(const [kind,r] of row){
+          if(c.live.has(r.mat))r.unused=0;else if(++r.unused>=2){r.mat.dispose();row.delete(kind);}
+        }
+        if(!row.size)variants.delete(src);else c.count+=row.size;
+      }
+    }
+    info.cleanupActive=!!cleanup;
+  }
+  const sweep=createSceneSweep(S,{visit:scanMesh,complete:completeScan,interval:1.2,maxNodes:220,budgetMs:2});
+  info.sweep=sweep.stats;
+  function restoreTracked(){
+    // Only on a mode transition; restore each currently-owned wrapper, never overwrite a newer owner's material.
+    for(const o of tracked){if(!o.material)continue;const cur=slots(o);let changed=false;const back=cur.map(mat=>{
+      if(mat?.userData?.v186src){changed=true;return mat.userData.v186src;}return mat;
+    });if(changed)put(o,back);}
+    cleanup=null;info.cleanupActive=false;tracked.clear();seenVariants.clear();litCount=wetCount=0;info.lit=info.wet=0;
+  }
   return {
     info,
-    update(t, dt) {
-      const neon = window.__gfx === 'neon' || window.IE_GFX === 'neon';
-      const built = !neon;
-      acc += dt || 0;
-      if (acc > 0.5 || info.on !== built) { acc = 0; apply(built); }
-      if (built) { ripple.offset.y = (t * 0.035) % 1; ripple.offset.x = (t * 0.012) % 1; }
+    update(t) {
+      const built=window.IE_V186!==false&&window.__gfx!=='neon'&&window.IE_GFX!=='neon';
+      if(info.on!==built){if(built)sweep.restart();else{sweep.cancel();restoreTracked();}info.on=built;}
+      if(built){if(cleanup)cleanupTick();else sweep.tick(t);ripple.offset.y=(t*.035)%1;ripple.offset.x=(t*.012)%1;}
     },
   };
 }

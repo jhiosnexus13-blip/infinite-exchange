@@ -38,10 +38,11 @@ function subtractSurface(poly,cutter){
   }
   return {pieces:outside,cut:true};
 }
-function clipSurface(V,I,owners,C,grade){
+function* clipSurfaceWork(V,I,owners,C,grade){
   const nextV=V.slice(),nextI=[];
   const valid=(a,b,c)=>{const u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]);return Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])>1e-6;};
   for(let i=0;i<I.length;i+=3){
+    if(i%384===0)yield; // checkpoint every 128 triangles; caller controls the time budget
     const tri=[I[i],I[i+1],I[i+2]].map(j=>[V[j*3],V[j*3+1],V[j*3+2]]),b=surfaceBox(tri), candidates=new Set(),owner=owners[i/3];
     for(let x=Math.floor(b.x0/C.cell);x<=Math.floor(b.x1/C.cell);x++)for(let z=Math.floor(b.z0/C.cell);z<=Math.floor(b.z1/C.cell);z++)for(const r of C.grid.get(C.key(x,z))||[])if(r.owner!==owner)candidates.add(r);
     let pieces=[tri],changed=false;
@@ -55,8 +56,11 @@ function clipSurface(V,I,owners,C,grade){
     }
   }
   // Compact positions so fully clipped triangles leave no unused vertices.
-  V.length=I.length=0;const remap=new Int32Array(nextV.length/3).fill(-1);for(const i of nextI){let n=remap[i];if(n<0){n=V.length/3;remap[i]=n;V.push(nextV[i*3],nextV[i*3+1],nextV[i*3+2]);}I.push(n);}
+  V.length=I.length=0;const remap=new Int32Array(nextV.length/3).fill(-1);for(let k=0;k<nextI.length;k++){if(k%4096===0)yield;const i=nextI[k];let n=remap[i];if(n<0){n=V.length/3;remap[i]=n;V.push(nextV[i*3],nextV[i*3+1],nextV[i*3+2]);}I.push(n);}
 }
+
+// Synchronous fixture/reference path; the browser uses the same generator incrementally.
+function clipSurface(V,I,owners,C,grade){for(const _ of clipSurfaceWork(V,I,owners,C,grade)) {}}
 
 export function initV121(o) {
   const { T, S, warp, fx } = o, info = { roads: 0, segs: 0, skippedCustom: 0, skippedRaised: 0, bridgesFlat: 0, dashes: 0, hidden: [] };
@@ -66,7 +70,7 @@ export function initV121(o) {
   const grp = new T.Group(); grp.name = 'v121-roads'; let paveM = null, dashM = null;
   const ground = (x, z, y0) => { for (const f of window.__groundParts || []) { const v = f(x, z, y0); if (v != null) return v; } return null; };
   const ray = new T.Raycaster(), DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3();
-  const go = (D) => {
+  const go = function* (D) {
     const H = (fx.earth && fx.earth.heightAt) || (() => -0.08);
     /* hand-built road surfaces that already exist at ground level: don't double them */
     const custom = []; for (const nm of ['v116', 'v63', 'v115-bridges', 'newtown-streets', 'v85', 'v118-waterways-water', 'bridge-haven', 'bridge-breydon']) { const g0 = S.getObjectByName(nm); if (g0) g0.traverse(m => { if (m.isMesh && m.visible !== false) custom.push(m); }); }
@@ -84,6 +88,7 @@ export function initV121(o) {
     const cap = (Vv, I, x, z, y, r, nx, nz) => { const a0 = Math.atan2(nz, nx); fan(Vv, I, x, z, y, r, a0, a0 + Math.PI - 1e-3, 1.05); fan(Vv, I, x, z, y, r, a0 + Math.PI, a0 + 2 * Math.PI - 1e-3, 1.05); };
     const disc = (Vv, I, x, z, y, r) => { const k = Vv.length / 3, N = r > 4 ? 12 : 8; Vv.push(x, y, z); for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; Vv.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); } for (let i = 0; i < N; i++) I.push(k, k + 1 + (i + 1) % N, k + 1 + i); };
     for (const [cls, width, flags, , f] of D.roads) {
+      if(owner%8===0)yield;
       owner++;
       const bridge = flags & 1, oneway = flags & 2, noPave = flags & 4, hw = width / 2, ped = cls === 0;
       if (noPave && cls >= 1) info.noPaveRows = (info.noPaveRows || 0) + 1;
@@ -173,7 +178,8 @@ export function initV121(o) {
     dropForecourt(PV, PI, PO); dropForecourt(KV, KI, KO);
     // Remove kerb and pavement triangles where their actual XZ footprints intrude into a same-level carriageway.
     const cuts = surfaceCuts(roadQuads);
-    clipSurface(PV, PI, PO, cuts, .65); clipSurface(KV, KI, KO, cuts, .65);
+    info.stage = "clipping sides";
+    yield* clipSurfaceWork(PV, PI, PO, cuts, .65); yield* clipSurfaceWork(KV, KI, KO, cuts, .65);
     info.junctionTrimmed = cuts.trimmed;
     // Conform the existing OSM grass mesh to the ground and trim actual road/pavement footprints, not another overlay.
     const gm = S.getObjectByName('fx-osm-grass');
@@ -184,9 +190,17 @@ export function initV121(o) {
         if(depth<10 && Math.max(ab,bc,ca)>35){if(ab>=bc&&ab>=ca){const m=[(a[0]+b[0])/2,0,(a[2]+b[2])/2];add(a,m,c,depth+1);add(m,b,c,depth+1);}else if(bc>=ca){const m=[(b[0]+c[0])/2,0,(b[2]+c[2])/2];add(a,b,m,depth+1);add(a,m,c,depth+1);}else{const m=[(c[0]+a[0])/2,0,(c[2]+a[2])/2];add(a,b,m,depth+1);add(m,b,c,depth+1);}return;}
         const k=gv.length/3;for(const p of [a,b,c])gv.push(p[0],H(p[0],p[2])+.018,p[2]);gi.push(k,k+1,k+2);
       };
-      for(let i=0;i+2<ga.count;i+=3){const p=k=>[ga.getX(k),ga.getY(k),ga.getZ(k)];add(p(i),p(i+1),p(i+2));}
+      info.stage = "conforming grass";
+      for(let i=0;i+2<ga.count;i+=3){if(i%48===0)yield;const p=k=>[ga.getX(k),ga.getY(k),ga.getZ(k)];add(p(i),p(i+1),p(i+2));}
       // Clip grass against the same carriageway polygons; pavement sits above the conforming grass.
-      const oldTrimmed=cuts.trimmed;clipSurface(gv,gi,[],cuts,.65);
+      const oldTrimmed=cuts.trimmed;yield* clipSurfaceWork(gv,gi,[],cuts,.65);
+      // North Denes has one authored infield grass owner (v177r). Remove only the
+      // generic OSM grass triangles beneath its exact polygon; terrain remains.
+      if(window.IE_V177R!==false&&fx.earth.airfieldInfield&&T.ShapeUtils?.triangulateShape){
+        const ring=fx.earth.airfieldInfield.map(([e,n])=>{const w=warp(e,n);return new T.Vector2(w.x,w.z);});
+        const masks=T.ShapeUtils.triangulateShape(ring,[]).map(tr=>({owner:-177,p:tr.map(i=>[ring[i].x,H(ring[i].x,ring[i].y),ring[i].y])}));
+        const maskCuts=surfaceCuts(masks);yield* clipSurfaceWork(gv,gi,[],maskCuts,Infinity);info.airfieldGrassTrimmed=maskCuts.trimmed;
+      }
       const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gv,3));gg.setIndex(gi);gg.computeVertexNormals();gg.computeBoundingSphere();
       const old=gm.geometry;gm.geometry=gg;old.dispose();info.grassTriangles=gi.length/3;info.grassTrimmed=cuts.trimmed-oldTrimmed;
     }
@@ -198,13 +212,29 @@ export function initV121(o) {
     dashM = mk(DV, DI, new T.MeshBasicMaterial({ color: 0xe8e4d8, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'v121-dashes', 3);
     S.add(grp);
     for (const nm of ['v69-roads', 'v69-pave', 'v69-marks', 'v66-sheen']) { const m = S.getObjectByName(nm); if (m) { if (m.parent) m.parent.remove(m); m.traverse && m.traverse(c => { if (c.geometry) c.geometry.dispose(); }); info.hidden.push(nm); } }
-    info.ready = true; fx.v121Data = D; if (fx.bm) fx.bm.bake = null; console.info('[IE] v121 roads', info);
+    info.ready = true; info.stage = "ready"; info.finishedMs = Math.round(performance.now()-t0); fx.v121Data = D; if (fx.bm) fx.bm.bake = null; console.info('[IE] v121 roads', info);
   };
   /* wait for the v120 ground + the hand-built bridges/streets, then build once */
   const t0 = performance.now();
+  info.stage = "waiting for data";
+  const failed = e => { info.stage = "failed"; info.error = String(e?.message || e); console.warn('v121 roads', e); };
+  const start = D => {
+    // Street furniture uses OSM centre-lines and existing terrain/collision, not the road render mesh.
+    // Publish a separate input only after the original prerequisites; traffic/minimap still wait for v121Data.
+    info.stage = "building roads"; info.startedMs = Math.round(performance.now()-t0);
+    fx.v121PropData = D;
+    if (typeof fx.v187RoadReady === 'function') fx.v187RoadReady();
+    const work = go(D);
+    const step = () => {
+      const until = performance.now()+12;
+      try { do { if(work.next().done)return; } while(performance.now()<until); setTimeout(step,0); }
+      catch(e) { failed(e); }
+    };
+    step();
+  };
   const wait = (D) => { const earthOk = !fx.earth || (fx.earth.info && fx.earth.info.ready) || (fx.earth.info && fx.earth.info.off);
     const mods = ['v69-roads', 'v116', 'v63', 'newtown-streets'].every(n => S.getObjectByName(n)); const late = performance.now() - t0 > 25000;
-    if ((earthOk && mods) || late) { try { go(D); } catch (e) { console.warn('v121 roads', e); } } else setTimeout(() => wait(D), 500); };
-  fetch('/assets/data/gy-roads-v121.json?v=179').then(r => r.json()).then(D => wait(D)).catch(e => console.warn('v121 roads data', e));
+    if ((earthOk && mods) || late) start(D); else setTimeout(() => wait(D), 500); };
+  fetch('/assets/data/gy-roads-v121.json?v=179').then(r => {if(r.ok===false)throw new Error('Road data HTTP '+r.status);return r.json();}).then(D => {info.stage='waiting for terrain / street layers';wait(D);}).catch(failed);
   return { info, update() { if (paveM) paveM.visible = true; if (dashM) dashM.visible = true; } };
 }

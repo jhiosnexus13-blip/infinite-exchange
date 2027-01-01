@@ -1,3 +1,4 @@
+import {getSurfaceTexture} from './world-surface-palette.js?v=198f';
 /* v174: realism pass — real-scale vinish.dev City Bus GLB (CC BY 4.0), 
    ambientCG PBR normals/roughness on roads, grass texture on greens.
    Bus pathing, seat logic, Wherry, viewpoint, murals stay exactly as before.
@@ -7,13 +8,7 @@ export async function initV174({ T, S, warp, fx, P }) {
   window.__fx174 = info;
   if (window.IE_V174 === false) { info.off = true; return { info, update() {} }; }
 
-  const loadTex = (url, srgb = true) => {
-    const t = new T.TextureLoader().load(url);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.colorSpace = srgb ? T.SRGBColorSpace : T.LinearSRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  };
+  const loadTex = (url,srgb=true)=>getSurfaceTexture(T,fx,url,srgb);
 
   // Generate metric UVs from the canonical world-space surface geometry.
   const uvOf = (geo, scale) => {

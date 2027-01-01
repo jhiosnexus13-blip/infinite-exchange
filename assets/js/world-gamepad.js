@@ -53,6 +53,7 @@ export function initGamepad(api) {
     const now16 = []; for (let i = 0; i < 17; i++) now16[i] = B(i); const edge = i => now16[i] && !st.prev[i];
     const L0 = dz(ax[0] || 0), L1 = dz(ax[1] || 0), R0 = dz(ax[2] || 0), R1 = dz(ax[3] || 0);
     const w = ui.top(); ui.showMode(w, true);
+    if(window.__worldLoading&&(!w||w.id!=='welcome')){st.mx=st.my=st.lx=st.ly=0;st.sprint=false;st.prev=now16;window.__pttPad=false;window.__ieFlyPad=null;return st;}
     if (w && w.id === 'map') { st.mode = 'map'; st.mx = st.my = st.lx = st.ly = 0; st.sprint = false; const M = window.__mapApi;
       if (st.lastMode !== 'map') { M.setCursor(true, ''); st.jb = -1; }
       if (L0 || L1) { M.pan(L0 * 700 * dt, L1 * 700 * dt); M.setCursor(true, ''); st.pin = null; }
@@ -72,7 +73,7 @@ export function initGamepad(api) {
       if (dir) act('focus-' + dir, () => { if ((dir === 'l' || dir === 'r') && ui.adjust(dir === 'l' ? -1 : 1)) return; ui.move(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0); });
       if (edge(0)) act('activate', () => ui.activate()); if (edge(1)) act('ui-back', () => ui.back()); if (edge(8)) act('ui-minimise', () => ui.minTop());
       if (R1) ui.scroll(R1 * 900 * dt); if (edge(4)) act('scroll-up', () => ui.scroll(-220)); if (edge(5)) act('scroll-down', () => ui.scroll(220));
-      if (edge(10) || edge(11)) act('leave-ui', () => ui.enter()); if (edge(9)) act('map', () => api.openMap()); if (edge(3)) act('playpause', () => click('[data-a=toggle]'));
+      if(!window.__worldLoading){if (edge(10) || edge(11)) act('leave-ui', () => ui.enter()); if (edge(9)) act('map', () => api.openMap()); if (edge(3)) act('playpause', () => click('[data-a=toggle]'));}
       if (edge(6)) act('vol-', () => volStep(-10)); if (edge(7)) act('vol+', () => volStep(10));
     } else { st.mode = 'walk'; if (window.__mapApi && st.lastMode === 'map') __mapApi.setCursor(false);
       const dU = now16[12], dD = now16[13], dL = now16[14], dR = now16[15], near = api.nearScreens().length > 0;

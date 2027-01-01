@@ -37,8 +37,8 @@ function simulate(id,hz=60,seed=11,acts){
 const ids=['derby','air','punch','drive','step','pusher','claw','skee','gallery','wheel','plinko','squeegee','hoops','signal','runner','pulse','memory','orbit','stack','bass'];
 const games=ids.map(id=>simulate(id));
 for(const r of games){assert.equal(r.disposed,1,r.id);assert.equal(r.pending,0,r.id)}
-assert.equal(games.filter(r=>/^(Done|Shift over)/.test(r.status)).length,19);
-console.log('20 game loops smoke/cleanup; 19 seeded terminal, Orbit active at 100s',games);
+assert.equal(games.filter(r=>/^(Done|Shift over)/.test(r.status)).length,20);
+console.log('20 game loops smoke/cleanup; 20 seeded terminal',games);
 const pusher=[30,60,120].map(hz=>({hz,...simulate('pusher',hz,1,(i,h)=>({x:.5,y:.4,act:i%(3*h)===0,held:false}))}));
 assert.deepEqual(pusher.map(x=>x.score),[9,9,9]);console.log('Pusher fixed-cadence score',pusher);
 

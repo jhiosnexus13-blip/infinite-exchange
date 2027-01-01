@@ -1,3 +1,4 @@
+import {clipTerrainAtShore} from './world-shore.js?v=198f';
 /* v114: photoreal-leaning ground + physically based sky for Great Yarmouth / Gorleston.
    Aerial: Copernicus Sentinel-2 cloudless 2025 mosaic by EOX (https://s2maps.eu/), CC BY 4.0;
            contains modified Copernicus Sentinel data.
@@ -16,6 +17,17 @@ const ME = 111320 * Math.cos(ORG.lat * Math.PI / 180), MN = 110540;
 const e0 = (BBOX.lon0 - ORG.lon) * ME, e1 = (BBOX.lon1 - ORG.lon) * ME;
 const n0 = (BBOX.lat0 - ORG.lat) * MN, n1 = (BBOX.lat1 - ORG.lat) * MN;
 
+// Same grid and diagonal as THREE.PlaneGeometry (top-left, bottom-left, top-right / bottom-left, bottom-right, top-right).
+export function sampleTerrainGrid(grid,x,z){
+  const {x0,z0,dx,dz,nx,nz,y}=grid;
+  const u=(x-x0)/dx,v=(z-z0)/dz;
+  if(u< -1e-7||v< -1e-7||u>nx+1e-7||v>nz+1e-7)return null;
+  const ix=Math.max(0,Math.min(nx-1,Math.floor(u))),iz=Math.max(0,Math.min(nz-1,Math.floor(v)));
+  const a=Math.max(0,Math.min(1,u-ix)),b=Math.max(0,Math.min(1,v-iz)),w=nx+1,k=iz*w+ix;
+  return a+b<=1 ? y[k]*(1-a-b)+y[k+1]*a+y[k+w]*b
+    : y[k+w+1]*(a+b-1)+y[k+1]*(1-b)+y[k+w]*(1-a);
+}
+const AIRFIELD_INFIELD=[[-1034.0, 3604.7], [-1012.3, 3658.7], [-830.9, 3719.9], [-816.4, 3755.9], [-751.1, 3777.5], [-693.1, 3752.3], [-711.2, 3640.7], [-711.2, 3493.2], [-601.7, 3482.4], [-601.7, 3316.8], [-743.9, 3316.8], [-787.4, 3360.0], [-816.4, 3406.8], [-903.4, 3403.2], [-997.7, 3406.8], [-1142.8, 3428.4], [-1251.6, 3432.0], [-1251.6, 3482.4], [-1142.8, 3482.4], [-1034.0, 3482.4]];
 export function initV114Earth(o) {
   const { T, S, CAM, P, fx, LITE, RED, warp, renderer: R } = o;
   const info = { ready: false, sky: false, terrain: false, verts: 0, src: 'EA LIDAR DTM 1m OGL + Sentinel-2 2025 EOX CC-BY' };
@@ -106,7 +118,9 @@ export function initV114Earth(o) {
     return Math.min(y, -0.28 - 3.52 * s);
   }
 
+  let terrainGrid=null;
   function heightAt(x, z) {
+    const planeY=terrainGrid&&sampleTerrainGrid(terrainGrid,x,z);if(planeY!=null)return planeY;
     const e = x, n = -z;
     const u = (ORG.lon + e / ME - BBOX.lon0) / (BBOX.lon1 - BBOX.lon0);
     const vv = (ORG.lat + n / MN - BBOX.lat0) / (BBOX.lat1 - BBOX.lat0);
@@ -114,6 +128,33 @@ export function initV114Earth(o) {
     return shoreAdjust(e, n, sampleAOD(u, 1 - vv) - ORG.aod - SINK);
   }
   info.heightAt = heightAt;
+  // Exact projection for the small airfield layer: clip its source triangles to the rendered terrain cells
+  // and their shared diagonal, then interpolate UVs. This prevents flat aprons and grass from cutting through hills.
+  function conformSurface(geo,lift=.05){
+    if(!terrainGrid)return null;
+    const g=terrainGrid,p=geo.attributes.position,uv=geo.attributes.uv,idx=geo.index?.array;
+    const n=idx?idx.length:p.count,xyz=[],tuv=[];
+    const point=i=>[p.getX(i),p.getZ(i),uv?uv.getX(i):p.getX(i)/6,uv?uv.getY(i):p.getZ(i)/6];
+    const clip=(poly,f)=>{const out=[];for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],da=f(a),db=f(b);if(da>=-1e-8)out.push(a);
+      if((da>=-1e-8)!==(db>=-1e-8)){const t=da/(da-db);out.push(a.map((v,j)=>v+(b[j]-v)*t));}
+    }return out;};
+    function emit(poly){for(let i=1;i+1<poly.length;i++){
+      const a=poly[0],b=poly[i],c=poly[i+1];if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))<1e-7)continue;
+      for(const q of [a,b,c]){xyz.push(q[0],heightAt(q[0],q[1])+lift,q[1]);tuv.push(q[2],q[3]);}
+    }}
+    for(let i=0;i+2<n;i+=3){const tri=[point(idx?idx[i]:i),point(idx?idx[i+1]:i+1),point(idx?idx[i+2]:i+2)];
+      const ix0=Math.max(0,Math.floor((Math.min(...tri.map(q=>q[0]))-g.x0)/g.dx)),ix1=Math.min(g.nx-1,Math.floor((Math.max(...tri.map(q=>q[0]))-g.x0)/g.dx));
+      const iz0=Math.max(0,Math.floor((Math.min(...tri.map(q=>q[1]))-g.z0)/g.dz)),iz1=Math.min(g.nz-1,Math.floor((Math.max(...tri.map(q=>q[1]))-g.z0)/g.dz));
+      for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){
+        const x=g.x0+ix*g.dx,z=g.z0+iz*g.dz;
+        let q=clip(tri,a=>a[0]-x);q=clip(q,a=>x+g.dx-a[0]);q=clip(q,a=>a[1]-z);q=clip(q,a=>z+g.dz-a[1]);
+        if(q.length<3)continue;const diag=a=>1-(a[0]-x)/g.dx-(a[1]-z)/g.dz;
+        emit(clip(q,diag));emit(clip(q,a=>-diag(a)));
+      }
+    }
+    if(!xyz.length)return null;const out=new T.BufferGeometry();out.setAttribute('position',new T.Float32BufferAttribute(xyz,3));out.setAttribute('uv',new T.Float32BufferAttribute(tuv,2));out.computeVertexNormals();out.computeBoundingSphere();return out;
+  }
 
   /* ---- terrain mesh ---- */
   function buildTerrain(aerialTex) {
@@ -131,6 +172,9 @@ export function initV114Earth(o) {
       const y = shoreAdjust(e, n, sampleAOD(u, 1 - v) - ORG.aod - SINK);
       pos.setXYZ(i, w.x, y, w.z);
     }
+    // The complete mapped terrain rectangle is inside the unwarped CORE. Retain its actual float32 heights for collision and overlays.
+    const yy=new Float32Array(pos.count);for(let i=0;i<pos.count;i++)yy[i]=pos.getY(i);
+    terrainGrid={x0:e0,z0:-n1,dx:(e1-e0)/segsW,dz:(n1-n0)/segsH,nx:segsW,nz:segsH,y:yy};
     pos.needsUpdate = true;
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
@@ -146,6 +190,7 @@ export function initV114Earth(o) {
       /* v135: a faint emissive of the aerial so the ground never drops to black at night / before HDRI */
       emissive: 0xffffff, emissiveMap: aerialTex, emissiveIntensity: 0.22
     });
+    if (fx.shoreProfile && window.IE_V196_SHORE !== false) clipTerrainAtShore(mat,fx.shoreProfile,T);
     const mesh = new T.Mesh(geo, mat);
     mesh.name = 'v114-terrain';
     mesh.receiveShadow = !!(sunLight && sunLight.castShadow);
@@ -156,6 +201,10 @@ export function initV114Earth(o) {
     fx.earthMesh = mesh;
     info.terrain = true;
     info.verts = pos.count;
+    fx.earthInfo=info;
+    if(fx.beachMesh)fx.beachMesh.visible=false;
+    for(const d of fx.legacyDuneMeshes||[])d.visible=false;
+    fx.updateSeaShoreBase?.(heightAt);
     const gpT = window.__groundParts = window.__groundParts || []; gpT.push(gpT.__terr = (x, z) => {
       /* rooms / bridges unshift and return first; we only answer in the baked extent.
          v144: tagged as __terr so world.js keeps it LAST — when the DTM loaded before yarmouth-geo.json it was pushed ahead of the
@@ -164,7 +213,7 @@ export function initV114Earth(o) {
       const u = (ORG.lon + e / ME - BBOX.lon0) / (BBOX.lon1 - BBOX.lon0);
       const vv = (ORG.lat + n / MN - BBOX.lat0) / (BBOX.lat1 - BBOX.lat0);
       if (u < 0 || u > 1 || vv < 0 || vv > 1) return null;
-      return shoreAdjust(e, n, sampleAOD(u, 1 - vv) - ORG.aod - SINK);
+      return heightAt(x,z);
     });
   }
 
@@ -179,7 +228,7 @@ export function initV114Earth(o) {
   const dtmUrl = flat ? (lite ? `/assets/img/gy-dtm-${dv}-lite.png?v=${dvQ}` : `/assets/img/gy-dtm-${dv}.png?v=${dvQ}`) : (lite ? '/assets/img/gy-dtm-lite.png?v=114' : '/assets/img/gy-dtm.png?v=114');
   const aerUrl = lite ? '/assets/img/gy-s2-2025-lite.jpg?v=114' : '/assets/img/gy-s2-2025.jpg?v=114';
 
-  Promise.all([loadImg(dtmUrl), loadImg(aerUrl)]).then(([dimg, aimg]) => {
+  Promise.all([loadImg(dtmUrl), loadImg(aerUrl), fx.coastReady]).then(([dimg, aimg]) => {
     const c = document.createElement('canvas'); c.width = dimg.width; c.height = dimg.height;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(dimg, 0, 0);
     const id = g.getImageData(0, 0, c.width, c.height);
@@ -335,6 +384,6 @@ export function initV114Earth(o) {
     }
   }
 
-  fx.earth = { info, update, heightAt };
-  return { info, update, heightAt };
+  fx.earth = { info, update, heightAt, conformSurface, airfieldInfield:AIRFIELD_INFIELD };
+  return { info, update, heightAt, conformSurface, airfieldInfield:AIRFIELD_INFIELD };
 }

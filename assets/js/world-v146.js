@@ -8,7 +8,7 @@
    (v146 note) UNCERTAIN: overall height (no published figure found; the 26.3 m antenna figure is on an unknown roof). Model: shaft top 30 m, drum top ~37 m, roof apex ~40 m, spire tip ~50 m (old model was ~70 m to the spire tip).
    Attached block: Joe's photo says it is on the left (south) as seen from the sea. Modelled as a 6-storey grey/brown block with balconies on the south side of the shaft, over the OSM complex footprint. Its exact extent, height and balcony layout are UNCERTAIN.
    Old tower parts are skipped in world-v69.js / world-fx.js behind the same flag. Plain Lambert/Basic materials, no sprites, so it shows in every graphics layer. Night glow follows fx.env.state.day. */
-export function initV146({ T, S, warp, fx, LITE, LOW }) {
+export function initV146({ T, S, warp, fx, LITE, LOW, P }) {
   const info = { built: [], errs: [] }; fx.v146Info = info; window.__fx146 = info;
   if (window.IE_V146 === false) { info.off = true; return { info, update() {} }; }
   const run = (k, f) => { try { f(); info.built.push(k); } catch (e) { console.warn('v146 ' + k, e); info.errs.push(k + ': ' + e); } };
@@ -31,7 +31,7 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     return { tri, quad, box, boxA, bar, prism, build(mat) { if (!P.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C2, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return new T.Mesh(g, mat); } }; }
   const V149 = window.IE_V149 !== false; /* v149: tower on the car-park deck; cream shaft, BLUE glazing, tan/gold cap, blue-grey struts; block + deck are in world-v149.js */
   const BEIGE = 0xdccfae, BEIGE_D = 0xc9bb99, CREAM = 0xe8dfc8, GLASS = V149 ? 0x2f6db3 : 0x1d2b3a, GLASS2 = V149 ? 0x3d86c8 : 0x2a3d52, BLUE = 0x2b6fb5, TEAL = V149 ? 0x5d7488 : 0x1f6f6a, ROOF = V149 ? 0xc8a45e : 0xd5d9dc, ROOF_E = V149 ? 0xb08a48 : 0xbfc4c8, GREY = 0x8d8a82, GREYB = 0x7a756c, RAIL = 0xd9d6cc, WHITE = 0xf0eee6;
-  const solid = new Merge(), glow = new Merge();
+  const solid = new Merge(), glow = new Merge(), drumFrame = new Merge();
   const R8 = Math.PI / 8; /* octagon with flat faces on the axes */
   const SHAFT = 5.6, TOP = 34, BLOCK_H = 20.5;
   /* ---------- 1. podium + shaft ---------- */
@@ -64,8 +64,8 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
     if (window.IE_V151 === false) solid.prism(0, 0, D0, D1, DR, DR, 8, R8, GLASS); /* window band (v151: transparent glazing + enterable viewpoint room in world-v151.js) */
     solid.prism(0, 0, D0, D0 + 0.9, DR + 0.35, DR + 0.35, 8, R8, CREAM); /* cream sill band under the windows */
     solid.prism(0, 0, D1 - 0.35, D1, DR + 0.2, DR + 0.2, 8, R8, BLUE); /* head rail */
-    for (let i = 0; i < 8; i++) { const t = R8 + i / 8 * Math.PI * 2, x = Math.cos(t) * (DR + 0.08), z = Math.sin(t) * (DR + 0.08); solid.bar([x, D0 + 0.9, z], [x, D1, z], 0.55, BLUE); /* corner mullions */
-      const tm = R8 + (i + 0.5) / 8 * Math.PI * 2, rr = DR * Math.cos(Math.PI / 8) + 0.06; for (const f of [-1 / 6, 1 / 6]) { const tt = tm + f * Math.PI / 4 * 1.0; const mx = Math.cos(tt) * rr / Math.cos(f * Math.PI / 4), mz = Math.sin(tt) * rr / Math.cos(f * Math.PI / 4); solid.bar([mx, D0 + 0.9, mz], [mx, D1, mz], 0.28, BLUE); } }
+    for (let i = 0; i < 8; i++) { const t = R8 + i / 8 * Math.PI * 2, x = Math.cos(t) * (DR + 0.08), z = Math.sin(t) * (DR + 0.08); drumFrame.bar([x, D0 + 0.9, z], [x, D1, z], 0.55, BLUE); /* corner mullions */
+      const tm = R8 + (i + 0.5) / 8 * Math.PI * 2, rr = DR * Math.cos(Math.PI / 8) + 0.06; for (const f of [-1 / 6, 1 / 6]) { const tt = tm + f * Math.PI / 4 * 1.0; const mx = Math.cos(tt) * rr / Math.cos(f * Math.PI / 4), mz = Math.sin(tt) * rr / Math.cos(f * Math.PI / 4); drumFrame.bar([mx, D0 + 0.9, mz], [mx, D1, mz], 0.28, BLUE); } }
     /* curved teal iron brackets under the drum, one under each corner */
     for (let i = 0; i < 8; i++) { const t = R8 + i / 8 * Math.PI * 2, dx = Math.cos(t), dz = Math.sin(t), seg = 7, pts = [];
       for (let k = 0; k <= seg; k++) { const u = k / seg, r = 5.9 + (DR - 0.6 - 5.9) * u, y = (D0 - 6.2) + 4.8 * Math.pow(u, 1.7); pts.push([dx * r, y, dz * r]); }
@@ -102,6 +102,12 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
   });
   run('solids', () => { if (fx.addSolid) { const pts = []; for (const [x, z] of [[-7, -7], [7, -7], [7, 7], [-7, 7]]) { const c = Math.cos(ROT), s = Math.sin(ROT); pts.push([C.e + x * c + z * s, C.n - (-x * s + z * c)]); } fx.addSolid(pts); } });
   const solidMesh = solid.build(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); if (solidMesh) { solidMesh.name = 'v146-atlantis-solid'; root.add(solidMesh); }
+  // Separate only the bulky exterior drum mouldings. Viewed from the street these
+  // are fully solid/opaque. In the occupied panoramic room the slim interior trim
+  // owns the view instead; floor, sill, roof, brackets and collision remain unchanged.
+  const drumFrameMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:false,opacity:1,depthWrite:true,toneMapped:false});
+  const drumFrameMesh=drumFrame.build(drumFrameMat);
+  if(drumFrameMesh){drumFrameMesh.name='v146-exterior-drum-frame';root.add(drumFrameMesh);}
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
   const glowMesh = glow.build(glowMat); if (glowMesh) { glowMesh.name = 'v146-atlantis-glow'; glowMesh.renderOrder = 2; root.add(glowMesh); }
   /* ---------- 4. label: real name ---------- */
@@ -111,7 +117,9 @@ export function initV146({ T, S, warp, fx, LITE, LOW }) {
         best.material.map = new T.CanvasTexture(c); best.material.needsUpdate = true; best.position.y = Math.max(best.position.y, 62); info.label = 'ATLANTIS TOWER'; return; }
       if (++k < 40) setTimeout(fix, 700); }; fix(); });
   let last = -9;
-  function update(t) { if (t - last < 0.5) return; last = t; const day = fx.env && fx.env.state ? fx.env.state.day : 1; const night = Math.max(0, Math.min(1, (0.55 - day) / 0.35)); glowMat.opacity = night * 0.85; if (glowMesh) glowMesh.visible = night > 0.02; }
+  function update(t) {
+    if(drumFrameMesh){const pos=P?.pos;const inView=!!(pos&&window.IE_V152!==false&&fx.v152&&pos.y>=D0+.6&&pos.y<D1&&Math.hypot(pos.x-root.position.x,pos.z-root.position.z)<9.1);drumFrameMesh.visible=!inView;info.panoramicInterior=inView;}
+    if (t - last < 0.5) return; last = t; const day = fx.env && fx.env.state ? fx.env.state.day : 1; const night = Math.max(0, Math.min(1, (0.55 - day) / 0.35)); glowMat.opacity = night * 0.85; drumFrameMat.color.setScalar(1-.40*night); if (glowMesh) glowMesh.visible = night > 0.02; }
   info.site = { e: C.e, n: C.n, rotDeg: -5 }; console.info('[IE] v146 ready', info);
   return { info, update };
 }

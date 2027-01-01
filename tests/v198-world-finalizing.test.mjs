@@ -14,10 +14,11 @@ const mockRoad = async(s,D,slopes=false)=>{
  const S=new Group();const g=new BufferGeometry;g.setAttribute("position",new Attr([-20,0,-20,20,0,-20,20,0,20,-20,0,-20,20,0,20,-20,0,20],3));const gm=new Mesh(g,{});gm.name="fx-osm-grass";S.add(gm);for(const n of ['v69-roads','v116','v63','newtown-streets']){const x=new Group();x.name=n;x.traverse=()=>{};S.add(x)}S.remove=m=>S.children.splice(S.children.indexOf(m),1);S.getObjectByName=n=>S.children.find(c=>c.name===n);
  const H=slopes?(x,z)=>Math.sin(x*.012)*.12+Math.sin(z*.01)*.15:-.08;
  const fx={earth:{heightAt:typeof H==="function"?H:()=>H,info:{ready:true,terrain:true}}};
- const W={__groundParts:[]},perf={now:Date.now},f=()=>Promise.resolve({json:()=>Promise.resolve(D)});
- const build=new Function("window","performance","fetch","console","setTimeout",s.replace("export function initV121","function initV121")+"; return initV121")(W,perf,f,{info(){},warn(...x){throw new Error(x.join(" "))}},()=>{});
+ const timers=[];const W={__groundParts:[]},perf={now:Date.now},f=()=>Promise.resolve({json:()=>Promise.resolve(D)});
+ const build=new Function("window","performance","fetch","console","setTimeout",s.replace("export function initV121","function initV121")+"; return initV121")(W,perf,f,{info(){},warn(...x){throw new Error(x.join(" "))}},fn=>timers.push(fn));
  const t=Date.now();build({T,S,warp:(e,n)=>({x:e,z:-n}),fx});
  await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ while(timers.length)timers.shift()();
  const grp=S.getObjectByName("v121-roads");return {ms:Date.now()-t,info:fx.v121Info,stats:grp?.children.map(m=>({name:m.name,tri:m.geometry.index.length/3,v:m.geometry.attributes.position.count})),grass:gm.geometry.index?.length/3};
 };
 test('v198 no-pavement flags preserve the carriageway and suppress fabricated side strips',async()=>{

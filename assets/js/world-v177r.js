@@ -101,18 +101,24 @@ export function initV177R({ T, S, warp, fx, LITE }) {
 
   /* ---------- 2. airfield infield grass (Esri z18 outline of the mown grassland) ---------- */
   run('airfield-grass', () => {
-    const PTS = [[-1034.0, 3604.7], [-1012.3, 3658.7], [-830.9, 3719.9], [-816.4, 3755.9], [-751.1, 3777.5], [-693.1, 3752.3], [-711.2, 3640.7], [-711.2, 3493.2], [-601.7, 3482.4], [-601.7, 3316.8], [-743.9, 3316.8], [-787.4, 3360.0], [-816.4, 3406.8], [-903.4, 3403.2], [-997.7, 3406.8], [-1142.8, 3428.4], [-1251.6, 3432.0], [-1251.6, 3482.4], [-1142.8, 3482.4], [-1034.0, 3482.4]];
-    const sh = new T.Shape(PTS.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); })); const g = new T.ShapeGeometry(sh); g.rotateX(Math.PI / 2);
-    const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 6; uv[i * 2 + 1] = p.getZ(i) / 6; }
-    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    /* terrain-following: subdivide by re-triangulating on a 10 m grid clipped to the outline */
+    const PTS = fx.earth?.airfieldInfield || [[-1034.0, 3604.7], [-1012.3, 3658.7], [-830.9, 3719.9], [-816.4, 3755.9], [-751.1, 3777.5], [-693.1, 3752.3], [-711.2, 3640.7], [-711.2, 3493.2], [-601.7, 3482.4], [-601.7, 3316.8], [-743.9, 3316.8], [-787.4, 3360.0], [-816.4, 3406.8], [-903.4, 3403.2], [-997.7, 3406.8], [-1142.8, 3428.4], [-1251.6, 3432.0], [-1251.6, 3482.4], [-1142.8, 3482.4], [-1034.0, 3482.4]];
+    // Use the actual infield outline, not a centre-sampled 8m tile boundary. The terrain owner triangulates it
+    // exactly on the rendered grid. Keep the historical grid only as the no-terrain/debug fallback.
+    if(fx.earth?.conformSurface){
+      const shape=new T.Shape(PTS.map(([e,n])=>{const [x,z]=W(e,n);return new T.Vector2(x,z);}));
+      const exact=new T.ShapeGeometry(shape);exact.rotateX(Math.PI/2);const p=exact.attributes.position,uv=exact.attributes.uv;
+      for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/6,p.getZ(i)/6);
+      const aligned=fx.earth.conformSurface(exact,.035);exact.dispose();
+      if(aligned){const m=new T.Mesh(aligned,GRASS);m.material.side=T.DoubleSide;m.name='v177-airfield-infield';grp.add(m);return;}
+    }
+    /* terrain-following fallback: sampled grid when the terrain owner is unavailable */
     const inside = (x, z) => { let c = false; for (let i = 0, j = PTS.length - 1; i < PTS.length; j = i++) { const [xi, zi] = W(...PTS[i]), [xj, zj] = W(...PTS[j]); if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; };
     const xs = PTS.map(q => W(...q)[0]), zs = PTS.map(q => W(...q)[1]); const X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs), G = 8;
     const pos = [], uvs = [], idx = []; const nx = Math.ceil((X1 - X0) / G) + 1, nz = Math.ceil((Z1 - Z0) / G) + 1;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = X0 + i * G, z = Z0 + j * G; pos.push(x, gAt(x, z) + 0.035, z); uvs.push(x / 6, z / 6); }
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const cx = X0 + (i + 0.5) * G, cz = Z0 + (j + 0.5) * G; if (!inside(cx, cz)) continue; const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); gg.setIndex(idx); gg.computeVertexNormals();
-    const m = new T.Mesh(gg, GRASS); m.material.side = T.DoubleSide; m.name = 'v177-airfield-infield'; grp.add(m); g.dispose();
+    const conformed=fx.earth?.conformSurface?.(gg,.035);if(conformed)gg.dispose();const m=new T.Mesh(conformed||gg,GRASS);m.material.side=T.DoubleSide;m.name='v177-airfield-infield';grp.add(m);
   });
   }
   let done = false;

@@ -1,3 +1,5 @@
+import {makeShoreProfile,makeShoreGrid} from './world-shore.js?v=198f';
+import { coreWorldProgress } from './world-loading.js?v=198f';
 /* JHIOS 3D world — Phase 1 environment & FX (sky, digital rain, Great Yarmouth skyline + sea,
    walkways, minimap, proximity volume, approach cards, orbiting album-art screens).
    Skyline is geographically faithful: lat/lon from /assets/data/yarmouth-landmarks.json
@@ -67,40 +69,39 @@ const PZ = () => window.__PLAZA || [0, 0]; // plaza centre in world x/z (set by 
 export function buildEnvironment(o) {
   fx.ieSwitch = ieSwitch(); fx.local = local; /* v137 */
   ({ THREE: T, scene: S, camera: CAM, player: P, holos: H, clickables: CL, labelSprite: LBL, canvas: CV, LOW, reduced: RED, HOLO_OBJS: OBJS, getPlaying } = o); LITE = !!o.LITE; fx.renderer = o.renderer; window.__ieFx = fx;
-  safe('minimap', minimap); safe('sky', sky); safe('rain', rain); safe('paths', paths); safe('map', bigMap); safe('cards', cards); safe('screens', orbitScreens); safe('volume', proximity);
+  safe('minimap', minimap); safe('sky', sky); if(window.IE_V115_BLOB===false)safe('rain', rain); safe('paths', paths); safe('map', bigMap); safe('cards', cards); safe('screens', orbitScreens); safe('volume', proximity);
   const j = u => fetch(u).then(r => r.json());
-  Promise.all([j('/assets/data/yarmouth-landmarks.json?v=179'), j(LITE ? '/assets/data/yarmouth-geo-lite.json?v=179' : '/assets/data/yarmouth-geo.json?v=179').catch(e => (console.warn('geo', e), null))])
+  fx.coastReady = Promise.all([j('/assets/data/yarmouth-landmarks.json?v=179'), j(LITE ? '/assets/data/yarmouth-geo-lite.json?v=179' : '/assets/data/yarmouth-geo.json?v=179').catch(e => (console.warn('geo', e), null))])
     .then(([D, G]) => { ORG = D.origin; const grp = new T.Group(); grp.name = 'skyline'; S.add(grp); fx.skyline = grp; if (G && /[?&]nogeo=1/.test(location.search)) G = null; if (G) safe('geo', () => { fx.G = G; G.keepPts = D.landmarks.filter(l => l.type !== 'screen' && !l.use_footprint).map(l => { const q = local(l.lat, l.lon); return [q.e, q.n]; if (window.IE_V121_DEDUPE !== false) G.keepPts.push(...V121_DUPES); }); if (window.IE_V152 !== false) G.keepPts.push([-418.3, -1013.4]); /* v152: OSM silo footprint of the Victorian gasholder (Barrack Rd) is replaced by the world-v152 model */ G.keepScreen = D.landmarks.filter(l => l.type === 'screen').map(l => { const q = local(l.lat, l.lon); return { key: l.key, e: q.e, n: q.n }; }); G.keep = D.landmarks.filter(l => l.type === 'archive' || l.type === 'waterways').map(l => { const q = local(l.lat, l.lon); return [q.e, q.n, l.type === 'archive' ? 22 : 0]; }); if (window.IE_V151 !== false) G.keep.push([-2.5, -460, 12], [93.3, -470.8, 9]); /* v151: Wellington Pier arcade + Wellington Bowl OSM footprints are rebuilt in world-v151.js */ geo(G, grp); });
-      import('./world-env.js?v=196h').then(m => { fx.env = m.initEnv({ THREE: T, T, S, CAM, P, fx, LITE, RED, warp, G }); }).catch(e => worldErr('world-env', e)); import('./world-v66.js?v=195h').then(m => { fx.v66 = m.initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P }); }).catch(e => worldErr('v66', e)); import('./world-v69.js?v=180').then(m => { fx.v69 = m.initV69({ T, S, LBL, LITE, warp, fx, G }); }).catch(e => worldErr('v69', e)); Promise.all([import('./world-newtown.js?v=196h'), j('/assets/data/newtown-extra.json?v=157')]).then(([m, X]) => { fx.newtown = m.initNewtown({ T, S, LBL, LITE, warp, fx }, X); import('./world-v60.js?v=195h').then(m2 => { fx.v60 = m2.initV60({ T, S, LITE, RED, warp, PZ, fx }, X); }).catch(e => worldErr('v60', e)); }).catch(e => worldErr('newtown', e)); if (G && G.golden_mile) import('./world-train.js?v=169').then(m => { fx.train = m.initTrain({ T, S, CAM, P, LBL, LITE, RED, fx, warp, openNear, CV, G, ORG }); }).catch(e => worldErr('seafront train', e)); safe('landmarks', () => skyline(D, grp, !fx.coastE)); safe('fallen angels', fallenAngels); safe('waterways gate', waterwaysGate); safe('waterways north drive gate', waterwaysDriveGate); safe('dam sign', damSign); safe('food basket', foodBasket); Promise.all([import('./world-streets.js?v=180'), j('/assets/data/newtown-streets.json?v=157')]).then(([m, X]) => { fx.streets = m.initStreets({ T, S, LBL, LITE, warp, G }, X); }).catch(e => worldErr('newtown streets', e)); 
+      import('./world-env.js?v=198f').then(m => { fx.env = m.initEnv({ THREE: T, T, S, CAM, P, fx, LITE, RED, warp, G }); }).catch(e => worldErr('world-env', e)); import('./world-v66.js?v=195h').then(m => { fx.v66 = m.initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P }); }).catch(e => worldErr('v66', e)); import('./world-v69.js?v=180').then(m => { fx.v69 = m.initV69({ T, S, LBL, LITE, warp, fx, G }); }).catch(e => worldErr('v69', e)); Promise.all([import('./world-newtown.js?v=196h'), j('/assets/data/newtown-extra.json?v=157')]).then(([m, X]) => { fx.newtown = m.initNewtown({ T, S, LBL, LITE, warp, fx }, X); import('./world-v60.js?v=195h').then(m2 => { fx.v60 = m2.initV60({ T, S, LITE, RED, warp, PZ, fx }, X); }).catch(e => worldErr('v60', e)); }).catch(e => worldErr('newtown', e)); if (G && G.golden_mile) import('./world-train.js?v=169').then(m => { fx.train = m.initTrain({ T, S, CAM, P, LBL, LITE, RED, fx, warp, openNear, CV, G, ORG }); }).catch(e => worldErr('seafront train', e)); safe('landmarks', () => skyline(D, grp, !fx.coastE)); safe('fallen angels', fallenAngels); safe('waterways gate', waterwaysGate); safe('waterways north drive gate', waterwaysDriveGate); safe('dam sign', damSign); safe('food basket', foodBasket); Promise.all([import('./world-streets.js?v=180'), j('/assets/data/newtown-streets.json?v=157')]).then(([m, X]) => { fx.streets = m.initStreets({ T, S, LBL, LITE, warp, G }, X); }).catch(e => worldErr('newtown streets', e));
       Promise.all([import('./world-pb.js?v=157'), j('/assets/data/pleasure-beach.json?v=157')]).then(([m, PB]) => { fx.pbUpd = m.initPB({ T, S, W, LBL, LITE, fx }, PB); }).catch(e => worldErr('pleasure beach', e)); }).catch(e => worldErr('map data', e));
   swapModels().catch(e => worldErr('models', e));
   import('./world-presence.js?v=169').then(m => { fx.pres = m.initPresence({ T, S, P, LITE, fx }); }).catch(e => console.warn('presence', e)).then(() => import('./world-chat.js?v=179')).then(m => m.initChat({ fx, LITE })).catch(e => console.warn('chat', e));
   import('./world-train.js?v=169').then(m => { fx.gulls = m.initGulls({ T, S, CAM, LITE, RED }); }).catch(e => worldErr('gulls', e));
   /* v114: photoreal ground/sky + arcade cabinets + (UI already kicked from world.js). Always load, even if geo fetch fails. */
-  if (window.IE_V114_EARTH !== false) import('./world-v114-earth.js?v=196').then(m => { fx.earth = m.initV114Earth({ T, S, CAM, P, fx, LITE, RED, warp, renderer: fx.renderer }); }).catch(e => worldErr('v114-earth', e));
+  if (window.IE_V114_EARTH !== false) import('./world-v114-earth.js?v=198f').then(m => { fx.earth = m.initV114Earth({ T, S, CAM, P, fx, LITE, RED, warp, renderer: fx.renderer }); }).catch(e => worldErr('v114-earth', e));
   import('./world-v118.js?v=157').then(m => { fx.v118 = m.initV118({ T, S, LITE, LOW, fx }); }).catch(e => worldErr('v118', e));
-  import('./world-v121.js?v=198-preview').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
+  import('./world-v121.js?v=198f').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
   import('./world-v122.js?v=157').then(m => { fx.v122 = m.initV122({ T, S, CAM, P, LBL, CL, LITE, warp, fx }); }).catch(e => worldErr('v122', e));
   import('./world-v127.js?v=198-preview').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
-  import('./world-v128.js?v=157').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
+  import('./world-v128.js?v=198f').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
   import('./world-v130.js?v=179').then(m => { fx.v130 = m.initV130({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v130', e));
   if (window.IE_V131 !== false) import('./world-v131.js?v=181').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
   if (window.IE_V138 !== false) import('./world-v138.js?v=157').then(m => { fx.v138 = m.initV138({ T, S, warp, fx, LITE, LOW, CAM }); }).catch(e => worldErr('v138', e));
   if (window.IE_V139 !== false) import('./world-v139.js?v=196h').then(m => { fx.v139 = m.initV139({ T, S, warp, fx, LITE, LOW, CAM }); }).catch(e => worldErr('v139', e));
-  if (window.IE_V146 !== false) import('./world-v146.js?v=157').then(m => { fx.v146 = m.initV146({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v146', e));
+  if (window.IE_V146 !== false) import('./world-v146.js?v=198f').then(m => { fx.v146 = m.initV146({ T, S, warp, fx, LITE, LOW, P }); }).catch(e => worldErr('v146', e));
   if (window.IE_V147_GRAVES !== false) import('./world-v147.js?v=157').then(m => { fx.v147 = m.initV147({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v147', e)); // v147: cemetery graves clipped to OSM polygons (Old Cemetery/Minster churchyard, Gorleston Cemetery + Crematorium)
   if (window.IE_V148 !== false) import('./world-v148.js?v=196h').then(m => { fx.v148 = m.initV148({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v148', e)); // v148: Marine Parade ground-floor frontages by Atlantis Tower
   if (window.IE_V149 !== false) import('./world-v149.js?v=196h').then(m => { fx.v149 = m.initV149({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v149', e)); // v149: Atlantis Tower + block on the rooftop car park deck, rear, ramp, tower recolour, Viper panel off the tower top
   if (window.IE_V151 !== false) import('./world-v151.js?v=157').then(m => { fx.v151 = m.initV151({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v151', e)); // v151: car park ramp/parapets, tower viewpoint room + lifts, Wellington Pier arcade + Bowl, Market Gates open mouths
-  if (window.IE_V152 !== false) import('./world-v152.js?v=157').then(m => { fx.v152 = m.initV152({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v152', e)); // v152: tower viewpoint room redo (2 entry portals + 2 return pads), gasholder
+  if (window.IE_V152 !== false) import('./world-v152.js?v=198f').then(m => { fx.v152 = m.initV152({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v152', e)); // v152: tower viewpoint room redo (2 entry portals + 2 return pads), gasholder
   if (window.IE_V153 !== false) import('./world-v153.js?v=157').then(m => { fx.v153 = m.initV153({ T, S, warp, fx, LITE, LBL }); }).catch(e => worldErr('v153', e)); // v153: Sturdee terrace extended to the Beatty Close mouth, rear of the mid-terrace, lore label, Newtown rear gardens + fences
   if (window.IE_V154 !== false) import('./world-v154.js?v=157').then(m => { fx.v154 = m.initV154({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v154', e)); // v154: real alley bollards, centre west wing + OOPS! moved, wall in front of the bungalow plot, bungalow row, Sturdee rear boundary back to timber (preview only)
   if (window.IE_V155 !== false) import('./world-v155.js?v=157').then(m => { fx.v155 = m.initV155({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v155', e)); // v155: Beatty L wall skins removed, centre back on OSM footprint + grass, low curved bay wall, 2 concrete bollards (preview only)
   if (window.IE_V156 !== false) import('./world-v156.js?v=179').then(m => { fx.v156 = m.initV156({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v156', e)); // v156: satellite-measured bay wall, 2 bollards, two bungalow rows (preview only)
-  if (window.IE_V157 !== false) import('./world-v157.js?v=157').then(m => { fx.v157 = m.initV157({ T, S, CAM, warp, fx, LITE }); }).catch(e => worldErr('v157', e)); // v157: North Denes airfield + flyable plane/helicopter (preview only)
-  if (window.IE_V158 !== false) import('./world-v158.js?v=159').then(m => { fx.v158 = m.initV158({ T, S, warp }); }).catch(e => worldErr('v158', e)); // v158: viewpoint room windows opaque again; v152 carpet, tables and chairs stay
-  if (window.IE_V159 !== false) import('./world-v159.js?v=160').then(m => { fx.v159 = m.initV159({ T, S, warp, LITE }); }).catch(e => worldErr('v159', e)); // v159: OSM greens and pitches (preview only)
-  if (window.IE_V160 !== false) import('./world-v160.js?v=161').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
+  if (window.IE_V157 !== false) import('./world-v157.js?v=198f').then(m => { fx.v157 = m.initV157({ T, S, CAM, warp, fx, LITE }); }).catch(e => worldErr('v157', e)); // v157: North Denes airfield + flyable plane/helicopter (preview only)
+  if (window.IE_V159 !== false) import('./world-v159.js?v=198f').then(m => { fx.v159 = m.initV159({ T, S, warp, LITE, fx }); }).catch(e => worldErr('v159', e)); // v159: OSM greens and pitches (preview only)
+  if (window.IE_V160 !== false) import('./world-v160.js?v=198f').then(m => { fx.v160 = m.initV160({ T, S, warp, LITE, fx }); }).catch(e => worldErr('v160', e)); // v160: racecourse turf, thinner mixed graves, Bure Park, academy field, Fisher Avenue park
   if (window.IE_V161 !== false) import('./world-v161.js?v=167').then(m => { fx.v161 = m.initV161({ T, S, warp, LITE }); }).catch(e => worldErr('v161', e)); // v161: Reprezent murals on their real walls
   if (window.IE_V162 !== false) import('./world-v162.js?v=168').then(m => { fx.v162 = m.initV162({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v162', e));
       if (window.IE_V193_INTERIORS !== false) import('./world-v193-interiors.js?v=193').then(m => { fx.v193int = m.initV193Interiors({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v193-interiors', e)); // v162: station portrait, mess, minster, marram, pavement, snails, north gate
@@ -110,12 +111,12 @@ export function buildEnvironment(o) {
   if (window.IE_V168 !== false) import('./world-v168.js?v=198-preview').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
   if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
   if (window.IE_V173 !== false) import('./world-v173.js?v=174').then(m => { fx.v173 = m.initV173({ T, S }); }).catch(e => worldErr('v173', e)); // v173: CC0 asphalt/concrete base
-  if (window.IE_V174 !== false) import('./world-v174.js?v=198-preview').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
+  if (window.IE_V174 !== false) import('./world-v174.js?v=198f').then(async m => { fx.v174 = await m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
   if (window.IE_V175 !== false) import('./world-v175.js?v=181').then(m => { fx.v175 = m.initV175({ T, S, warp, fx, P }); }).catch(e => worldErr('v175', e)); // v175: real buses, train, façades, walkers, Iron Duke track
   if (window.IE_V176 !== false) import('./world-v176.js?v=176').then(m => { fx.v176 = m.initV176({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v176', e)); // v176: First livery, stadium, locked KFC/McD
   if (window.IE_V177 !== false) import('./world-v177.js?v=179').then(m => { fx.v177 = m.initV177({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v177', e)); // v177: Jellicoe Road at the racecourse, to the drone photo
   if (window.IE_V178 !== false) import('./world-v178.js?v=180').then(m => { fx.v178 = m.initV178({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v178', e)); // v178: LiDAR heights, OS Newtown outlines
-  if (window.IE_V177R !== false) import('./world-v177r.js?v=179').then(m => { fx.v177r = m.initV177R({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v177r', e)); // v177r (1Bot): airfield infield grass (its Jellicoe part only runs with IE_V177=false)
+  if (window.IE_V177R !== false) import('./world-v177r.js?v=198f').then(m => { fx.v177r = m.initV177R({ T, S, warp, fx, LITE }); }).catch(e => worldErr('v177r', e)); // v177r (1Bot): airfield infield grass (its Jellicoe part only runs with IE_V177=false)
   if (window.IE_V179 !== false) import('./world-v179.js?v=179').then(m => { fx.v179 = m.initV179({ T, S, fx }); }).catch(e => worldErr('v179', e)); // v179: seat Newtown outlines/fill on the DTM ground
   if (window.IE_V181 !== false) import('./world-v181.js?v=195i').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE, CAM }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V182 !== false) import('./world-v182.js?v=182').then(m => { fx.v182 = m.initV182({ T, S, warp, fx }); }).catch(e => worldErr('v182', e)); // v182: GLB plane, light helicopter, river boats, tug
@@ -125,7 +126,7 @@ export function buildEnvironment(o) {
   if (window.IE_V196_SUSPENSION !== false) import('./world-v196-suspension.js?v=198-preview').then(m => { fx.v196s = m.initV196Suspension({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-suspension', e)); // v196: Suspension Bridge marker & River Bure clown
   if (window.IE_V196_TRAFFIC !== false) import('./world-v196-traffic.js?v=196').then(m => { fx.v196t = m.initV196Traffic({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-traffic', e)); // v196: connected road graph & instanced traffic
   if (window.IE_V185 !== false) import('./world-v185.js?v=185').then(m => { fx.v185 = m.initV185({ T, S, warp, fx }); }).catch(e => worldErr('v185', e)); // v185: ride the Giant Wheel in a carriage
-  if (window.IE_V186 !== false) import('./world-v186.js?v=186').then(m => { fx.v186 = m.initV186({ T, S }); }).catch(e => worldErr('v186', e)); // v186: light the whole built town (lite/solid/real) and wet the mapped streets
+  if (window.IE_V186 !== false) import('./world-v186.js?v=198f').then(m => { fx.v186 = m.initV186({ T, S }); }).catch(e => worldErr('v186', e)); // v186: light the whole built town (lite/solid/real) and wet the mapped streets
   if (window.IE_V184 !== false) import('./world-v184.js?v=184').then(m => { fx.v184 = m.initV184({ T, S, warp }); }).catch(e => worldErr('v184', e)); // v184: boat bow along the drift, keel draught, Market Gates bus lengthways
   if (window.IE_V150 !== false) import('./world-v150.js?v=157').then(m => { fx.v150 = m.initV150(); }).catch(e => worldErr('v150', e)); // v150: banner build label + lite link keeps query params
   if (window.IE_V145 !== false) import('./world-v145.js?v=157').then(m => { fx.v145 = m.initV145({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v145', e));
@@ -134,10 +135,10 @@ export function buildEnvironment(o) {
   if (window.IE_V141 !== false) import('./world-v141.js?v=179').then(m => { fx.v141 = m.initV141({ T, S, warp, fx, LITE, LOW }); }).catch(e => worldErr('v141', e));
   if (window.IE_V137 !== false) import('./world-v137.js?v=196').then(m => { fx.v137 = m.initV137({ T, S, warp, fx }); }).catch(e => worldErr('v137', e));
   if (window.IE_V135 !== false) import('./world-v135.js?v=196h').then(m => { fx.v135 = m.initV135({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v135', e));
-  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=195i').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
+  if (window.IE_V114_ARCADE !== false) import('./world-v114-arcade.js?v=198f').then(m => { fx.arcade = m.initV114Arcade({ T, S, LBL, LITE, warp, fx, P, CL }); }).catch(e => worldErr('v114-arcade', e));
   if (window.IE_V115_BRIDGES !== false) import('./world-v115-bridges.js?v=181').then(m => { fx.v115b = m.initV115Bridges({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v115-bridges', e));
   if (window.IE_V115_SOLID !== false) import('./world-v115-solid.js?v=179').then(m => { fx.v115s = m.initV115Solid({ T, S, LITE, LOW, warp, fx }); }).catch(e => worldErr('v115-solid', e));
-  if (window.IE_V116 !== false) import('./world-v116.js?v=195c').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
+  if (window.IE_V116 !== false) import('./world-v116.js?v=198f').then(m => { fx.v116 = m.initV116({ T, S, CAM, P, LBL, LITE, LOW, RED, warp, fx, renderer: fx.renderer }); }).catch(e => worldErr('v116', e));
 }
 
 
@@ -381,7 +382,7 @@ function geo(G, grp) {
   };
   let bi = 0; const BATCH = LITE ? 400 : 900;
   const step = () => { try { const end = Math.min(G.buildings.length, bi + BATCH); for (; bi < end; bi++) one(G.buildings[bi][0], G.buildings[bi][1]);
-      if (bi < G.buildings.length) return setTimeout(step, 0); for (const t of [...tiles.values()]) flush(t); fx.geo.done = true; }
+      if (bi < G.buildings.length) return setTimeout(step, 0); for (const t of [...tiles.values()]) flush(t); fx.geo.done = true; fx.v187RoadReady?.(); }
     catch (e) { worldErr('buildings', e); } };
   step(); window.__collide = collide;
   // flat polygons (water / beach)
@@ -395,7 +396,7 @@ function geo(G, grp) {
      so they leave this flat 0.06 m layer (it sat under the LIDAR ground and never showed). IE_V118_WATERWAYS=false restores. */
   const isWW = c => { let a = 1e9, b = -1e9, d = 1e9, f = -1e9; for (let i = 0; i < c.length; i += 2) { a = Math.min(a, c[i]); b = Math.max(b, c[i]); d = Math.min(d, c[i + 1]); f = Math.max(f, c[i + 1]); } return a > 100 && b < 170 && d > 1100 && f < 1800; };
   const wwOn = window.IE_V118_WATERWAYS !== false; fx.wwPolys = wwOn ? G.water.filter(c => !rivA(c) && isWW(c)) : []; fx.inlandWaterPolys = G.water.filter(c => !rivA(c) && !(wwOn && isWW(c)));
-  { const wm = flatMesh(G.water.filter(c => !rivA(c) && !(wwOn && isWW(c))), 0.06, 0x1b4d68, 0.85); if (wm) wm.name = 'fx-osm-water'; } { const bm = flatMesh(G.beach, 0.04, 0xffcf5a, 0.3); bm.material.dispose(); bm.material = sandMat(0xffcf5a, 0.42); }
+  { const wm = flatMesh(G.water.filter(c => !rivA(c) && !(wwOn && isWW(c))), 0.06, 0x1b4d68, 0.85); if (wm) wm.name = 'fx-osm-water'; } { const bm = flatMesh(G.beach, 0.04, 0xffcf5a, 0.3); bm.material.dispose(); bm.material = sandMat(0xffcf5a, 0.42); fx.beachMesh=bm; }
   if (G.green && G.green.length) { const gm = flatMesh(G.green, 0.03, 0x4b703b, 1.0); if (gm) { gm.name = 'fx-osm-grass'; gm.material.dispose(); gm.material = new T.MeshStandardMaterial({ color: 0x4b703b, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }); } }
   // polylines (roads by class, piers raised, coastline bright)
   const lines = (list, y, col, op) => { const s = []; for (const c of list) { const W3 = flat(c).map(([e, n]) => warp(e, n)); for (let i = 0; i < W3.length - 1; i++) s.push(W3[i].x, y, W3[i].z, W3[i + 1].x, y, W3[i + 1].z); }
@@ -410,7 +411,7 @@ function geo(G, grp) {
   if (G.golden_mile) goldenMile(G.golden_mile, grp);
   if (G.harbour_spur) goldenMile(G.harbour_spur, grp, true);
   sea(prof);
-  import('./world-v63.js?v=179').then(m => { fx.v63 = m.initV63({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v63', e)); import('./world-v64.js?v=196h').then(m => { fx.v64 = m.initV64({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v64', e)); import('./world-v76.js?v=179').then(m => { fx.v76 = m.initV76({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v76', e));  import('./world-v80.js?v=179').then(m => { fx.v80 = m.initV80({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v80', e)); import('./world-v81.js?v=179').then(m => { fx.v81 = m.initV81({ T, S, LBL, LITE, warp, fx, P, CAM }); }).catch(e => worldErr('world-v81', e)); import('./world-v83.js?v=179').then(m => { fx.v83 = m.initV83({ T, S, fx }); }).catch(e => worldErr('world-v83', e)); import('./world-v85.js?v=179').then(m => { fx.v85 = m.initV85({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v85', e)); import('./world-v86.js?v=179').then(m => { fx.v86 = m.initV86({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v86', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=179').then(m2 => { if (!fx.v87) fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v98 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); import('./world-v99.js?v=179').then(m => { fx.v99 = m.initV99({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v99', e)); /* v98: v87 import was trapped behind the v85 line comment below (rooms only loaded via CERN hatch tap) */ safe('ground posters', groundPosters); // v85: aerial geo pass (wheel, Joyland, Waterways, parade shelters, Nelson's Monument) import('./world-v77.js?v=179').then(m => { fx.v77 = m.initV77({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v77', e)); import('./world-v65.js?v=179').then(m => { fx.v65 = m.initV65({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v65', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=179').then(m2 => { fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v87 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); // v65 first so hatch exists; then v87 CERN/Dance/Viper rooms
+  import('./world-v63.js?v=198f').then(m => { fx.v63 = m.initV63({ T, S, LBL, LITE, warp, fx, CAM }); }).catch(e => worldErr('v63', e)); import('./world-v64.js?v=196h').then(m => { fx.v64 = m.initV64({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v64', e)); import('./world-v76.js?v=179').then(m => { fx.v76 = m.initV76({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v76', e));  import('./world-v80.js?v=179').then(m => { fx.v80 = m.initV80({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v80', e)); import('./world-v81.js?v=179').then(m => { fx.v81 = m.initV81({ T, S, LBL, LITE, warp, fx, P, CAM }); }).catch(e => worldErr('world-v81', e)); import('./world-v83.js?v=179').then(m => { fx.v83 = m.initV83({ T, S, fx }); }).catch(e => worldErr('world-v83', e)); import('./world-v85.js?v=179').then(m => { fx.v85 = m.initV85({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v85', e)); import('./world-v86.js?v=179').then(m => { fx.v86 = m.initV86({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('world-v86', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=179').then(m2 => { if (!fx.v87) fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v98 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); import('./world-v99.js?v=179').then(m => { fx.v99 = m.initV99({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('world-v99', e)); /* v98: v87 import was trapped behind the v85 line comment below (rooms only loaded via CERN hatch tap) */ safe('ground posters', groundPosters); // v85: aerial geo pass (wheel, Joyland, Waterways, parade shelters, Nelson's Monument) import('./world-v77.js?v=179').then(m => { fx.v77 = m.initV77({ T, S, LBL, LITE, warp, fx, P }); }).catch(e => worldErr('v77', e)); import('./world-v65.js?v=179').then(m => { fx.v65 = m.initV65({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v65', e)); if (window.IE_V87_ROOMS !== false) import('./world-v87.js?v=179').then(m2 => { fx.v87 = m2.initV87({ T, S, LITE, warp, fx, P }); console.info('[IE] v87 rooms ready', fx.v87Info); }).catch(e => worldErr('world-v87', e)); // v65 first so hatch exists; then v87 CERN/Dance/Viper rooms
   /* v109: L2-only facade pack (phones stay L0/L1 lean) + lean underground JHIOS office stub (flag-gated) */
   if ((window.__detail ?? 1) >= 2 && window.IE_L2_FACADES !== false) import('./world-v109-facades.js?v=179').then(m => { fx.v109f = m.initV109Facades({ T, S, LBL, LITE, warp, fx }); }).catch(e => worldErr('v109-facades', e));
   if (window.IE_V109_OFFICE !== false) import('./world-v109-office.js?v=193').then(m => { fx.v109o = m.initV109Office({ T, S, LITE, warp, fx, P, CL, CAM }); }).catch(e => worldErr('v109-office', e)); // v64: station, cemetery, Bure Park campfire, alley // v63: Newtown path levels, Beatty Rd frontage, Jellicoe bridge, Seashore sign, Scroby Sands
@@ -963,42 +964,44 @@ function jumpTo0(k) {
 }
 /* ---------- North Sea: big subdivided plane; fragments west of the (warped) coastline are discarded ---------- */
 function sea(coast) {
-  const seg = LOW ? 80 : 160, geo = new T.PlaneGeometry(7000, 9000, seg, seg); geo.rotateX(-Math.PI / 2);
-  const cs = coast.concat(Array(Math.max(0, 16 - coast.length)).fill(coast[coast.length - 1]).map((c, i) => ({ n: c.n - (i + 1), e: c.e }))).slice(0, 16), cn = cs.map(c => c.n), ce = cs.map(c => c.e);
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: T.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uAmp: { value: 0.72 }, uWaveDir: { value: new T.Vector2(-0.85, 0.52) }, uWaveSpeed: { value: 1.15 }, uSurf: { value: 0.82 }, uDay: { value: 0 }, uG: window.__glowU || { value: 1 }, uC: { value: CORE }, uK: { value: FAR }, uN: { value: cn }, uE: { value: ce } },
-    vertexShader: `uniform float uTime; uniform float uAmp; uniform vec2 uWaveDir; uniform float uWaveSpeed; uniform float uC; uniform float uK; uniform float uN[16]; uniform float uE[16]; varying vec3 vW; varying float vH;
-      float vCoastE(float n){ for(int i=0;i<15;i++){ if(n <= uN[i] && n >= uN[i+1]) return mix(uE[i], uE[i+1], (n-uN[i])/(uN[i+1]-uN[i])); } return n > 0.0 ? uE[0] : uE[15]; }
+  const profile=makeShoreProfile(fx.G?.coast,coast); fx.shoreProfile=profile; fx.coastE=profile.at;
+  const grid=makeShoreGrid(profile,warp,LOW||LITE),geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.BufferAttribute(grid.positions,3));geo.setAttribute("aShore",new T.BufferAttribute(grid.distance,1));geo.setAttribute("aNorth",new T.BufferAttribute(grid.north,1));geo.setAttribute("aBase",new T.BufferAttribute(grid.base,1));geo.setIndex(new T.BufferAttribute(grid.indices,1));
+  fx.updateSeaShoreBase=(height=fx.earthInfo?.terrain&&fx.earth?.heightAt)=>{grid.updateBase(height);geo.attributes.aBase.needsUpdate=true;};fx.updateSeaShoreBase();
+  const m = new T.ShaderMaterial({ transparent: false, depthWrite: true, fog: false, side: T.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uAmp: { value: 0.72 }, uWaveDir: { value: new T.Vector2(-0.85, 0.52) }, uWaveSpeed: { value: 1.15 }, uSurf: { value: 0.82 }, uDay: { value: 0 }, uG: window.__glowU || { value: 1 } },
+    vertexShader: `uniform float uTime; uniform float uAmp; uniform vec2 uWaveDir; uniform float uWaveSpeed; attribute float aShore; attribute float aNorth; attribute float aBase; varying vec3 vW; varying float vH; varying float vShore; varying float vNorth;
       void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.0);
         vec2 wd = normalize(uWaveDir);
         vec2 wp = vec2(-wd.y, wd.x);
         float p1 = dot(w.xz, wd) * 0.085 + uTime * uWaveSpeed;
         float p2 = dot(w.xz, wd * 0.8 + wp * 0.6) * 0.13 - uTime * (uWaveSpeed * 0.82);
         float p3 = dot(w.xz, wd * 0.6 - wp * 0.8) * 0.22 + uTime * (uWaveSpeed * 1.35);
-        float h = sin(p1) * 0.38 + sin(p2) * 0.24 + sin(p3) * 0.13${LOW ? '' : ' + sin(w.x * 0.37 - w.z * 0.19 + uTime * uWaveSpeed * 1.9) * 0.06 + sin(w.z * 0.53 + w.x * 0.11 - uTime * uWaveSpeed * 1.5) * 0.05'}; float vrr = max(length(w.xz), 0.001); float vr = vrr < uC ? vrr : uC + (vrr - uC) / uK; vec2 vd = w.xz / vrr;
-        float vDe = vd.x * vr - vCoastE(-vd.y * vr);
-        float edgeDamp = smoothstep(0.0, 24.0, vDe);
-        h *= uAmp * (0.08 + 0.92 * edgeDamp);
-        w.y += h + 0.08; vW = w.xyz; vH = h; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; uniform float uDay; uniform float uG; uniform float uC; uniform float uK; uniform float uSurf; uniform float uWaveSpeed; uniform float uN[16]; uniform float uE[16]; varying vec3 vW; varying float vH;
-      float coastE(float n){ for(int i=0;i<15;i++){ if(n <= uN[i] && n >= uN[i+1]) return mix(uE[i], uE[i+1], (n-uN[i])/(uN[i+1]-uN[i])); } return n > 0.0 ? uE[0] : uE[15]; }
-      void main(){ float rr = max(length(vW.xz), 0.001); float r = rr < uC ? rr : uC + (rr - uC) / uK; vec2 d = vW.xz / rr; float e = d.x * r, n = -d.y * r;
-        float ce = coastE(n); if (e < ce) discard;
-        float edge = 1.0 - smoothstep(0.0, 68.0, e - ce);
+        float h = sin(p1) * 0.38 + sin(p2) * 0.24 + sin(p3) * 0.13${LOW ? '' : ' + sin(w.x * 0.37 - w.z * 0.19 + uTime * uWaveSpeed * 1.9) * 0.06 + sin(w.z * 0.53 + w.x * 0.11 - uTime * uWaveSpeed * 1.5) * 0.05'};
+        float edgeDamp = smoothstep(0.0, 24.0, aShore);
+        h *= uAmp * edgeDamp * (1.0-0.85*smoothstep(110.0,420.0,aShore));
+        w.y += 0.13 + h + aBase*(1.0-smoothstep(0.0,24.0,aShore)); vW = w.xyz; vH = h; vShore=aShore; vNorth=aNorth; gl_Position = projectionMatrix * viewMatrix * w;
+        // Offshore horizon only: preserve projected bearing/height, clamp depth at the far
+        // plane rather than ending the sea at a low device's town draw-distance limit.
+        if(aShore>420.0 && gl_Position.w>0.0)gl_Position.z=min(gl_Position.z,gl_Position.w*0.9998);
+      }`,
+    fragmentShader: `uniform float uTime; uniform float uDay; uniform float uG; uniform float uSurf; uniform float uWaveSpeed; varying vec3 vW; varying float vH; varying float vShore; varying float vNorth;
+      void main(){ float n=vNorth; float edge = 1.0 - smoothstep(0.0, 68.0, vShore);
         float crest = smoothstep(0.22, 0.72, vH);
         float sh = ${LOW ? '0.0' : 'pow(max(0.0, sin(vW.x * 0.9 + uTime * 1.6) * sin(vW.z * 0.7 - uTime * 1.2)), 6.0)'};
         vec3 deep = mix(vec3(0.0, 0.08, 0.22), vec3(0.05, 0.30, 0.58), uDay), lite = mix(vec3(0.08, 0.38, 0.85), vec3(0.24, 0.58, 0.82), uDay);
         vec3 c = deep + lite * (vH * 0.35 + 0.16) + vec3(0.72, 0.9, 1.0) * (crest * 0.24 + sh * 0.32);
-        float fl = e - ce;
+        float fl = vShore;
         float swash = 7.0 + uSurf * 8.0 + 3.2 * sin(uTime * uWaveSpeed * 0.75 + n * 0.025);
         float band1 = (1.0 - smoothstep(0.0, swash, fl)) * (0.65 + 0.35 * sin(n * 0.28 + uTime * uWaveSpeed * 1.2));
         float roll = fract(fl * 0.055 + uTime * uWaveSpeed * 0.18 + sin(n * 0.03) * 0.25);
         float breaker = smoothstep(0.76, 0.93, roll) * (1.0 - smoothstep(0.93, 1.0, roll)) * (1.0 - smoothstep(6.0, 42.0 + uSurf * 22.0, fl));
         float foam = clamp(band1 * (0.55 + uSurf * 0.35) + breaker * (0.45 + uSurf * 0.55), 0.0, 1.0);
         c = mix(c, vec3(0.92, 0.97, 1.0), foam * 0.82) + vec3(0.45, 0.75, 0.95) * edge * 0.1;
-        gl_FragColor = vec4(c * (0.9 + 0.1 * uG), 0.88); }` });
-  const mesh = new T.Mesh(geo, m); mesh.name = 'fx-sea-waves'; mesh.position.set(3200, 0.05, 0); mesh.renderOrder = 1; mesh.frustumCulled = false; S.add(mesh); fx.sea = m; fx.seaMesh = mesh;
+        gl_FragColor = vec4(c * (0.9 + 0.1 * uG), 1.0); }` });
+  const mesh = new T.Mesh(geo, m); mesh.name = 'fx-sea-waves'; mesh.renderOrder = 1; mesh.frustumCulled = false; S.add(mesh); fx.sea = m; fx.seaMesh = mesh;
 }
+
 /* ---------- glowing walkways from spawn to each object ---------- */
 function paths() {
   const sp = new T.Vector3(PZ()[0], 0, PZ()[1] + 22);
@@ -1124,11 +1127,11 @@ async function swapModels() {
 
 let mapT = 0;
 export function updateWorldFX(t, dt) {
-  if (fx.sky) fx.sky.uniforms.uTime.value = t; if (fx.sea) fx.sea.uniforms.uTime.value = RED ? 0 : t; if (fx.pathMat) fx.pathMat.uniforms.uTime.value = RED ? 0 : t; if (fx.goldMat) fx.goldMat.uniforms.uTime.value = RED ? 0 : t;
-  if (fx.rain && !RED) { const { pos, spd, N } = fx.rain;
+  if (fx.sky && fx.skyMesh?.visible) fx.sky.uniforms.uTime.value = t; if (fx.sea) fx.sea.uniforms.uTime.value = RED ? 0 : t; if (fx.pathMat) fx.pathMat.uniforms.uTime.value = RED ? 0 : t; if (fx.goldMat) fx.goldMat.uniforms.uTime.value = RED ? 0 : t;
+  if (fx.rain?.pts.visible && !RED) { const { pos, spd, N } = fx.rain;
     for (let i = 0; i < N; i++) { let y = pos[i * 3 + 1] - spd[i] * dt; if (y < 0) { y = 30; pos[i * 3] = P.pos.x + (Math.random() - 0.5) * 80; pos[i * 3 + 2] = P.pos.z + (Math.random() - 0.5) * 80; } pos[i * 3 + 1] = y; }
     fx.rain.pts.geometry.attributes.position.needsUpdate = true; }
-  if (fx.skyMesh) fx.skyMesh.position.copy(CAM.position);
+  if (fx.skyMesh?.visible) fx.skyMesh.position.copy(CAM.position);
   if (fx.feature) { const f = fx.feature; f.grp.position.y = f.y0 + (RED ? 0 : Math.sin(t * 0.8) * 1.2); f.grp.lookAt(CAM.position.x, f.grp.position.y, CAM.position.z);
     const on = window.JX && JX.playing && JX.current && JX.current.id === f.track; f.frMat.opacity = on ? 0.6 + 0.4 * (window.__beat ? __beat() : 1) : 0.75 + 0.2 * Math.sin(t * 2); f.glow.material.opacity = on ? 0.08 : 0.05; } /* v102: dimmer aura so card text stays sharp */
   if (fx.chunks && t - (fx.cullT || 0) > 0.25) { fx.cullT = t; const far = LOW ? 1500 : ((window.__detail ?? 1) >= 2 || window.__gfx === 'real' ? 3200 : 2400), edge = LOW ? 400 : ((window.__detail ?? 1) >= 2 || window.__gfx === 'real' ? 1200 : 900); // v116: longer fade / less pop-in
@@ -1168,7 +1171,6 @@ export function updateWorldFX(t, dt) {
   if (fx.v149) { try { fx.v149.update(t, dt); } catch (e) { worldErr('v149', e); fx.v149 = null; } }
   if (fx.v151) { try { fx.v151.update(t, dt); } catch (e) { worldErr('v151', e); fx.v151 = null; } }
   if (fx.v152) { try { fx.v152.update(t, dt); } catch (e) { worldErr('v152', e); fx.v152 = null; } }
-  if (fx.v158) { try { fx.v158.update(t, dt); } catch (e) { worldErr('v158', e); fx.v158 = null; } }
   if (fx.v159) { try { fx.v159.update(t, dt); } catch (e) { worldErr('v159', e); fx.v159 = null; } }
   if (fx.v160) { try { fx.v160.update(t, dt); } catch (e) { worldErr('v160', e); fx.v160 = null; } }
   if (fx.v161) { try { fx.v161.update(t, dt); } catch (e) { worldErr('v161', e); fx.v161 = null; } }
@@ -1198,11 +1200,12 @@ export function updateWorldFX(t, dt) {
   if (fx.v196b) { try { fx.v196b.update(t, dt); } catch (e) { worldErr('v196-bridges', e); fx.v196b = null; } }
   if (fx.v196s) { try { fx.v196s.update(t, dt); } catch (e) { worldErr('v196-suspension', e); fx.v196s = null; } }
   if (fx.v196t) { try { fx.v196t.update(t, dt); } catch (e) { worldErr('v196-traffic', e); fx.v196t = null; } }
+  if (fx.v174) { try { fx.v174.update(t, dt); } catch (e) { worldErr('v174', e); fx.v174=null; } }
   if (fx.v186) { try { fx.v186.update(t, dt); } catch (e) { worldErr('v186', e); fx.v186 = null; } }
   if (fx.v168) { try { fx.v168.update(t, dt); } catch (e) { worldErr('v168 manhunt', e); fx.v168 = null; } } /* v187: Manhunt's update was never called, so rounds never ran */
-  if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=195i').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
+  if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=198f').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
   if (fx.v187) { try { fx.v187.update(t, dt); } catch (e) { worldErr('v187', e); fx.v187 = { update() {} }; } }
-    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=198-preview').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
+    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=198f').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
     if (fx.v188) { try { fx.v188.update(t, dt); } catch (e) { worldErr('v188', e); fx.v188 = { update() {} }; } }
   if (fx.v184) { try { fx.v184.update(t, dt); } catch (e) { worldErr('v184', e); fx.v184 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }
@@ -1218,6 +1221,12 @@ export function updateWorldFX(t, dt) {
   updateCard(); updateOrbits(t, dt); updateVolume(t);
   if (t - mapT > 0.1) { mapT = t; drawMap(); }
   fx.frames = (fx.frames || 0) + 1;
+}
+// No use of the debug-only __ieFx global. The loading gate sees actual core readiness.
+export function worldLoadProgress(frameReady) {
+  const flags = { nogeo: /[?&]nogeo=1/.test(location.search) };
+  for (const k of ['IE_V114_EARTH','IE_V114_TERRAIN','IE_V121_ROADS','IE_V115_SOLID','IE_V196_BRIDGES','IE_V146','IE_V152']) flags[k]=window[k];
+  return coreWorldProgress(fx,frameReady,flags);
 }
 export const worldDebug = {
   w62(lat, lon) { const v = W(lat, lon); return [v.x, v.z]; },

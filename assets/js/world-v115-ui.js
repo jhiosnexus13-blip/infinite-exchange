@@ -126,14 +126,21 @@ body.touch #v147gfx{display:block}
   .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
   #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;left:calc(.5rem + env(safe-area-inset-left) + 5.9rem)!important}
   #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.75rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
-  #v188-amb-hud{display:flex!important;top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left) + 10.5rem)!important;padding:0 2px!important;min-height:44px!important;border-radius:22px!important;gap:4px!important}
-  #v188-amb-hud .amb-btn{min-height:44px!important;min-width:44px!important;padding:0 12px!important;font-size:11px!important;border-radius:22px!important}
-  #v188-amb-hud .amb-rng,#v188-amb-hud .amb-pct{display:none!important}
+  /* Narrow view gets a compact title and exactly one ambience control, in MENU.
+     The menu contains #wlite / #v188-amb-menu with the same on/off and volume state. */
+  #ptoggle{width:8rem;max-width:8rem;padding:0 .35rem!important;font-size:.72rem;white-space:nowrap}
+  body.world .hud{left:calc(8.7rem + env(safe-area-inset-left))!important;right:calc(6.7rem + env(safe-area-inset-right))!important;transform:none!important;max-width:none!important;align-items:flex-start!important}
+  body.world .hud .hudbrand{font-size:0!important;max-width:100%;overflow:hidden;white-space:nowrap;padding:0 2px!important}
+  body.world .hud .hudbrand::after{content:"← JHIOS";font-size:.66rem;letter-spacing:.01em}
+  #v188-amb-hud{display:none!important}
+  #v115panel #wlite{position:static!important;inset:auto!important;max-width:100%!important;width:100%!important;transform:none!important;display:flex!important;flex-wrap:wrap}
+  #v115panel #v188-amb-menu{display:flex!important;flex-wrap:wrap}
+
 }
 `;
   document.head.appendChild(css);
 
-  const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches || innerWidth <= 480;
+  const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches || innerWidth <= 640;
   if (!document.getElementById('v115btn')) {
     const btn = document.createElement('button');
     btn.id = 'v115btn'; btn.type = 'button'; btn.textContent = 'MENU';
@@ -174,7 +181,7 @@ body.touch #v147gfx{display:block}
     /* v118: desktop layout for the GRAPHICS switcher — compact, top-left under PLAYLISTS, so it no longer
        covers the operator chip / STOPS along the bottom-left */
     const dcss = document.createElement('style'); dcss.id = 'v118-desk';
-    dcss.textContent = `body:not(.touch) #wlite{position:fixed!important;left:.6rem!important;top:3.4rem!important;bottom:auto!important;right:auto!important;
+    dcss.textContent = `body:not(.touch) #wlite:not(#v115panel #wlite){position:fixed!important;left:.6rem!important;top:3.4rem!important;bottom:auto!important;right:auto!important;
   transform:none!important;max-width:262px!important;z-index:30!important;padding:4px!important}
 body:not(.touch) #wlite button[data-gfx]{min-height:28px!important;min-width:0!important;padding:3px 8px!important;font-size:.7rem!important}
 body:not(.touch) #wlite .v116tip{display:none}`;
@@ -200,6 +207,7 @@ body:not(.touch) #wlite .v116tip{display:none}`;
       g.addEventListener('click', e => { e.stopPropagation(); open(); panel.scrollTop = 0; }); document.body.appendChild(g); sync(); setInterval(sync, 1500); }
     place(); gather();
     addEventListener('resize', place);
+    addEventListener('ie-input-change', place);
     /* late-created widgets (weather, operator, train, chat) */
     const mo = new MutationObserver(() => { disableV114(); if (!panel.hidden) gather(); });
     mo.observe(document.body, { childList: true, subtree: true });

@@ -73,87 +73,9 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     return (b.b128 = best);
   }
 
-  /* town-wide OSM addr:housenumber plates (front doors only; never invent a missing number) */
-  const HCELL = 20;
-  let hgrid = null;
-  const usedNum = new Set();
-  const numTex = new Map();
-  const numGrp = new T.Group(); numGrp.name = 'v128-nums'; grp.add(numGrp);
-  function indexNums(pts) {
-    hgrid = new Map();
-    for (const rec of pts) {
-      const k = Math.floor(rec.e / HCELL) + ':' + Math.floor(rec.n / HCELL);
-      (hgrid.get(k) || hgrid.set(k, []).get(k)).push(rec);
-    }
-  }
-  function nearby(e, n, r) {
-    const out = [], r2 = r * r;
-    if (!hgrid) return out;
-    const i0 = Math.floor((e - r) / HCELL), i1 = Math.floor((e + r) / HCELL);
-    const j0 = Math.floor((n - r) / HCELL), j1 = Math.floor((n + r) / HCELL);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      const L = hgrid.get(i + ':' + j); if (!L) continue;
-      for (const rec of L) if ((rec.e - e) ** 2 + (rec.n - n) ** 2 <= r2) out.push(rec);
-    }
-    return out;
-  }
-  function numFor(b, de, dn) {
-    if (b && b.num) return String(b.num);
-    if (!hgrid) return null;
-    let best = null, bd = 1e9;
-    const cx = (b.x0 + b.x1) / 2, cn = (b.y0 + b.y1) / 2;
-    for (const rec of nearby(cx, cn, 24)) {
-      if (usedNum.has(rec)) continue;
-      const inside = b.p && fx.inPoly && fx.inPoly(b.p, rec.e, rec.n);
-      if (!inside) continue;
-      const d = Math.hypot(rec.e - de, rec.n - dn);
-      if (d < bd) { bd = d; best = rec; }
-    }
-    if (best) { usedNum.add(best); return best.num; }
-    for (const rec of nearby(de, dn, 8)) {
-      if (usedNum.has(rec)) continue;
-      const inBuf = (rec.e > b.x0 - 3 && rec.e < b.x1 + 3 && rec.n > b.y0 - 3 && rec.n < b.y1 + 3)
-        || (b.p && fx.inPoly && fx.inPoly(b.p, rec.e, rec.n));
-      if (!inBuf) continue;
-      const d = Math.hypot(rec.e - de, rec.n - dn);
-      if (d < bd && d <= 8) { bd = d; best = rec; }
-    }
-    if (best) { usedNum.add(best); return best.num; }
-    return null;
-  }
-  function plateMat(num) {
-    let tex = numTex.get(num);
-    if (!tex) {
-      const c = document.createElement('canvas'); c.width = 128; c.height = 64;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#1c1c1c'; ctx.fillRect(0, 0, 128, 64);
-      ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 4; ctx.strokeRect(3, 3, 122, 58);
-      ctx.fillStyle = '#f4efe4';
-      const sz = num.length > 3 ? 28 : num.length > 2 ? 34 : 40;
-      ctx.font = 'bold ' + sz + 'px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(num, 64, 34);
-      tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.needsUpdate = true;
-      numTex.set(num, tex);
-    }
-    return new T.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false, depthWrite: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  }
-  function clearPlates() {
-    while (numGrp.children.length) {
-      const m = numGrp.children[0]; numGrp.remove(m);
-      if (m.geometry) m.geometry.dispose();
-      if (m.material && m.material !== undefined) m.material.dispose();
-    }
-  }
-  function putPlate(num, x, y, z, ang, ox, oz, tx, tz) {
-    const m = new T.Mesh(new T.PlaneGeometry(0.55, 0.32), plateMat(num));
-    m.position.set(x + tx * 0.85 + ox * 0.28, y + 0.08, z + tz * 0.85 + oz * 0.28);
-    m.rotation.y = ang; m.renderOrder = 3; numGrp.add(m);
-  }
-  fetch('/assets/data/gy-housenumbers-v134.json?v=179').then(r => r.json()).then(d => {
-    if (d && d.points) { indexNums(d.points); info.housenumbers = d.count; st.cx = 1e9; }
-  }).catch(() => {});
-
+  // Residential address plates are no longer inferred or downloaded. A nearby OSM
+  // address point is not proof of the door's identity. Authored, verified public-venue
+  // signage belongs to its actual landmark builder, not the generic interior system.
   const lmOK = (x, z) => { const L = fx.landmarks; if (L) for (const k in L) { const q = L[k].pos; if (q && (x - q.x) ** 2 + (z - q.z) ** 2 < 34 * 34) return false; }
     if (fx.clear) for (const [cx, cz, cr] of fx.clear) if ((x - cx) ** 2 + (z - cz) ** 2 < (cr + 4) ** 2) return false; return true; };
 
@@ -165,7 +87,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
     const cand = [];
     for (const b of list) { const f = frontOf(b); if (!f) continue; const dm = f.e0 + f.dx * f.door, dn = f.n0 + f.dy * f.door; const d2 = (dm - px) ** 2 + (-dn - pz) ** 2; if (d2 > R * R) continue; cand.push([d2, b, f]); }
     cand.sort((a, c) => a[0] - c[0]); if (cand.length > CAP) cand.length = CAP;
-    let nf = 0, nd = 0, ng = 0, nc = 0; st.doors = []; usedNum.clear(); clearPlates();
+    let nf = 0, nd = 0, ng = 0, nc = 0; st.doors = [];
     for (const [, b, f] of cand) {
       const wx = e => e, ang = Math.atan2(f.nx, -f.ny); /* world outward = (nx, -ny) */
       const ox = f.nx, oz = -f.ny, tx = f.dx, tz = -f.dy; /* tangent in world */
@@ -183,9 +105,7 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
       for (let s = f.door - 3.4; s > 1.0 && wn < 2; s -= 3.4, wn++) { const [wx_, wz_] = at(s); if (ng < CAP * 3 && nf < CAP * 4) { put(frames, nf++, wx_ + ox * 0.06, y0 + 1.5, wz_ + oz * 0.06, ang, 1.5, 1.3, 0.1); put(glass, ng++, wx_ + ox * 0.1, y0 + 1.5, wz_ + oz * 0.1, ang, 1.28, 1.08, 0.12); } }
       wn = 0;
       for (let s = f.door + 3.4; s < f.len - 1.0 && wn < 2; s += 3.4, wn++) { const [wx_, wz_] = at(s); if (ng < CAP * 3 && nf < CAP * 4) { put(frames, nf++, wx_ + ox * 0.06, y0 + 1.5, wz_ + oz * 0.06, ang, 1.5, 1.3, 0.1); put(glass, ng++, wx_ + ox * 0.1, y0 + 1.5, wz_ + oz * 0.1, ang, 1.28, 1.08, 0.12); } }
-      const num = numFor(b, de, dn);
-      if (num) putPlate(num, dxw, y0 + 1.15, dzw, ang, ox, oz, tx, tz);
-      st.doors.push({ x: dxw, z: dzw, ox, oz, b, y0, seed, side: 'front', num: num || null });
+      st.doors.push({ x: dxw, z: dzw, ox, oz, b, y0, seed, side: 'front' });
       const bk = backOf(b);
       if (bk && nd < CAP * 2) {
         const atB = s => { const e = bk.e0 + bk.dx * s, n = bk.n0 + bk.dy * s, w = warp(e, n); return [w.x + bk.nx * bk.out, w.z + (-bk.ny) * bk.out, e, n]; };
@@ -200,7 +120,6 @@ export function initV128({ T, S, CAM, P, LITE, warp, fx }) {
         }
       }
     }
-    usedNum.clear();
     /* pair front/back doors on the same footprint so indoor exits can pick either */
     const byB = new Map();
     for (const d of st.doors) { const arr = byB.get(d.b) || []; arr.push(d); byB.set(d.b, arr); }
