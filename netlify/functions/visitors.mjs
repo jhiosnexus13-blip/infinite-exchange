@@ -13,7 +13,8 @@ const storeFor = () => openStore('jhios-visitors');
 
 async function readTotal(store) {
   const r = await store.getWithMetadata('total', { type: 'json' });
-  return r ? { n: Number(r.data && r.data.n) || 0, etag: r.etag } : { n: 0, etag: null };
+  const seen = r && r.data && Array.isArray(r.data.seen) ? r.data.seen.filter(v => typeof v === 'string') : [];
+  return r ? { n: Number(r.data && r.data.n) || 0, etag: r.etag, seen } : { n: 0, etag: null, seen: [] };
 }
 
 const STALE_MS = 15000;
@@ -43,20 +44,47 @@ export default async (req) => {
   let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
   const vid = String(b.vid || ''); if (!/^[a-z0-9]{12,32}$/.test(vid)) return json({ error: 'bad vid' }, 400);
 
-  const claim = await claimVisitor(store, vid);
-  if (claim === 'credited') return json({ total: (await readTotal(store)).n, counted: false });
-  if (claim !== 'mine') return json({ total: (await readTotal(store)).n, counted: false, reason: 'busy' }, 202);
+  const result = await countVisitor(store, vid);
+  if (result.status === 'counted') return json({ total: result.total, counted: true });
+  if (result.status === 'busy') return json({ total: result.total, counted: false, reason: 'busy' }, 202);
+  return json({ total: result.total, counted: false });
+};
+
+const SEEN_CAP = 64;
+export async function countVisitor(store, vid, now = Date.now()) {
+  const key = 'v/' + vid;
+  const cur = await store.getWithMetadata(key, { type: 'json' });
+  if (cur && cur.data && cur.data.state === 'credited') return { status: 'credited', total: (await readTotal(store)).n };
+
+  // The visit id is written into the total in the same conditional write as the increment.
+  // A later retry, including after the pending marker goes stale, sees it and does not count again.
+  const prior = await readTotal(store);
+  if (prior.seen.includes(vid)) return finishMarker(store, key, now, prior.n);
+
+  const claim = await claimVisitor(store, vid, now);
+  if (claim === 'credited') return { status: 'credited', total: (await readTotal(store)).n };
+  if (claim !== 'mine') return { status: 'busy', total: (await readTotal(store)).n };
 
   for (let i = 0; i < 8; i++) {
-    const { n, etag } = await readTotal(store);
-    const r = await store.setJSON('total', { n: n + 1 }, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
-    if (r.modified) {
-      await store.setJSON('v/' + vid, { state: 'credited', t: Date.now() });
-      return json({ total: n + 1, counted: true });
-    }
+    const { n, etag, seen } = await readTotal(store);
+    if (seen.includes(vid)) return finishMarker(store, key, now, n);
+    const nextSeen = seen.concat(vid).slice(-SEEN_CAP);
+    const r = await store.setJSON('total', { n: n + 1, seen: nextSeen }, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+    if (r && r.modified) return finishMarker(store, key, now, n + 1, true);
     await new Promise(res => setTimeout(res, 20 + Math.random() * 60 * (i + 1)));
   }
-  return json({ total: (await readTotal(store)).n, counted: false, reason: 'busy' }, 202);
-};
+  return { status: 'busy', total: (await readTotal(store)).n };
+}
+
+async function finishMarker(store, key, now, total, justCounted) {
+  let wrote = false;
+  try {
+    const c = await store.setJSON(key, { state: 'credited', t: now });
+    wrote = !!(c && c.modified !== false);
+  } catch (_) { wrote = false; }
+  // Marker failure must not look like success: the client retries, and the total already records this visit.
+  if (!wrote) return { status: 'busy', total };
+  return { status: justCounted ? 'counted' : 'credited', total };
+}
 
 export const config = { path: ['/api/visitors'] };

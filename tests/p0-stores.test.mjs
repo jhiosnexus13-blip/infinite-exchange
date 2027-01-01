@@ -74,3 +74,47 @@ test('signup client only stores success after a confirmed ok', async () => {
   assert.doesNotMatch(src, /fails < 2/);
   assert.match(src, /Skip, enter without email/);
 });
+
+test('signup response does not reveal an already-saved address and leaves legacy rows', async () => {
+  const { saveMember, memberKey } = await import('../netlify/functions/members.mjs?privacy');
+  const s = fakeStore();
+  const first = await saveMember(s, 'person@example.com', 'Ada', '');
+  const second = await saveMember(s, 'person@example.com', 'Changed', 'nope');
+  assert.deepEqual(first, { ok: true });
+  assert.deepEqual(second, { ok: true });
+  assert.equal(JSON.stringify(first), JSON.stringify(second));
+  const row = await s.get(memberKey('person@example.com'), { type: 'json' });
+  assert.equal(row.name, 'Ada');
+  assert.equal(row.email, 'person@example.com');
+  await s.setJSON('m/legacy-random', { id: 'legacy-random', email: 'old@example.com', t: 1 });
+  await saveMember(s, 'person@example.com', 'Ada', '');
+  assert.equal((await s.get('m/legacy-random', { type: 'json' })).email, 'old@example.com');
+  const src = await import('node:fs').then(fs => fs.readFileSync(new URL('../netlify/functions/members.mjs', import.meta.url), 'utf8'));
+  assert.doesNotMatch(src, /already:\s*true/);
+});
+
+
+test('a failed marker write does not count the same visit twice after the pending window', async () => {
+  const { countVisitor } = await import('../netlify/functions/visitors.mjs?count');
+  const s = fakeStore();
+  const real = s.setJSON.bind(s);
+  let failMarker = true;
+  s.setJSON = async (k, val, opts) => {
+    if (failMarker && String(k).startsWith('v/') && val && val.state === 'credited') throw new Error('marker write failed');
+    return real(k, val, opts);
+  };
+  const vid = 'abc123abc123';
+  const first = await countVisitor(s, vid, 1000);
+  assert.equal(first.status, 'busy');
+  assert.equal(first.total, 1);
+  const retry = await countVisitor(s, vid, 1000 + 16000);
+  assert.equal(retry.status, 'busy');
+  assert.equal(retry.total, 1);
+  failMarker = false;
+  const done = await countVisitor(s, vid, 1000 + 17000);
+  assert.equal(done.status, 'credited');
+  assert.equal(done.total, 1);
+  const again = await countVisitor(s, vid, 1000 + 18000);
+  assert.equal(again.status, 'credited');
+  assert.equal(again.total, 1);
+});

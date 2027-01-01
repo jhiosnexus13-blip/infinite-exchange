@@ -23,11 +23,17 @@ export default async (req) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'bad email' }, 400);
   const name = String(b.name || '').trim().slice(0, 60);
   const message = String(b.message || '').trim().slice(0, 200);
-  const key = memberKey(email);
-  const existing = await store.get(key, { type: 'json' });
-  if (existing && existing.email === email) return json({ ok: true, already: true });
-  await store.setJSON(key, { id: key.slice(2), email, name, message, t: existing && existing.t || Date.now() });
+  await saveMember(store, email, name, message);
   return json({ ok: true });
 };
 
 export const config = { path: ['/api/members'] };
+
+export async function saveMember(store, email, name, message) {
+  const key = memberKey(email);
+  // Same outcome whether the address is new or already saved. No flag that reveals a known address.
+  // An existing hashed row is left as it is. Older random-id rows are not listed or deleted.
+  const existing = await store.get(key, { type: 'json' });
+  if (!existing) await store.setJSON(key, { id: key.slice(2), email, name, message, t: Date.now() });
+  return { ok: true };
+}
