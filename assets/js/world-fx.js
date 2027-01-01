@@ -66,7 +66,7 @@ const PZ = () => window.__PLAZA || [0, 0]; // plaza centre in world x/z (set by 
 
 export function buildEnvironment(o) {
   fx.ieSwitch = ieSwitch(); fx.local = local; /* v137 */
-  ({ THREE: T, scene: S, camera: CAM, player: P, holos: H, clickables: CL, labelSprite: LBL, canvas: CV, LOW, reduced: RED, HOLO_OBJS: OBJS, getPlaying } = o); LITE = !!o.LITE; fx.renderer = o.renderer;
+  ({ THREE: T, scene: S, camera: CAM, player: P, holos: H, clickables: CL, labelSprite: LBL, canvas: CV, LOW, reduced: RED, HOLO_OBJS: OBJS, getPlaying } = o); LITE = !!o.LITE; fx.renderer = o.renderer; window.__ieFx = fx;
   safe('minimap', minimap); safe('sky', sky); safe('rain', rain); safe('paths', paths); safe('map', bigMap); safe('cards', cards); safe('screens', orbitScreens); safe('volume', proximity);
   const j = u => fetch(u).then(r => r.json());
   Promise.all([j('/assets/data/yarmouth-landmarks.json?v=179'), j(LITE ? '/assets/data/yarmouth-geo-lite.json?v=179' : '/assets/data/yarmouth-geo.json?v=179').catch(e => (console.warn('geo', e), null))])
