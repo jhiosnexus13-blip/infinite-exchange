@@ -265,14 +265,14 @@
   background: rgba(0, 0, 0, 0.62);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   z-index: 5;
-  overflow: hidden;
+  overflow: auto;
 }
 .phone {
-  width: min(400px, 100%);
-  height: min(740px, calc(100dvh - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(760px, 100%);
+  height: min(840px, calc(100dvh - 24px));
+  max-height: calc(100dvh - 24px);
   min-height: 0;
   background:
     linear-gradient(#121820, #121820) padding-box,
@@ -281,7 +281,7 @@
   border-radius: 28px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 40px color-mix(in srgb, var(--accent, #e7c27a) 35%, transparent);
 }
 .phone-bar,
@@ -290,8 +290,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 6px;
+  padding: 6px 10px;
 }
 .phone-bar {
   font-size: 11px;
@@ -299,6 +299,22 @@
   text-transform: uppercase;
   color: #1a1408;
   background: linear-gradient(90deg, var(--accent, #e7c27a), #fff6d0 50%, var(--accent, #e7c27a));
+}
+.phone-head > div { min-width: 0; }
+.phone-head { flex-wrap: wrap; flex: none; }
+.phone-foot { flex-wrap: wrap; flex: none; }
+.derby-actions { display:flex; flex-wrap:wrap; gap:4px; padding:4px 8px; }
+.derby-actions button { flex:1 1 12%; min-width:44px; padding:6px 4px; font-size:12px; }
+.derby-actions button[aria-pressed="true"] { border-color:#e7c27a; background:#49341c; color:#fff; }
+@media (max-height: 500px) and (orientation: landscape) {
+ .phone { display:grid; grid-template-columns: minmax(0,1fr) minmax(170px,32%); grid-template-rows:auto auto auto 1fr; max-height:calc(100dvh - 12px); height:calc(100dvh - 12px); }
+ .phone-bar { grid-column:1/-1; }
+ .play-wrap { grid-column:1; grid-row:2/7; min-height:180px; }
+ .phone-head,.stake,.phone-foot,.controls,.derby-actions { grid-column:2; }
+ .phone.short { display:flex; height:auto; }
+ .controls { font-size:10px; padding:2px 6px; }
+ .stake { padding:3px 6px; margin:2px 6px; font-size:10px; }
+ .stake strong { font-size:12px; }
 }
 .phone-head strong {
   display: block;
@@ -311,7 +327,7 @@
 }
 .play-wrap {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 140px;
   position: relative;
   background: #070b10;
 }

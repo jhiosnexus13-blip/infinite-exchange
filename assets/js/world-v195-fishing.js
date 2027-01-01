@@ -299,11 +299,11 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
   }
   function stopFishing() {
     if (!info.active) return;
-    info.active = false; setState('idle'); holding = false;
+    info.active = false; setState('idle'); holding = false; padHeld = false;
     if (hud) hud.style.display = 'none';
     if (line) line.visible = false; if (floatB) floatB.visible = false;
     if (heldBottle) heldBottle.visible = false;
-    if (hooked) { hooked.visible = true; hooked = null; }
+    if (hooked && (!card || card.hidden)) { hooked.visible = true; hooked = null; }
     if (meter) meter.style.display = 'none';
     closeCard(); closeCollection();
   }
@@ -334,7 +334,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     if (state === 'ready') cast();
     else if (state === 'bite') strike();
   }
-  function holdOn() { holding = true; press(); }
+  function holdOn() { if (holding || panelOpen()) return; holding = true; press(); }
   function holdOff() { holding = false; }
 
   function pickMessage() {
@@ -347,6 +347,8 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     return { i, isNew };
   }
   function landed() {
+    if (state !== 'reeling' || panelOpen()) return;
+    holding = false; padHeld = false;
     const m = pickMessage();
     snd('catch');
     setState('caught'); meter.style.display = 'none';
@@ -369,13 +371,15 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
   }
   function openCollection() {
     if (!coll) return;
+    if (card && !card.hidden) closeCard();
+    holding = false; padHeld = false;
     const ol = coll.querySelector('ol'); ol.innerHTML = '';
     if (!caught.length) { const li = document.createElement('li'); li.textContent = 'No bottles yet. Cast a line and see what drifts your way.'; li.style.listStyle = 'none'; ol.appendChild(li); }
     for (const i of caught) { const li = document.createElement('li'); li.value = i + 1; li.textContent = MESSAGES[i]; ol.appendChild(li); }
     coll.querySelector('.v195-colltitle').textContent = 'My bottles · ' + caught.length + ' / ' + MESSAGES.length;
     coll.hidden = false;
   }
-  function closeCollection() { if (coll) coll.hidden = true; }
+  function closeCollection() { if (coll) coll.hidden = true; holding = false; padHeld = false; }
   info.start = startFishing; info.stop = stopFishing; info.press = press;
   info.debug = () => ({ state, active: info.active, caught: caught.length, bottles: bottles.map(b => [+b.position.x.toFixed(1), +b.position.y.toFixed(2), +b.position.z.toFixed(1), b.visible]) });
 
@@ -384,6 +388,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
   const panelOpen = () => (card && !card.hidden) || (coll && !coll.hidden);
   addEventListener('keydown', e => {
     if (typing() || e.repeat) return;
+    if (e.code === 'Space' && e.target?.tagName === 'BUTTON' && e.target !== actBtn) return;
     if (e.code === 'Escape') {
       if (card && !card.hidden) { closeCard(); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (coll && !coll.hidden) { closeCollection(); e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -397,13 +402,15 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     }
   }, true);
   addEventListener('keyup', e => { if (e.code === 'KeyF' || e.code === 'Space') holdOff(); }, true);
+  addEventListener('blur', () => { holding = false; padHeld = false; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { holding = false; padHeld = false; } });
 
   // controller: the universal layer routes A (interact) and B (back) to registered vehicles
   let padHeld = false;
   const hook = {
     isActive: () => info.active || panelOpen(),
     isNear: () => built && !info.active && near(),
-    interact: () => { if (panelOpen()) return true; if (info.active) { press(); padHeld = true; return true; } if (built && near()) { startFishing(); return true; } return false; },
+    interact: () => { if (panelOpen()) return true; if (info.active) { if (!padHeld) { holdOn(); padHeld = true; } return true; } if (built && near()) { startFishing(); return true; } return false; },
     exit: () => { if (card && !card.hidden) { closeCard(); return true; } if (coll && !coll.hidden) { closeCollection(); return true; } if (info.active) { stopFishing(); return true; } return false; }
   };
   const reg = () => { const I = window.__ieInput; if (I && I.registerVehicle) { I.registerVehicle('v195fishing', hook); return true; } return false; };
@@ -442,6 +449,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     // bottles drift and bob on the water
     for (const b of bottles) {
       const u = b.userData;
+      if (state === 'caught' && b === hooked) { b.visible = false; continue; }
       if (u.gone > 0) { u.gone -= dt; b.visible = false; continue; }
       b.visible = true;
       b.position.x = u.x0 + Math.sin(clock * 0.11 + u.ph) * 1.6;
@@ -459,6 +467,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
     }
     if (info.active && d > 9) stopFishing();
     if (!info.active) return;
+    if (panelOpen()) { holding = false; padHeld = false; if (heldBottle && heldBottle.visible) heldBottle.rotation.y += dt * 0.8; return; }
     stT += dt;
     pollPad();
 
@@ -474,8 +483,7 @@ export function initV195Fishing({ T, S, CAM, P, warp, fx }) {
       if (stT >= biteAt) { biteWin = 3.2; setState('bite'); snd('bite'); setStatus('A bite! Strike now' + (isTouch() ? ' (tap Strike)' : ' (' + hint('interact') + ')') + '.'); }
     } else if (state === 'bite') {
       floatB.position.set(target.x, waterY - 0.05 + Math.sin(clock * 14) * 0.04, target.z);
-      if (holding) strike();
-      else if (stT > biteWin) { setState('waiting'); biteAt = 2.0 + Math.random() * 3.0; setStatus('It got away. Wait for the next bite…'); }
+      if (stT > biteWin) { setState('waiting'); biteAt = 2.0 + Math.random() * 3.0; setStatus('It got away. Wait for the next bite…'); }
     } else if (state === 'reeling') {
       if (holding) { progress += dt * 0.42; clickT += dt; if (clickT > 0.11) { clickT = 0; snd('click'); } }
       else progress -= dt * 0.12;

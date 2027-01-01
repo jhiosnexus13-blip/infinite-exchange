@@ -79,9 +79,9 @@ export function buildEnvironment(o) {
   /* v114: photoreal ground/sky + arcade cabinets + (UI already kicked from world.js). Always load, even if geo fetch fails. */
   if (window.IE_V114_EARTH !== false) import('./world-v114-earth.js?v=196').then(m => { fx.earth = m.initV114Earth({ T, S, CAM, P, fx, LITE, RED, warp, renderer: fx.renderer }); }).catch(e => worldErr('v114-earth', e));
   import('./world-v118.js?v=157').then(m => { fx.v118 = m.initV118({ T, S, LITE, LOW, fx }); }).catch(e => worldErr('v118', e));
-  import('./world-v121.js?v=157').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
+  import('./world-v121.js?v=198-preview').then(m => { fx.v121 = m.initV121({ T, S, LITE, warp, fx }); }).catch(e => worldErr('v121', e));
   import('./world-v122.js?v=157').then(m => { fx.v122 = m.initV122({ T, S, CAM, P, LBL, CL, LITE, warp, fx }); }).catch(e => worldErr('v122', e));
-  import('./world-v127.js?v=157').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
+  import('./world-v127.js?v=198-preview').then(m => { fx.v127 = m.initV127({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v127', e));
   import('./world-v128.js?v=157').then(m => { fx.v128 = m.initV128({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v128', e));
   import('./world-v130.js?v=179').then(m => { fx.v130 = m.initV130({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v130', e));
   if (window.IE_V131 !== false) import('./world-v131.js?v=181').then(m => { fx.v131 = m.initV131({ T, S, CAM, P, LITE, warp, fx }); }).catch(e => worldErr('v131', e));
@@ -107,10 +107,10 @@ export function buildEnvironment(o) {
   if (window.IE_V163 !== false) import('./world-v163.js?v=181').then(m => { fx.v163 = m.initV163({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v163', e)); // v163: trains, First buses, rides, cliff, track
   if (window.IE_V164 !== false) import('./world-v164.js?v=169').then(m => { fx.v164 = m.initV164({ T, S, warp, P }); }).catch(e => worldErr('v164', e)); // v164: Joyland ride physics
   if (window.IE_V167 !== false) import('./world-v167.js?v=170').then(m => { fx.v167 = m.initV167({ T, S, warp, fx, P }); }).catch(e => worldErr('v167', e)); // v167: curved Ocean Room, bus and rail in the stops menu
-  if (window.IE_V168 !== false) import('./world-v168.js?v=179').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
+  if (window.IE_V168 !== false) import('./world-v168.js?v=198-preview').then(m => { fx.v168 = m.initV168({ T, S, warp, fx, P }); }).catch(e => worldErr('v168', e)); // v168: manhunt
   if (window.IE_V170 !== false) import('./world-v170.js?v=171').then(m => { fx.v170 = m.initV170({ T, S, warp }); }).catch(e => worldErr('v170', e)); // v170: Rows and route notes
   if (window.IE_V173 !== false) import('./world-v173.js?v=174').then(m => { fx.v173 = m.initV173({ T, S }); }).catch(e => worldErr('v173', e)); // v173: CC0 asphalt/concrete base
-  if (window.IE_V174 !== false) import('./world-v174.js?v=175').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
+  if (window.IE_V174 !== false) import('./world-v174.js?v=198-preview').then(m => { fx.v174 = m.initV174({ T, S, warp, fx, P }); }).catch(e => worldErr('v174', e)); // v174: PBR roads + grass; bus swap handed to v175
   if (window.IE_V175 !== false) import('./world-v175.js?v=181').then(m => { fx.v175 = m.initV175({ T, S, warp, fx, P }); }).catch(e => worldErr('v175', e)); // v175: real buses, train, façades, walkers, Iron Duke track
   if (window.IE_V176 !== false) import('./world-v176.js?v=176').then(m => { fx.v176 = m.initV176({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v176', e)); // v176: First livery, stadium, locked KFC/McD
   if (window.IE_V177 !== false) import('./world-v177.js?v=179').then(m => { fx.v177 = m.initV177({ T, S, warp, fx, P, LITE }); }).catch(e => worldErr('v177', e)); // v177: Jellicoe Road at the racecourse, to the drone photo
@@ -120,9 +120,9 @@ export function buildEnvironment(o) {
   if (window.IE_V181 !== false) import('./world-v181.js?v=195i').then(m => { fx.v181 = m.initV181({ T, S, warp, fx, LITE, CAM }); }).catch(e => worldErr('v181', e)); // v181: vehicles visible on phone + desktop, Barnard Bridge deck
   if (window.IE_V182 !== false) import('./world-v182.js?v=182').then(m => { fx.v182 = m.initV182({ T, S, warp, fx }); }).catch(e => worldErr('v182', e)); // v182: GLB plane, light helicopter, river boats, tug
   if (window.IE_V183 !== false) import('./world-v183.js?v=183').then(m => { fx.v183 = m.initV183({ T, S, warp, fx }); }).catch(e => worldErr('v183', e)); // v183: rotor/prop spin past 40 s, Barnard east ramp walk surface
-  if (window.IE_V195_FISHING !== false) import('./world-v195-fishing.js?v=195c').then(m => { fx.v195fish = m.initV195Fishing({ T, S, CAM, P, warp, fx }); }).catch(e => worldErr('v195-fishing', e)); // v195: Evans'tree bottle fishing
-  if (window.IE_V196_BRIDGES !== false) import('./world-v196-bridges.js?v=196').then(m => { fx.v196b = m.initV196Bridges({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-bridges', e)); // v196: animated Haven & Herring bascules
-  if (window.IE_V196_SUSPENSION !== false) import('./world-v196-suspension.js?v=196').then(m => { fx.v196s = m.initV196Suspension({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-suspension', e)); // v196: Suspension Bridge marker & River Bure clown
+  if (window.IE_V195_FISHING !== false) import('./world-v195-fishing.js?v=198-preview').then(m => { fx.v195fish = m.initV195Fishing({ T, S, CAM, P, warp, fx }); }).catch(e => worldErr('v195-fishing', e)); // v195: Evans'tree bottle fishing
+  if (window.IE_V196_BRIDGES !== false) import('./world-v196-bridges.js?v=198-preview').then(m => { fx.v196b = m.initV196Bridges({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-bridges', e)); // v196: animated Haven & Herring bascules
+  if (window.IE_V196_SUSPENSION !== false) import('./world-v196-suspension.js?v=198-preview').then(m => { fx.v196s = m.initV196Suspension({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-suspension', e)); // v196: Suspension Bridge marker & River Bure clown
   if (window.IE_V196_TRAFFIC !== false) import('./world-v196-traffic.js?v=196').then(m => { fx.v196t = m.initV196Traffic({ T, S, P, LITE, warp, fx }); }).catch(e => worldErr('v196-traffic', e)); // v196: connected road graph & instanced traffic
   if (window.IE_V185 !== false) import('./world-v185.js?v=185').then(m => { fx.v185 = m.initV185({ T, S, warp, fx }); }).catch(e => worldErr('v185', e)); // v185: ride the Giant Wheel in a carriage
   if (window.IE_V186 !== false) import('./world-v186.js?v=186').then(m => { fx.v186 = m.initV186({ T, S }); }).catch(e => worldErr('v186', e)); // v186: light the whole built town (lite/solid/real) and wet the mapped streets
@@ -1202,7 +1202,7 @@ export function updateWorldFX(t, dt) {
   if (fx.v168) { try { fx.v168.update(t, dt); } catch (e) { worldErr('v168 manhunt', e); fx.v168 = null; } } /* v187: Manhunt's update was never called, so rounds never ran */
   if (window.IE_V187 !== false && !fx.v187 && !fx.v187Loading) { fx.v187Loading = true; import('./world-v187.js?v=195i').then(m => { fx.v187 = m.initV187({ T, S, CAM, P, warp, fx, LITE }); }).catch(e => { worldErr('v187', e); fx.v187 = { update() {} }; }); }
   if (fx.v187) { try { fx.v187.update(t, dt); } catch (e) { worldErr('v187', e); fx.v187 = { update() {} }; } }
-    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=196h').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
+    if (window.IE_V188 !== false && !fx.v188 && !fx.v188Loading) { fx.v188Loading = true; import('./world-v188.js?v=198-preview').then(m => { fx.v188 = m.initV188({ T, S, CAM, P, warp, fx, LITE, LBL }); }).catch(e => { worldErr('v188', e); fx.v188 = { update() {} }; }); }
     if (fx.v188) { try { fx.v188.update(t, dt); } catch (e) { worldErr('v188', e); fx.v188 = { update() {} }; } }
   if (fx.v184) { try { fx.v184.update(t, dt); } catch (e) { worldErr('v184', e); fx.v184 = null; } }
   if (fx.v179) { try { fx.v179.update(t, dt); } catch (e) { worldErr('v179u', e); } }

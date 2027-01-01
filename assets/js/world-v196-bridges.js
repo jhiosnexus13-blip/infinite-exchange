@@ -347,6 +347,8 @@ export function initV196Bridges(o) {
       const s = rx * ux + rz * uz;
       const lat = rx * uz - rz * ux;
       if (Math.abs(lat) > HW + 1.2) return;
+      // P.pos.y is eye height; do not evacuate a player on a lower surface.
+      if (P.pos.y < hp(s) + 1.7 - 0.8) return;
       // Clear player off the lifting span before/during lift onto nearest safe approach
       if (s > barW + 0.5 && s < barE - 0.5) {
         const targetS = s < mid ? (barW - 2.2) : (barE + 2.2);

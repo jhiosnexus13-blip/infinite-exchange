@@ -69,6 +69,9 @@ export function initV168({ T, S, warp, fx, P }) {
 
   function code() { return Math.random().toString(36).slice(2, 4); }
   /* v187: round start as seconds mod 1000, base36, 2 chars, so joiners share the host clock */
+  // Presence includes role, mode and shared clock suffix; compare the round and role,
+  // not the whole string (which is longer than the original v168 tag).
+  const taggedRole = (v, id, role) => typeof v.g === 'string' && v.g.startsWith('M' + id + role);
   const stamp = t0 => Math.round(((performance.timeOrigin || Date.now() - performance.now()) + t0) / 1000 % 1000).toString(36).padStart(2, '0');
   const unstamp = (s2, t0) => { const v = parseInt(s2, 36); if (!(v >= 0)) return t0; const nowS = ((performance.timeOrigin || Date.now() - performance.now()) + performance.now()) / 1000; let d = (nowS % 1000) - v; if (d < -500) d += 1000; if (d > 500) d -= 1000; return performance.now() - Math.max(0, d) * 1000; };
   function host(mode) {
@@ -98,15 +101,15 @@ export function initV168({ T, S, warp, fx, P }) {
     }
     game = { id, mode: opt.mode, me: opt.role, host: !!opt.host, t0: performance.now(), bots, outSince: 0, pingAt: HEAD, over: false, log: [] };
     game.tag = () => 'M' + game.id + game.me + (game.mode === 'infection' ? 'I' : 'C') + stamp(game.t0);
-    window.__mhG = game.tag();
+    window.__mhG = game.tag(); window.__mhBlind = blind;
     info.state = opt.role; info.mode = opt.mode;
   }
   function stop() {
     if (game) for (const b of game.bots) b.mesh.removeFromParent();
-    game = null; window.__mhG = ''; window.__mhBlind = null; hud.hidden = true; hideCard(); info.state = 'off';
+    clearRings(); edge.visible = false; game = null; window.__mhG = ''; window.__mhBlind = null; hud.hidden = true; hideCard(); info.state = 'off';
   }
 
-  window.__mhBlind = v => {
+  const blind = v => {
     if (!game || game.over) return false;
     const g = v.g || '';
     if (!g.startsWith('M' + game.id)) return false;
@@ -121,14 +124,17 @@ export function initV168({ T, S, warp, fx, P }) {
   }
 
   function end(text) {
-    game.over = true; window.__mhG = ''; hud.hidden = true;
+    game.over = true; clearRings(); edge.visible = false; window.__mhG = ''; hud.hidden = true;
     show('<b>' + text + '</b>', [['Done', stop]]);
     info.state = 'over';
   }
 
   const rings = [];
+  function clearRings() {
+    for (const r of rings) { r.removeFromParent(); r.geometry.dispose(); r.material.dispose(); } rings.length = 0;
+  }
   function ping() {
-    for (const r of rings) r.removeFromParent(); rings.length = 0;
+    clearRings();
     if (game.me !== 'H') return;
     const mark = (e, n) => {
       const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 16), new T.MeshBasicMaterial({ color: 0xf2c14e, side: T.DoubleSide }));
@@ -188,13 +194,14 @@ export function initV168({ T, S, warp, fx, P }) {
     } else prompt.hidden = true;
     if (!game && p) {
       const openInvite = othersIn().find(v => (v.g || '').length >= 4);
+      if (!openInvite) invite = null;
       if (openInvite && invite !== openInvite.g.slice(0, 3)) {
         invite = openInvite.g.slice(0, 3);
         inviteMode = openInvite.g[4] === 'I' ? 'infection' : 'classic'; inviteT0 = openInvite.g.length >= 7 ? unstamp(openInvite.g.slice(5, 7), performance.now()) : performance.now(); /* v187 */
         show('<b>Manhunt</b><p>Someone here is hosting a round across the town. Join, or leave it.</p>', [
           ['Join as hunter', () => { begin({ mode: inviteMode, role: 'H', host: false }); game.id = invite.slice(1); game.t0 = inviteT0; window.__mhG = game.tag(); }],
           ['Join as runner', () => { begin({ mode: inviteMode, role: 'R', host: false }); game.id = invite.slice(1); game.t0 = inviteT0; window.__mhG = game.tag(); }],
-          ['Not this time', () => { invite = 'no'; hideCard(); }]
+          ['Not this time', hideCard]
         ]);
       }
       return;
@@ -250,13 +257,9 @@ export function initV168({ T, S, warp, fx, P }) {
       const nn = side >= 2 ? (side === 2 ? ZONE.n0 : ZONE.n1) : at;
       const [x, z] = [ee, -nn]; edge.position.set(x, gAt(x, z) + 0.08, z); edge.rotation.set(-Math.PI / 2, side < 2 ? Math.PI / 2 : 0, 0);
     } else edge.visible = false;
-    if (elapsed > HEAD && game.me === 'H') {
-      const oth = (fx.presence && fx.presence.others) || new Map();
-      for (const v of oth.values()) if ((v.g || '') === 'M' + game.id + 'R' && Math.hypot(e - v.x, n - (-v.z)) < TAG) { /* they tag themselves when we are close; we cannot write their tag */ }
-    }
     if (elapsed > HEAD && game.me === 'R') {
       const oth = (fx.presence && fx.presence.others) || new Map();
-      for (const v of oth.values()) if ((v.g || '') === 'M' + game.id + 'H' && Math.hypot(e - v.x, n - (-v.z)) < TAG) {
+      for (const v of oth.values()) if (taggedRole(v, game.id, 'H') && Math.hypot(e - v.x, n + v.z) < TAG) {
         game.me = game.mode === 'infection' ? 'H' : 'O'; window.__mhG = game.tag();
       }
     }
