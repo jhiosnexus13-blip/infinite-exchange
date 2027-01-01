@@ -31,7 +31,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 0. Universal Input-Action Layer (Touch / Mouse+Keyboard / Gamepad) ---------------- */
   const ieVehicles = new Map();
   const ieInput = {
-    kind: (document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches) ? 'touch' : 'key',
+    kind: (matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches) ? 'touch' : 'key',
     padStyle: 'xbox',
     get padBrand() { return this.padStyle; },
     _lastTouch: 0,
@@ -1350,8 +1350,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
     const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
-    if (el && !/v198f-preview/.test(el.textContent || '')) {
-      el.textContent = (el.textContent || '').replace(/v(18[78]b?|190|195[a-z]?|196[a-z]?|197|198[a-z]?(?:-preview)?)/i, 'v198f-preview') || 'v198f-preview';
+    if (el && !/v199-preview/.test(el.textContent || '')) {
+      el.textContent = (el.textContent || '').replace(/v(18[78]b?|190|195[a-z]?|196[a-z]?|197|198[a-z]?(?:-preview)?|199(?:-preview)?)/i, 'v199-preview') || 'v199-preview';
     }
   }
 

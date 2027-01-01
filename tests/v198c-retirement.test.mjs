@@ -18,7 +18,8 @@ test('generic addresses and unsupported coloured parade lights are not instantia
 });
 test('keyboard/mouse selects key mode immediately; only true coarse touch starts sticks; narrow audio retained in controls menu',()=>{
  const w=read('assets/js/world.js'),v=read('assets/js/world-v188.js'),ui=read('assets/js/world-v115-ui.js');
- assert.match(w,/setTouch\(matchMedia\('\(pointer:coarse\)'\)\.matches\)/);
+ assert.match(w,/matchMedia\('\(hover:none\)'\)/);
+ assert.match(w,/e\.pointerType === 'touch'/);
  assert.ok(!v.includes("now - this._lastTouch) < 2500"));
  assert.ok(!v.includes("addEventListener('pointerdown', e => ieInput.setInput"));
  assert.match(ui,/#v188-amb-hud\{display:none!important\}/);

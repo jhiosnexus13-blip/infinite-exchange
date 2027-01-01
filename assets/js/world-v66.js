@@ -46,20 +46,20 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
   .v66b:hover{border-color:#00ff9d}
   #v66op{left:10px;bottom:118px} #v66act{left:50%;bottom:86px;transform:translateX(-50%);display:none;border-color:#00ff9d;color:#00ff9d}
   #v66p{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:84vh;overflow:auto;background:#050c09f2;border:1px solid #1d6b4b;border-radius:12px;padding:14px;color:#cfe;font:13px/1.45 ui-monospace,monospace;display:none}
-  #v66p h3{margin:0 0 6px;color:#00ff9d;font-size:14px;letter-spacing:.08em} #v66p .x{float:right;cursor:pointer;color:#8aa} #v66p input,#v66p textarea{width:100%;box-sizing:border-box;background:#020604;color:#dfe;border:1px solid #1d6b4b;border-radius:6px;padding:6px;font:inherit}
+  #v66p h3{margin:0 0 6px;color:#00ff9d;font-size:14px;letter-spacing:.08em} #v66p .x{float:right;cursor:pointer;color:#8aa;background:transparent;border:0;font:inherit;min-width:44px;min-height:44px} #v66p input,#v66p textarea{width:100%;box-sizing:border-box;background:#020604;color:#dfe;border:1px solid #1d6b4b;border-radius:6px;padding:6px;font:inherit}
   #v66p button{background:#0b2a1d;color:#cfe;border:1px solid #1d6b4b;border-radius:6px;padding:5px 9px;margin:4px 4px 0 0;font:inherit;cursor:pointer} #v66p .m{color:#8aa;font-size:11px} #v66p .tag{display:inline-block;margin:2px;padding:1px 6px;border:1px solid #234;border-radius:9px} #v66p .tag.me{border-color:#00ff9d}
   #v66p canvas{width:100%;background:#000;border:1px solid #1d6b4b;border-radius:6px;touch-action:none}`; document.head.appendChild(css);
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const P = el('<div id="v66p" role="dialog"></div>'); document.body.appendChild(P);
   let gameStop = null; const close = () => { P.style.display = 'none'; st.open = null; if (gameStop) gameStop(), gameStop = null; };
-  const open = (id, html) => { if (gameStop) gameStop(), gameStop = null; st.open = id; P.innerHTML = '<span class="x" title="close">✕</span>' + html; P.style.display = 'block'; P.querySelector('.x').onclick = close; try { document.exitPointerLock && document.exitPointerLock(); } catch {} };
+  const open = (id, html) => { if (gameStop) gameStop(), gameStop = null; st.open = id; P.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button>' + html; P.style.display = 'block'; P.querySelector('.x').onclick = close; try { document.exitPointerLock && document.exitPointerLock(); } catch {} };
   addEventListener('keydown', e => { if (e.key === 'Escape' && st.open) close(); });
   /* ---------- Operators MVP ---------- */
   let sid = LS.get('jhios.opsid'); if (!/^[a-z0-9]{8,24}$/.test(sid || '')) { sid = Array.from(crypto.getRandomValues(new Uint8Array(14)), b => (b % 36).toString(36)).join(''); LS.set('jhios.opsid', sid); }
   const op = () => LS.get('jhios.operator') || { name: null };
   const okName = n => /^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,19}$/u.test(n) && !BAD.test(n);
-  const opBtn = el('<div class="v66b" id="v66op" title="Operator profile (optional)"></div>'); document.body.appendChild(opBtn);
+  const opBtn = el('<button type="button" class="v66b" id="v66op" title="Operator profile (optional)"></button>'); document.body.appendChild(opBtn);
   const opLabel = () => { opBtn.textContent = '◉ ' + (op().name ? 'OPERATOR ' + op().name : 'ANONYMOUS OPERATOR'); }; opLabel();
   function opPanel(msg) { const o = op(); open('op', `<h3>OPERATOR // SIGN-ON</h3>
     <p>Every visitor is an Operator. You are already one: anonymous by default, no account, no email, no real name.
@@ -81,7 +81,12 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
       for (const r of regions) { const s = 0.1 + 0.25 * Math.sqrt(r.value / max), m = new T.Mesh(new T.OctahedronGeometry(s), new T.MeshBasicMaterial({ color: 0xffb347 })); m.position.copy(GB.toVec(r.lat, r.lon, GB.R + 0.25)); pins.add(m); }
       /* v135: hide the placeholder caption until real analytics exist */
     }).catch(() => {}); }
-  const api = (u, o) => fetch(u, o).then(r => r.json().then(d => (r.ok ? d : Promise.reject(d.error || 'error'))));
+  const api = (u, o) => fetch(u, o).then(r => r.json().then(d => {
+    if (!r.ok || !d) return Promise.reject((d && d.error) || 'error');
+    const method = ((o && o.method) || 'GET').toUpperCase();
+    if (method !== 'GET' && d.ok !== true) return Promise.reject(d.error || 'not saved');
+    return d;
+  }));
   function refreshNames(q = '') { return api('/api/names?sid=' + sid + '&q=' + encodeURIComponent(q)).then(d => { st.names = d.total; return d; }); }
   refreshNames().catch(() => {});
   function globePanel(tab = 'regions', msg = '') {
@@ -148,7 +153,7 @@ export function initV66({ T, S, LBL, LITE, warp, fx, G, CAM, P: PL }) {
     <p><b style="color:#00ff9d">L4 · FICTION</b> Hatches like this one and the Assembly Rooms plate mark story layers: versions of reality that sit on top of the real map and never claim to be it.</p>
     <p class="m">Status: built (panel). Deeper rooms: vision.</p>`); }
   /* ---------- proximity action button ---------- */
-  const act = el('<div class="v66b" id="v66act"></div>'); document.body.appendChild(act); let cur = null;
+  const act = el('<button type="button" class="v66b" id="v66act"></button>'); document.body.appendChild(act); let cur = null;
   const spots = () => [GB && { id: 'globe', p: GB.globe.position, r: 16, t: 'PLAZA GLOBE · regions / names / requests', f: () => globePanel() }, !V114A && { id: 'arcade', p: ARC, r: 9, t: 'JHIOS ARCADE · PLAY', f: arcadePanel }, { id: 'stack', p: HP, r: 7, t: 'OPEN THE STACK', f: stackPanel }].filter(Boolean);
   act.onclick = () => cur && cur.f();
   addEventListener('keydown', e => { if (e.code !== 'KeyF' || !cur || st.open) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; cur.f(); });

@@ -25,14 +25,14 @@ body.touch .player button{min-width:44px!important;min-height:44px!important;wid
 body.touch .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
 body.touch .wmin.solo{right:6px!important}
 body.touch .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
-body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 6.85rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
 /* Keep chat + mic (.wsoc) and JUMP button on the mobile main screen, clear of minimap and sticks */
-body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 9.1rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.25rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
   #v181hud{top:calc(env(safe-area-inset-top) + 15.6rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
 body.touch .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
 #v188-jump-btn{display:none;position:fixed;left:calc(.5rem + env(safe-area-inset-left) + 6.4rem);top:calc(env(safe-area-inset-top) + 6.35rem);z-index:55;min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #00e5ff;background:rgba(0,14,18,.92);color:#dffcff;font:700 .76rem ui-monospace,monospace;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.28);touch-action:manipulation}
 body.touch #v188-jump-btn{display:inline-flex;align-items:center;justify-content:center}
-#v188-map-lbl{position:fixed;z-index:56;top:calc(env(safe-area-inset-top) + 5.75rem);right:calc(.5rem + env(safe-area-inset-right));padding:2px 7px;border-radius:6px;background:rgba(0,12,16,.86);border:1px solid #00e5ff88;color:#dffcff;font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
+#v188-map-lbl{position:fixed;z-index:56;top:calc(env(safe-area-inset-top) + 5.55rem);right:calc(.5rem + env(safe-area-inset-right));padding:2px 7px;border-radius:6px;background:rgba(0,12,16,.86);border:1px solid #00e5ff88;color:#dffcff;font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
 body:not(.touch) #v188-map-lbl{top:114px;right:12px}
 /* SECONDARY CONTROLS: hidden on the free canvas; they live inside #v115panel */
 body.touch #wlite,
@@ -75,8 +75,8 @@ body.touch #v115panel #v66op{justify-content:center}
 #v115panel .v115x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:8px;
   border:1px solid #00ff9d88;background:transparent;color:#dfffe8;font:700 1.1rem/1 sans-serif;cursor:pointer}
 /* minimap owns the top-right — nothing else sits there */
-body.touch #minimap{top:calc(.5rem + env(safe-area-inset-top))!important;right:calc(.5rem + env(safe-area-inset-right))!important;
-  width:96px!important;height:96px!important;z-index:40!important}
+body.touch #minimap{top:calc(.4rem + env(safe-area-inset-top))!important;right:calc(.5rem + env(safe-area-inset-right))!important;
+  width:72px!important;height:72px!important;z-index:40!important}
 /* chat / train-stops menus: upper band, not centre, not stick gutters, not over minimap */
 body.touch .wchat{top:calc(env(safe-area-inset-top) + 6.2rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;
   right:auto!important;bottom:auto!important;width:min(300px,calc(100vw - 8rem))!important;
@@ -121,11 +121,12 @@ body.touch #v147gfx{display:block}
   .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
   .wmin.solo{right:6px!important}
   .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
-  #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
-  .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.75rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+  #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 6.85rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+  .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.25rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
   .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
   #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;left:calc(.5rem + env(safe-area-inset-left) + 5.9rem)!important}
-  #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.75rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
+  #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.55rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
+  #minimap{top:calc(.4rem + env(safe-area-inset-top))!important;width:72px!important;height:72px!important}
   /* Narrow view gets a compact title and exactly one ambience control, in MENU.
      The menu contains #wlite / #v188-amb-menu with the same on/off and volume state. */
   #ptoggle{width:8rem;max-width:8rem;padding:0 .35rem!important;font-size:.72rem;white-space:nowrap}

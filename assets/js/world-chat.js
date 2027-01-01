@@ -75,44 +75,48 @@ export function initChat(o) {
   for (const e of [bar, box, rec]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
   form.addEventListener('submit', async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; send.disabled = true;
     try { const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid, text: t.slice(0, 200) }) }); const d = await r.json().catch(() => ({}));
-      if (r.ok && d.msg) { inp.value = ''; say(''); add(d.msg); last = d.msg.k > last ? d.msg.k : last; } else say(r.status === 429 ? 'Easy — one message every 2 seconds.' : d.error === 'empty' ? 'Nothing left to send after the filter.' : 'Could not send. Chat works best on Wi-Fi.'); }
+      if (r.ok && d && d.ok === true && d.msg) { inp.value = ''; say(''); add(d.msg); } else say(r.status === 429 ? 'Easy — one message every 2 seconds.' : d.error === 'empty' ? 'Nothing left to send after the filter.' : 'Could not send. Chat works best on Wi-Fi.'); }
     catch (_) { say('Could not send. Chat works best on Wi-Fi.'); } finally { send.disabled = false; } });
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') inp.blur(); });
   inp.addEventListener('keyup', e => e.stopPropagation());
   // ---- voice notes ----
   const R = { state: 'idle', mr: null, stream: null, chunks: [], t0: 0, tick: 0, want: false, mime: '' };
+  let dropClip = false;
   const pickMime = () => { if (!window.MediaRecorder) return null; for (const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus']) if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(m)) return m; return ''; };
-  const ui = on => { for (const b of [talk, mic2]) b.classList.toggle('on', on); rec.hidden = !on; };
+  const ui = on => { for (const b of [talk, mic2]) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } rec.hidden = !on; };
   const stopStream = () => { if (R.stream) for (const t of R.stream.getTracks()) t.stop(); R.stream = null; };
-  async function start() { if (R.state !== 'idle') return; R.want = true; const mime = pickMime();
-    if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { open(false); say('Voice notes are not supported in this browser.'); return; }
+  async function start() { if (R.state !== 'idle') return; dropClip = false; R.want = true; const mime = pickMime();
+    if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { R.want = false; open(false); say('Voice notes are not supported in this browser.'); return; }
     R.state = 'asking';
     try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-    catch (e) { R.state = 'idle'; open(false); say(e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings to send voice notes.' : 'No microphone found.'); return; }
-    if (!R.want) { stopStream(); R.state = 'idle'; open(false); say('Mic ready. Hold the button (or V) to record.'); return; } // first press only granted permission
-    try { R.mr = new MediaRecorder(R.stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); } catch (_) { R.mr = new MediaRecorder(R.stream); }
+    catch (e) { R.state = 'idle'; R.want = false; open(false); say(e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings to send voice notes.' : 'No microphone found.'); return; }
+    if (!R.want) { stopStream(); R.state = 'idle'; open(false); say('Mic ready. Hold the button (or V) to record.'); return; }
+    try { R.mr = new MediaRecorder(R.stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); }
+    catch (_) { try { R.mr = new MediaRecorder(R.stream); } catch (_) { stopStream(); R.state = 'idle'; R.want = false; open(false); say('Could not start the recorder.'); return; } }
     R.mime = (R.mr.mimeType || mime || 'audio/webm'); R.chunks = []; R.mr.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
     R.mr.onstop = finish; R.mr.start(250); R.t0 = performance.now(); R.state = 'rec'; ui(true);
     const upd = () => { const ms = performance.now() - R.t0; rec.innerHTML = ''; rec.appendChild(el('i')); rec.appendChild(document.createTextNode(`REC ${fmt(ms)} / 0:15 · release to send`)); if (ms >= MAX_MS) stop(); };
     upd(); R.tick = setInterval(upd, 200); }
-  function stop() { R.want = false; if (R.state !== 'rec') return; R.state = 'stopping'; clearInterval(R.tick); R.dur = Math.min(MAX_MS, performance.now() - R.t0); try { R.mr.stop(); } catch (_) { finish(); } }
-  async function finish() { ui(false); stopStream(); const blob = new Blob(R.chunks, { type: R.mime.split(';')[0] }), d = R.dur; R.chunks = []; R.state = 'idle';
+  function stop() { R.want = false; if (R.state !== 'rec') return; dropClip = false; R.state = 'stopping'; clearInterval(R.tick); R.dur = Math.min(MAX_MS, performance.now() - R.t0); try { R.mr.stop(); } catch (_) { finish(); } }
+  function discardRec() { R.want = false; dropClip = true; if (R.state !== 'rec') return; R.state = 'stopping'; clearInterval(R.tick); R.dur = 0; try { R.mr.stop(); } catch (_) { finish(); } }
+  async function finish() { ui(false); stopStream(); const blob = new Blob(R.chunks, { type: R.mime.split(';')[0] }), d = R.dur, cancelled = dropClip; R.chunks = []; R.state = 'idle'; dropClip = false;
+    if (cancelled) { say('Recording cancelled. Nothing was sent.'); return; }
     if (d < MIN_MS || blob.size < 200) { say('Hold a little longer to record.'); return; } if (blob.size > 300 * 1024) { say('That clip is too big.'); return; }
     open(false); say('Sending voice note…');
     try { const r = await fetch(`/api/voice?sid=${sid}&d=${Math.round(d)}`, { method: 'POST', headers: { 'content-type': blob.type || 'audio/webm' }, body: blob }); const j = await r.json().catch(() => ({}));
-      if (r.ok && j.msg) { say(''); add(j.msg); last = j.msg.k > last ? j.msg.k : last; } else say(r.status === 429 ? 'Easy — one message every 2 seconds.' : 'Could not send. Voice notes need a stable Wi-Fi connection.'); }
+      if (r.ok && j && j.ok === true && j.msg) { say(''); add(j.msg); } else say(r.status === 429 ? 'Easy — one message every 2 seconds.' : 'Could not send. Voice notes need a stable Wi-Fi connection.'); }
     catch (_) { say('Could not send. Voice notes need a stable Wi-Fi connection.'); } }
   for (const b of [talk, mic2]) { b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (_) {} start(); });
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => stop()); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerup', () => stop()); b.addEventListener('pointercancel', () => discardRec()); b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } }); b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); }); }
   const typing = e => { const a = document.activeElement; return /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable) || !!(a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)); }; // v69: T/V never steal keys from Operator / name / request inputs
   addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyV') { e.preventDefault(); if (!e.repeat) start(); } else if (e.code === 'KeyT' && !e.repeat) { e.preventDefault(); open(true); } });
   addEventListener('keyup', e => { if (e.code === 'KeyV') stop(); });
-  addEventListener('blur', () => stop());
+  addEventListener('blur', () => discardRec());
   // controller: world-gamepad.js sets window.__pttPad while LB + RB are both held
   let padWas = false; setInterval(() => { const p = !!window.__pttPad; if (p && !padWas) start(); else if (!p && padWas) stop(); padWas = p; }, 50);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else poll(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) discardRec(); else poll(); });
   poll(); schedule();
   const api = { open, close, start, stop, poll, get info() { return { me, open: !box.hidden, rows: log.children.length, rec: R.state, note: note.textContent, sid }; } };
   window.__chat = api; fx.chat = api; return api;

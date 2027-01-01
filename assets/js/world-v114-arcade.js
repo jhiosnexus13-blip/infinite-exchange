@@ -163,9 +163,11 @@ export function initV114Arcade(o) {
   /* v194: cabinets open Grok Build's new JHIOS Arcade (/arcade/, own three 0.187, loaded only when opened) in a full-screen overlay. IE_V194_ARCADE=false restores the old 2D panel. */
   let ov = null, activeFrame = null;
   function closeArcade() {
-    if (!ov) return;
-    ov.remove(); ov = null; activeFrame=null; document.getElementById('scene')?.focus({preventScroll:true});
-    try { window.__ieWorldLoop && window.__ieWorldLoop(true); } catch {}
+    const frame = activeFrame; activeFrame = null;
+    if (frame) { try { frame.src = 'about:blank'; } catch (_) {} }
+    if (ov) { ov.remove(); ov = null; }
+    const scene = document.getElementById('scene'); if (scene) scene.focus({ preventScroll: true });
+    try { if (window.__ieWorldLoop) window.__ieWorldLoop(true); } catch (_) {}
   }
   addEventListener('message', e => { if (activeFrame && e.source === activeFrame.contentWindow && e.origin === location.origin && e.data && e.data.type === 'jhios-arcade-close') closeArcade(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ov) closeArcade(); });

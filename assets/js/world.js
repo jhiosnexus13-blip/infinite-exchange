@@ -434,10 +434,15 @@ function makeStick(el) {
   return st;
 }
 const stickL = makeStick(document.getElementById('stickL')), stickR = makeStick(document.getElementById('stickR'));
-const setTouch = on => document.body.classList.toggle('touch', on);
-setTouch(matchMedia('(pointer:coarse)').matches); // a touch-capable laptop is not necessarily using touch
-addEventListener('pointerdown', e => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'); else setTouch(e.pointerType === 'touch'); }, { capture: true, passive: true });
-addEventListener('keydown', () => { if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput('key'); else setTouch(false); }, { capture: true });
+const phoneSticks = () => matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches;
+const setTouch = on => document.body.classList.toggle('touch', !!on);
+setTouch(phoneSticks());
+addEventListener('pointerdown', e => {
+  const touch = e.pointerType === 'touch';
+  if (touch) setTouch(true); else if (e.pointerType === 'mouse' || e.pointerType === 'pen') setTouch(false);
+  if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput(touch ? 'touch' : (e.pointerType === 'mouse' || e.pointerType === 'pen' ? 'key' : window.__ieInput.kind));
+}, { capture: true, passive: true });
+addEventListener('keydown', () => { setTouch(false); if (window.__ieInput && window.__ieInput.setInput) window.__ieInput.setInput('key'); }, { capture: true });
 
 /* ---------- raycast: tap a hologram to play its lane (GoldBot opens its link) ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -527,8 +532,8 @@ if (/[?&]dbg=1/.test(location.search)) import('./world-diagnostics.js?v=198f').t
   })); window.__ieDiagnostics=diagnostics;
 }).catch(e=>console.warn('diagnostics unavailable',e));
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
-import('./world-v115-ui.js?v=198f').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=198f').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-v115-ui.js?v=199').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
+import('./world-fx.js?v=199').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     coreProgress=m.worldLoadProgress;
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })

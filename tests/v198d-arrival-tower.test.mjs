@@ -19,7 +19,7 @@ test('terrain errors and incomplete collision do not silently present 100%; expl
 });
 test('one themed loader embeds original guide; no incomplete timeout or early navigation',()=>{
  const w=read('assets/js/world-welcome.js'),main=read('assets/js/world.js'),ui=read('assets/js/world-ui.js'),gp=read('assets/js/world-gamepad.js'),html=read('world.html'),gate=read('assets/js/world-load-gate.js');
- assert.equal((html.match(/world-load-gate\.js/g)||[]).length,1);assert.match(html,/world-load-gate\.js\?v=198f/);assert.match(html,/world\.js\?v=198f/);
+ assert.equal((html.match(/world-load-gate\.js/g)||[]).length,1);assert.match(html,/world-load-gate\.js\?v=199/);assert.match(html,/world\.js\?v=199/);
  assert.match(w,/window\.__ieGate\.attachGuide/);assert.doesNotMatch(w,/<progress/);assert.match(w,/if\(!window\.__ieLoadState\?\.ready\)return/);
  assert.match(w,/skipB.disabled=!window\.__ieLoadState\?\.ready/);assert.match(main,/const locked=!!\(window.__worldLoading\|\|window.__welcomeOpen\|\|window.__ieNavLock\)/);
  assert.match(ui,/if\(!window.__ieLoadState\?\.ready\)return/);assert.match(gp,/window.__worldLoading&&/);
