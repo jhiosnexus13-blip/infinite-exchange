@@ -118,3 +118,87 @@ test('a failed marker write does not count the same visit twice after the pendin
   assert.equal(again.status, 'credited');
   assert.equal(again.total, 1);
 });
+
+test('an unresolved receipt survives a long outage and later visitors', async () => {
+  const { countVisitor } = await import('../netlify/functions/visitors.mjs?outage');
+  const s = fakeStore();
+  const real = s.setJSON.bind(s);
+  const vid = 'outagevid0001';
+  const fail = new Set([vid]);
+  s.setJSON = async (k, val, opts) => {
+    if (fail.has(String(k).slice(2)) && val && val.state === 'credited') throw new Error('marker write failed');
+    return real(k, val, opts);
+  };
+  const first = await countVisitor(s, vid, 1000);
+  assert.equal(first.status, 'busy');
+  assert.equal(first.total, 1);
+  for (let i = 0; i < 64; i++) {
+    const id = `v${i.toString(36).padStart(11, '0')}`;
+    const row = await countVisitor(s, id, 2000 + i);
+    assert.equal(row.status, 'counted');
+  }
+  const mid = await s.get('total', { type: 'json' });
+  assert.equal(mid.n, 65);
+  assert.ok(mid.open.includes(vid));
+  const retry = await countVisitor(s, vid, 1000 + 86400000);
+  assert.equal(retry.status, 'busy');
+  assert.equal(retry.total, 65);
+  fail.delete(vid);
+  const done = await countVisitor(s, vid, 1000 + 86400000 + 1000);
+  assert.equal(done.status, 'credited');
+  assert.equal(done.total, 65);
+  const after = await s.get('total', { type: 'json' });
+  assert.equal(after.n, 65);
+  assert.equal(after.open.includes(vid), false);
+});
+
+test('concurrent retries and a stale lease do not count a receipt twice', async () => {
+  const { countVisitor } = await import('../netlify/functions/visitors.mjs?race');
+  const s = fakeStore();
+  const real = s.setJSON.bind(s);
+  const vid = 'racevid000001';
+  let fail = true;
+  s.setJSON = async (k, val, opts) => {
+    if (fail && String(k) === 'v/' + vid && val && val.state === 'credited') throw new Error('marker write failed');
+    return real(k, val, opts);
+  };
+  assert.equal((await countVisitor(s, vid, 1000)).total, 1);
+  fail = false;
+  const [a, b] = await Promise.all([
+    countVisitor(s, vid, 1000 + 60000),
+    countVisitor(s, vid, 1000 + 60000)
+  ]);
+  assert.equal(a.total, 1);
+  assert.equal(b.total, 1);
+  assert.equal((await s.get('total', { type: 'json' })).n, 1);
+
+  const lease = fakeStore();
+  const other = 'leasevid00001';
+  await lease.setJSON('total', { n: 1, seen: [], open: [other] });
+  await lease.setJSON('v/' + other, { state: 'pending', t: 1000 });
+  const [c, d] = await Promise.all([
+    countVisitor(lease, other, 1000 + 120000),
+    countVisitor(lease, other, 1000 + 120000)
+  ]);
+  assert.equal(c.total, 1);
+  assert.equal(d.total, 1);
+  assert.equal((await lease.get('total', { type: 'json' })).n, 1);
+  assert.equal((await lease.get('v/' + other, { type: 'json' })).state, 'credited');
+});
+
+test('a legacy numeric marker is already counted and is not rewritten', async () => {
+  const { countVisitor, claimVisitor } = await import('../netlify/functions/visitors.mjs?legacy');
+  const s = fakeStore();
+  const vid = 'legacyvid0001';
+  await s.setJSON('v/' + vid, 1);
+  await s.setJSON('total', { n: 7 });
+  assert.equal(await claimVisitor(s, vid, 5000), 'credited');
+  const row = await countVisitor(s, vid, 5000);
+  assert.equal(row.status, 'credited');
+  assert.equal(row.total, 7);
+  assert.equal(await s.get('v/' + vid, { type: 'json' }), 1);
+  const again = await countVisitor(s, vid, 5000 + 100000);
+  assert.equal(again.total, 7);
+  assert.equal(await s.get('total', { type: 'json' }).then(t => t.n), 7);
+});
+
