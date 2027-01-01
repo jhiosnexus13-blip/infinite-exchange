@@ -49,7 +49,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__
 canvas.addEventListener('webglcontextrestored', () => { werr('3D context restored'); setTimeout(() => window.__werr && window.__werr(''), 2500); if (window.__glLost >= 2) { try { sessionStorage.setItem('jx-lite', '1'); } catch (_) {} } }, false);
 const capDPR = () => Math.min(window.devicePixelRatio || 1, LOW ? 1 : (coarse || LITE) ? 1.5 : 2);
 renderer.setPixelRatio(capDPR());
-const scene = new THREE.Scene(); if (/[?&]dbg=1/.test(location.search)) window.__ieS = scene;
+const scene = new THREE.Scene(); window.__ieS = scene;
 scene.background = new THREE.Color(0x050607);
 scene.fog = LOW ? null : new THREE.FogExp2(0x03100b, 0.011);
 /* v112: Viper CSS3D stage punch — clear alpha 0 + no scene.background while inside so the iframe shows through */
@@ -413,6 +413,7 @@ canvas.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+  if (window.__ieNavLock) return;
   player.yaw -= dx * LOOK_SENS;      // drag right -> turn right
   player.pitch -= dy * LOOK_SENS;    // drag up (dy<0) -> look up
 });
@@ -517,7 +518,7 @@ addEventListener('orientationchange', relayout); if (window.visualViewport) visu
 let updateWorldFX = () => {};
 import('./world-v114-ui.js?v=157').then(m => { try { m.initV114UI(); } catch (e) { console.warn('v114-ui', e); } }).catch(e => console.warn('v114-ui', e));
 import('./world-v115-ui.js?v=195c').then(m => { try { m.initV115UI(); } catch (e) { console.warn('v115-ui', e); } }).catch(e => console.warn('v115-ui', e));
-import('./world-fx.js?v=198-preview').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
+import('./world-fx.js?v=198-load').then(m => { try { m.buildEnvironment({ THREE, scene, camera, player, holos, clickables, labelSprite, canvas, LOW, LITE, reduced, HOLO_OBJS, getPlaying: () => playingLane, renderer });
     updateWorldFX = (t, dt) => { try { m.updateWorldFX(t, dt); } catch (e) { updateWorldFX = () => {}; werr('world fx stopped: ' + (e && e.message)); } };
     Object.defineProperties(window.__world, Object.getOwnPropertyDescriptors(m.worldDebug)); } catch (e) { werr('environment: ' + (e && e.message || e)); } })
   .catch(e => werr('could not load world-fx.js: ' + (e && e.message || e)));
@@ -534,7 +535,9 @@ const MOVE = 7, TURN = 1.8;
 const sm = { mv: 0, st: 0, turn: 0 };
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  window.__ieFrames = (window.__ieFrames || 0) + 1;
   const gp = pad.poll();
+  if (window.__ieNavLock) { keys.clear(); stickL.x = stickL.y = stickR.x = stickR.y = 0; }
   let mv = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) + stickL.y + gp.my;
   let st = (keys.has('sr') ? 1 : 0) - (keys.has('sl') ? 1 : 0) + stickL.x + gp.mx;
   let turn = window.__mapOpen ? 0 : ((keys.has('tr') ? 1 : 0) - (keys.has('tl') ? 1 : 0) + stickR.x + gp.lx);
@@ -560,6 +563,7 @@ function tick() {
   const wantFar = inOffice ? 180 : 120;
   if (indoors) { if (camera.userData._far == null) camera.userData._far = camera.far; if (camera.far !== wantFar) { camera.far = wantFar; camera.near = Math.min(camera.near, 0.1); camera.updateProjectionMatrix(); } }
   else if (camera.userData._far != null) { camera.far = camera.userData._far; camera.userData._far = null; camera.updateProjectionMatrix(); }
+  if (window.__ieNavLock) { mv = 0; st = 0; turn = 0; sm.mv = sm.st = sm.turn = 0; }
   if (window.__mapOpen) { mv = 0; st = 0; } // jump map overlay is up: no walking under it
   window.__footY = player.pos.y - 1.7; // v63: collide() uses it for height-banded solids (bridge decks / embankments)
   { const dx = (fwd.x * mv + right.x * st) * SPD * dt, dz = (fwd.z * mv + right.z * st) * SPD * dt, C = window.__collide, px = player.pos.x, pz = player.pos.z;
@@ -589,6 +593,7 @@ function tick() {
   try { if (!(renderer.xr && renderer.xr.isPresenting)) window.__css3dRender && window.__css3dRender(camera); } catch (_) {}
   if (!window.__worldReady) { window.__worldReady = true; document.documentElement.dataset.world = 'ok'; }
 }
+window.__iePrewarm = () => { try { renderer.compile(scene, camera); } catch (e) {} };
 renderer.setAnimationLoop(tick);
 document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden ? null : tick));
 /* v194: pause the world loop while the full-screen arcade overlay is open */
