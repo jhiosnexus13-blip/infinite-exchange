@@ -2,8 +2,8 @@
    POST /api/presence { sid, x, z, h }  -> { count, others: [[x, z, h, tag], ...] }  (h = heading in rad, tag = short one-way hash of the sid, for smoothing only)   (count = other visitors seen in the last 20 s)
    Privacy: sid is a random id the page makes per tab (not a cookie, not linked to anything); x/z are rounded 3D-world
    coordinates only. No names, IP addresses, user agents or real-world location are stored. One small blob per session
-   in store "jhios-presence", pruned once stale (> 20 s). Max 50 positions returned; body capped at 200 bytes. */
-import { getStore } from '@netlify/blobs';
+   in store "jhios-presence" (production) or "jhios-presence-test" (preview/branch/dev). Pruned once stale (> 20 s). Max 50 positions returned; body capped at 200 bytes. */
+import { openStore } from '../lib/store-lib.mjs';
 
 const STALE_MS = 20000, MAX_OUT = 50, MAX_SCAN = 120;
 const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -20,7 +20,8 @@ export default async (req) => {
   const x = Math.round(Math.max(-5000, Math.min(5000, Number(b.x) || 0))), z = Math.round(Math.max(-5000, Math.min(5000, Number(b.z) || 0)));
   const h = Math.round((Number(b.h) || 0) * 10) / 10;
   const g = typeof b.g === 'string' ? b.g.slice(0, 8).replace(/[^A-Za-z0-9]/g, '') : '';
-  const store = getStore('jhios-presence'), now = Date.now();
+  const store = openStore('jhios-presence'); if (!store) return json({ error: 'storage unavailable', retry: true }, 503);
+  const now = Date.now();
   await store.setJSON('s/' + sid, { x, z, h, t: now, g });
   const { blobs } = await store.list({ prefix: 's/' });
   const keys = blobs.map(k => k.key).filter(k => k !== 's/' + sid).slice(0, MAX_SCAN);

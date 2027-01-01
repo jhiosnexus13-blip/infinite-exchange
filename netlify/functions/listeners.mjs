@@ -4,8 +4,8 @@
    Privacy: only the 2-letter country code from Netlify's geo data is used. No IP address,
    user agent or track-per-person data is stored. Rate limit: a 30-minute cookie (jx_l) per
    browser session; plays inside that window are not re-counted, plus a per-country
-   sanity cap per minute. Storage: Netlify Blobs store "jhios-listeners". */
-import { getStore } from '@netlify/blobs';
+   sanity cap per minute. Storage: Netlify Blobs "jhios-listeners" in production, "jhios-listeners-test" on every other context. */
+import { openStore } from '../lib/store-lib.mjs';
 
 const WINDOW_S = 30 * 60;
 const MAX_PER_COUNTRY_PER_MIN = 120;
@@ -13,7 +13,8 @@ const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(bod
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 
 export default async (req, context) => {
-  const store = getStore({ name: 'jhios-listeners', consistency: 'strong' });
+  const store = openStore('jhios-listeners');
+  if (!store) return json({ error: 'storage unavailable', retry: true }, 503);
   const url = new URL(req.url);
 
   if (req.method === 'GET') {

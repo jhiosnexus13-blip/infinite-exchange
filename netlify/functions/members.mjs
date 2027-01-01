@@ -3,14 +3,17 @@
    Stores in Blobs. Does not email on every signup (avoids flooding).
    GET /api/members (with a simple key later) can list them.
 */
-import { getStore } from '@netlify/blobs';
+import { createHash } from 'node:crypto';
+import { openStore } from '../lib/store-lib.mjs';
 
 const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-const storeFor = () => getStore({ name: process.env.CONTEXT === 'production' ? 'jhios-members' : 'jhios-members-test', consistency: 'strong' });
+export const memberKey = email => 'm/' + createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex').slice(0, 24);
+const storeFor = () => openStore('jhios-members');
 
 export default async (req) => {
   const store = storeFor();
+  if (!store) return json({ error: 'storage unavailable', retry: true }, 503);
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
   const url = new URL(req.url), origin = req.headers.get('origin');
   if (origin && new URL(origin).host !== url.host) return json({ error: 'forbidden' }, 403);
@@ -20,8 +23,10 @@ export default async (req) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'bad email' }, 400);
   const name = String(b.name || '').trim().slice(0, 60);
   const message = String(b.message || '').trim().slice(0, 200);
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  await store.setJSON('m/' + id, { id, email, name, message, t: Date.now() });
+  const key = memberKey(email);
+  const existing = await store.get(key, { type: 'json' });
+  if (existing && existing.email === email) return json({ ok: true, already: true });
+  await store.setJSON(key, { id: key.slice(2), email, name, message, t: existing && existing.t || Date.now() });
   return json({ ok: true });
 };
 

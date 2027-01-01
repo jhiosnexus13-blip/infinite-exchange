@@ -61,12 +61,16 @@ ${touch || small ? li('📱', `On a phone, landscape gives you more room.${lite 
   const enter = () => { if(!window.__ieLoadState?.ready)return; unlock(); off = el.querySelector('.wwel-off').checked; try { off ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (_) {} hide(); hideHint(); ctlHint(); };
   el.querySelector('.wwel-skip').addEventListener('click', () => enter()); // v69: visible skip (Escape already fail-opens); email stays optional
   const skipB = el.querySelector('.wwel-skip'); const syncSkip = () => { skipB.style.display = member ? 'none' : ''; skipB.disabled=!window.__ieLoadState?.ready; }; syncSkip();
+  let signing = false;
   el.querySelector('.wwel-go').addEventListener('click', async () => { if(!window.__ieLoadState?.ready)return; if (member) return enter(); if (!okEmail()) { err.textContent = 'Enter a valid email to enter.'; return; }
-    goBtn.disabled = true; goBtn.textContent = 'SIGNING UP…';
+    if (signing) return; signing = true; goBtn.disabled = true; goBtn.textContent = 'SIGNING UP…';
     try { const r = await fetch('/api/members', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em.value.trim(), name: form.name.value.trim() }) });
-      if (r.status === 400) { err.textContent = 'That email does not look right.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; } if (!r.ok) throw 0; }
-    catch (_) { if (++fails < 2) { err.textContent = 'Could not reach the sign-up server. Try again.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; } } // after 2 server failures let them in rather than lock everyone out
-    member = true; try { localStorage.setItem(MK, '1'); } catch (_) {} goBtn.textContent = 'ENTER THE WORLD'; sync(); enter(); });
+      let body = null; try { body = await r.json(); } catch (_) {}
+      if (r.status === 400) { err.textContent = 'That email does not look right.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; }
+      if (!r.ok || !body || body.ok !== true) { err.textContent = 'Could not save the sign-up. Try again, or skip.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; }
+      member = true; try { localStorage.setItem(MK, '1'); } catch (_) {} goBtn.textContent = 'ENTER THE WORLD'; sync(); enter(); }
+    catch (_) { err.textContent = 'Could not reach the sign-up server. Try again, or skip.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); }
+    finally { signing = false; } });
   el.addEventListener('keydown', e => { if (e.key === 'Escape') { if (member) hide(); else enter(); } e.stopPropagation(); }); // v70: Escape always fail-opens
   for (const n of [el, help]) n.addEventListener('pointerdown', e => e.stopPropagation());
   const helpBox = document.createElement('div'); helpBox.id = 'whelp-box'; helpBox.className = 'wwel'; helpBox.hidden = true; helpBox.setAttribute('role', 'dialog'); helpBox.setAttribute('aria-modal', 'true');
