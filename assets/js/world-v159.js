@@ -1,3 +1,4 @@
+import {grassSurface,metricSurfaceUV} from './world-surface-palette.js?v=198f';
 /* v159 (13 Dec 2026, preview only). Greens and pitches from OSM footprints.
    Beaconsfield, the Wellesley / Sandown cluster (Great Yarmouth Town FC pitch,
    East Stand area, athletics runways), Barnard Bridge playing field, Charter
@@ -5,7 +6,7 @@
    polygon. A halfway line and a 9.15 m centre circle are drawn only on clean
    four-sided soccer pitches; penalty boxes are not invented.
    IE_V159=false removes this pass. Does not touch the viewpoint room. */
-export function initV159({ T, S, warp, LITE }) {
+export function initV159({ T, S, warp, LITE, fx }) {
   const info = { pitches: 0, grounds: 0, errs: [] }; window.__fx159 = info;
   if (window.IE_V159 === false) { info.off = true; return { info, update() {} }; }
   const grp = new T.Group(); grp.name = 'v159-greens'; S.add(grp);
@@ -14,8 +15,11 @@ export function initV159({ T, S, warp, LITE }) {
   const COL = { ground: 0x4c7836, soccer: 0x3e8a34, infield: 0x467832, tartan: 0x8c342c, sand: 0xcbb48a, line: 0xf3f4ee };
   const mat = (hex, off) => new T.MeshStandardMaterial({ color: hex, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
   const M = { ground: mat(COL.ground, -1), soccer: mat(COL.soccer, -2), infield: mat(COL.infield, -2), tartan: mat(COL.tartan, -3), sand: mat(COL.sand, -3), line: mat(COL.line, -6) };
+  grassSurface(T,fx,M.ground,0xc9d2bf,LITE);grassSurface(T,fx,M.soccer,0xb7cba8,LITE);grassSurface(T,fx,M.infield,0xc2cbad,LITE);
   const meshes = [];
   function snap(m) {
+    if(m.userData.terrainConformed)return;
+    if(m.userData.absoluteSurface&&fx.earth?.conformSurface){const aligned=fx.earth.conformSurface(m.geometry,m.userData.lift);if(aligned){m.geometry.dispose();m.geometry=aligned;m.position.y=0;m.userData.terrainConformed=true;return;}}
     const s = m.userData.samples; let y = 0;
     for (const [x, z] of s) y += gAt(x, z);
     m.position.y = y / s.length + m.userData.lift;
@@ -25,7 +29,9 @@ export function initV159({ T, S, warp, LITE }) {
     let g = new T.ShapeGeometry(sh);
     if (!g.index || g.index.count < 3) { const r = pts.slice().reverse(); const sh2 = new T.Shape(r.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); })); g.dispose(); g = new T.ShapeGeometry(sh2); }
     g.rotateX(Math.PI / 2);
-    const m = new T.Mesh(g, M[key]);
+    metricSurfaceUV(T,g,key==='soccer'?10:5);
+    const m = new T.Mesh(g, M[key]);m.userData.absoluteSurface=true;
+    m.name='v159-surface-'+key;
     m.userData.samples = pts.filter((_, i) => i % 3 === 0).slice(0, 8).map(([e, n]) => W(e, n));
     if (!m.userData.samples.length) m.userData.samples = [W(pts[0][0], pts[0][1])];
     m.userData.lift = lift;
@@ -73,7 +79,7 @@ export function initV159({ T, S, warp, LITE }) {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(linePos, 3));
       g.setIndex(lineIdx);
-      const m = new T.Mesh(g, M.line);
+      const m = new T.Mesh(g, M.line);m.userData.absoluteSurface=true;
       const sample = [];
       for (let i = 0; i < linePos.length && sample.length < 12; i += 30) sample.push([linePos[i], linePos[i + 2]]);
       m.userData.samples = sample.length ? sample : [[linePos[0], linePos[2]]];
@@ -82,6 +88,6 @@ export function initV159({ T, S, warp, LITE }) {
     info.ready = true;
   }
   fetch('/assets/data/v159-greens.json?v=160').then(r => r.json()).then(build).catch(e => { info.errs.push(String(e)); });
-  let snaps = 0;
-  return { info, update() { if (!info.ready || snaps > 8) return; snaps++; for (const m of meshes) snap(m); } };
+  let last=-Infinity,done=false;
+  return { info, update(t) { if(!info.ready||done||t-last<1)return;last=t;for(const m of meshes)snap(m);if(fx.earth?.info?.terrain)done=true; } };
 }

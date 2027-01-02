@@ -25,14 +25,14 @@ body.touch .player button{min-width:44px!important;min-height:44px!important;wid
 body.touch .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
 body.touch .wmin.solo{right:6px!important}
 body.touch .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
-body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+body.touch #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 6.85rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
 /* Keep chat + mic (.wsoc) and JUMP button on the mobile main screen, clear of minimap and sticks */
-body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 9.1rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+body.touch .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.25rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
   #v181hud{top:calc(env(safe-area-inset-top) + 15.6rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
 body.touch .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
 #v188-jump-btn{display:none;position:fixed;left:calc(.5rem + env(safe-area-inset-left) + 6.4rem);top:calc(env(safe-area-inset-top) + 6.35rem);z-index:55;min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #00e5ff;background:rgba(0,14,18,.92);color:#dffcff;font:700 .76rem ui-monospace,monospace;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 10px rgba(0,229,255,.28);touch-action:manipulation}
 body.touch #v188-jump-btn{display:inline-flex;align-items:center;justify-content:center}
-#v188-map-lbl{position:fixed;z-index:56;top:calc(env(safe-area-inset-top) + 5.75rem);right:calc(.5rem + env(safe-area-inset-right));padding:2px 7px;border-radius:6px;background:rgba(0,12,16,.86);border:1px solid #00e5ff88;color:#dffcff;font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
+#v188-map-lbl{position:fixed;z-index:56;top:calc(env(safe-area-inset-top) + 5.55rem);right:calc(.5rem + env(safe-area-inset-right));padding:2px 7px;border-radius:6px;background:rgba(0,12,16,.86);border:1px solid #00e5ff88;color:#dffcff;font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.1em;pointer-events:none}
 body:not(.touch) #v188-map-lbl{top:114px;right:12px}
 /* SECONDARY CONTROLS: hidden on the free canvas; they live inside #v115panel */
 body.touch #wlite,
@@ -75,8 +75,8 @@ body.touch #v115panel #v66op{justify-content:center}
 #v115panel .v115x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:8px;
   border:1px solid #00ff9d88;background:transparent;color:#dfffe8;font:700 1.1rem/1 sans-serif;cursor:pointer}
 /* minimap owns the top-right — nothing else sits there */
-body.touch #minimap{top:calc(.5rem + env(safe-area-inset-top))!important;right:calc(.5rem + env(safe-area-inset-right))!important;
-  width:96px!important;height:96px!important;z-index:40!important}
+body.touch #minimap{top:calc(.4rem + env(safe-area-inset-top))!important;right:calc(.5rem + env(safe-area-inset-right))!important;
+  width:72px!important;height:72px!important;z-index:40!important}
 /* chat / train-stops menus: upper band, not centre, not stick gutters, not over minimap */
 body.touch .wchat{top:calc(env(safe-area-inset-top) + 6.2rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;
   right:auto!important;bottom:auto!important;width:min(300px,calc(100vw - 8rem))!important;
@@ -121,19 +121,27 @@ body.touch #v147gfx{display:block}
   .wmin{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;right:54px!important}
   .wmin.solo{right:6px!important}
   .mh-btn{top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left))!important;bottom:auto!important;min-height:44px!important;min-width:44px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:55!important}
-  #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 7.25rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
-  .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.75rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
+  #v187-tag{bottom:auto!important;top:calc(env(safe-area-inset-top) + 6.85rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important;z-index:62!important}
+  .wsoc{display:flex!important;position:fixed!important;right:calc(.5rem + env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top) + 8.25rem)!important;bottom:auto!important;left:auto!important;flex-direction:column!important;gap:6px!important;z-index:55!important}
   .wsoc button{min-width:44px!important;min-height:44px!important;padding:0 12px!important}
   #v188-jump-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;left:calc(.5rem + env(safe-area-inset-left) + 5.9rem)!important}
-  #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.75rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
-  #v188-amb-hud{display:flex!important;top:calc(env(safe-area-inset-top) + 6.35rem)!important;left:calc(.5rem + env(safe-area-inset-left) + 10.5rem)!important;padding:0 2px!important;min-height:44px!important;border-radius:22px!important;gap:4px!important}
-  #v188-amb-hud .amb-btn{min-height:44px!important;min-width:44px!important;padding:0 12px!important;font-size:11px!important;border-radius:22px!important}
-  #v188-amb-hud .amb-rng,#v188-amb-hud .amb-pct{display:none!important}
+  #v188-map-lbl{top:calc(env(safe-area-inset-top) + 5.55rem)!important;right:calc(.5rem + env(safe-area-inset-right))!important}
+  #minimap{top:calc(.4rem + env(safe-area-inset-top))!important;width:72px!important;height:72px!important}
+  /* Narrow view gets a compact title and exactly one ambience control, in MENU.
+     The menu contains #wlite / #v188-amb-menu with the same on/off and volume state. */
+  #ptoggle{width:8rem;max-width:8rem;padding:0 .35rem!important;font-size:.72rem;white-space:nowrap}
+  body.world .hud{left:calc(8.7rem + env(safe-area-inset-left))!important;right:calc(6.7rem + env(safe-area-inset-right))!important;transform:none!important;max-width:none!important;align-items:flex-start!important}
+  body.world .hud .hudbrand{font-size:0!important;max-width:100%;overflow:hidden;white-space:nowrap;padding:0 2px!important}
+  body.world .hud .hudbrand::after{content:"← JHIOS";font-size:.66rem;letter-spacing:.01em}
+  #v188-amb-hud{display:none!important}
+  #v115panel #wlite{position:static!important;inset:auto!important;max-width:100%!important;width:100%!important;transform:none!important;display:flex!important;flex-wrap:wrap}
+  #v115panel #v188-amb-menu{display:flex!important;flex-wrap:wrap}
+
 }
 `;
   document.head.appendChild(css);
 
-  const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches || innerWidth <= 480;
+  const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches || innerWidth <= 640;
   if (!document.getElementById('v115btn')) {
     const btn = document.createElement('button');
     btn.id = 'v115btn'; btn.type = 'button'; btn.textContent = 'MENU';
@@ -174,7 +182,7 @@ body.touch #v147gfx{display:block}
     /* v118: desktop layout for the GRAPHICS switcher — compact, top-left under PLAYLISTS, so it no longer
        covers the operator chip / STOPS along the bottom-left */
     const dcss = document.createElement('style'); dcss.id = 'v118-desk';
-    dcss.textContent = `body:not(.touch) #wlite{position:fixed!important;left:.6rem!important;top:3.4rem!important;bottom:auto!important;right:auto!important;
+    dcss.textContent = `body:not(.touch) #wlite:not(#v115panel #wlite){position:fixed!important;left:.6rem!important;top:3.4rem!important;bottom:auto!important;right:auto!important;
   transform:none!important;max-width:262px!important;z-index:30!important;padding:4px!important}
 body:not(.touch) #wlite button[data-gfx]{min-height:28px!important;min-width:0!important;padding:3px 8px!important;font-size:.7rem!important}
 body:not(.touch) #wlite .v116tip{display:none}`;
@@ -200,6 +208,7 @@ body:not(.touch) #wlite .v116tip{display:none}`;
       g.addEventListener('click', e => { e.stopPropagation(); open(); panel.scrollTop = 0; }); document.body.appendChild(g); sync(); setInterval(sync, 1500); }
     place(); gather();
     addEventListener('resize', place);
+    addEventListener('ie-input-change', place);
     /* late-created widgets (weather, operator, train, chat) */
     const mo = new MutationObserver(() => { disableV114(); if (!panel.hidden) gather(); });
     mo.observe(document.body, { childList: true, subtree: true });

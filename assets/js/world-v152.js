@@ -52,30 +52,28 @@ export function initV152({ T, S, warp, fx, LITE }) {
       m.tri(lw(0, 0, CEIL), lw(b[0], b[1], CEIL), lw(a[0], a[1], CEIL), 0x2b2a2c); }
     /* window band on each side: inner wall at r ~ APO. skirting dark red 0..0.55, windows 0.55..3.95, cream above */
     const RED = 0x6e1f24, CREAM = 0xe6dcc2, WHITE = 0xf3f1ea;
-    const SK = FLOOR + 0.55, WT = FLOOR + 3.95;
+    const SK = D0 + 0.9, WT = D1 - 0.35; // align with the existing exterior sill and head rail
+    const FACE = DR * Math.cos(Math.PI / 8) - 0.04;
     for (let i = 0; i < 8; i++) {
       const a = oct(1, i), b = oct(1, i + 1); const tm = R8 + (i + 0.5) / 8 * Math.PI * 2; const nx = Math.cos(tm), nz = Math.sin(tm); /* outward normal of the side */
-      const tx = -nz, tz = nx; const half = APO * Math.tan(Math.PI / 8);
-      const P = (u, d, y) => lw(nx * (APO - d) + tx * u, nz * (APO - d) + tz * u, y); /* u along side, d inward */
+      const tx = -nz, tz = nx; const half = FACE * Math.tan(Math.PI / 8);
+      const P = (u, d, y) => lw(nx * (FACE - d) + tx * u, nz * (FACE - d) + tz * u, y); /* u along side, d inward */
       const yaw = Math.atan2(tz, tx) * 0 + Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
       const seg = (u0, u1, y0, y1, d, hex) => { m.quad(P(u0, d, y0), P(u1, d, y0), P(u1, d, y1), P(u0, d, y1), hex); };
       seg(-half, half, FLOOR, SK, 0.0, RED);            /* skirting */
       seg(-half, half, WT, CEIL, 0.0, CREAM);           /* cream band above */
-      /* frames: white surround + 3 panes per side (2 vertical mullions) + one horizontal transom */
-      const fw = 0.12, NP = 3, pw = (2 * half) / NP;
-      seg(-half, -half + 0.22, SK, WT, 0.02, WHITE); seg(half - 0.22, half, SK, WT, 0.02, WHITE);
-      seg(-half, half, SK, SK + 0.1, 0.02, WHITE); seg(-half, half, WT - 0.1, WT, 0.02, WHITE);
-      for (let k = 1; k < NP; k++) { const u = -half + k * pw; seg(u - 0.06, u + 0.06, SK, WT, 0.02, WHITE); }
-      const mid = SK + (WT - SK) * 0.62; seg(-half, half, mid - 0.05, mid + 0.05, 0.02, WHITE);
-      /* glass panes (transparent) */
-      for (let k = 0; k < NP; k++) { const u0 = -half + k * pw + 0.06, u1 = -half + (k + 1) * pw - 0.06; gl.quad(P(u0, 0.0, SK + 0.1), P(u1, 0.0, SK + 0.1), P(u1, 0.0, WT - 0.1), P(u0, 0.0, WT - 0.1), 0xffffff); }
-      /* corner posts */
-      const cp = oct(APO / Math.cos(Math.PI / 8) - 0.02, i); lbox(m, cp[0] * 0.985, cp[1] * 0.985, 0.16, 0.16, tm, FLOOR, CEIL, WHITE);
-      /* white inner linings over the exterior blue mullions (corners + two per side) so the frames read white from inside */
-      const rr = DR * Math.cos(Math.PI / 8) - 0.02;
-      for (const f of [-1, 0, 1]) { const u = f * (2 * half) / 3; const q = [nx * rr + tx * u, nz * rr + tz * u]; lbox(m, q[0] - nx * 0.36, q[1] - nz * 0.36, 0.05, f === 0 ? 0.36 : 0.4, Math.atan2(tz, tx), FLOOR, D1 - 0.02, WHITE); }
-      /* CCTV sticker on one pane of every other side */
-      if (i % 2 === 0) { const u = -half + pw * 1.5; const q = P(u, 0.03, SK + 1.25); const fc = [-nx, -nz]; sign('THIS VIEWING TOWER IS|MONITORED BY CCTV', 0.62, 0.3, q[0], q[1], q[2], fc, '#f4f4f0', '#222222', 0.34); }
+      // The outer v146 shell already owns the corner and vertical mullions. Do not
+      // build a second inner grid, transom or misplaced full-height linings.
+      // Clear continuous glazing behind the exterior frame; original sill and head rail remain.
+      gl.quad(P(-half, 0, SK), P(half, 0, SK), P(half, 0, WT), P(-half, 0, WT), 0xffffff);
+      // Maintain the three-pane design but slim the eye-level interior mouldings to
+      // 5 cm, in line with the outer construction, rather than another bulky layer.
+      const pitch=2*half/3;
+      for(const u of [-half+pitch,-half+2*pitch])seg(u-.025,u+.025,SK,WT,0.012,WHITE);
+
+      // Keep the CCTV notice, but on the solid band below the glazing rather than at eye height.
+      if (i % 2 === 0) { const q = P(0, 0.025, FLOOR + 0.42); sign('THIS VIEWING TOWER IS|MONITORED BY CCTV', 0.62, 0.3, q[0], q[1], q[2], [-nx, -nz], '#f4f4f0', '#222222', 0.34); }
+
     }
     /* furniture: round wooden tables on dark pedestals + wooden-armed chairs */
     const table = (x, z) => { cyl(m, x, z, 0.62, FLOOR + 0.7, FLOOR + 0.76, 0x7a4e2a); cyl(m, x, z, 0.09, FLOOR + 0.08, FLOOR + 0.7, 0x2a2420, 8); cyl(m, x, z, 0.32, FLOOR, FLOOR + 0.08, 0x2a2420, 10); furn.push([x, z, 0.7]); };
@@ -94,7 +92,7 @@ export function initV152({ T, S, warp, fx, LITE }) {
     cg.strokeStyle = '#8a6a22'; cg.lineWidth = 2; cg.strokeRect(2, 2, 252, 252);
     const tex = new T.CanvasTexture(ct); tex.wrapS = tex.wrapT = T.RepeatWrapping;
     const cm = new T.MeshBasicMaterial({ vertexColors: true, map: tex, side: T.DoubleSide }); shaded.push(cm); addMesh(carpet.build(cm), 'v152-carpet');
-    const gm = new T.MeshBasicMaterial({ vertexColors: true, color: 0xbfe0f2, transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false, fog: false });
+    const gm = new T.MeshBasicMaterial({ vertexColors: true, color: 0xbfe0f2, transparent: true, opacity: 0.045, side: T.DoubleSide, depthWrite: false, fog: false });
     const gmesh = gl.build(gm); if (gmesh) { gmesh.renderOrder = 3; addMesh(gmesh, 'v152-glazing'); }
     info.furniture = furn.length; });
 
@@ -106,7 +104,7 @@ export function initV152({ T, S, warp, fx, LITE }) {
   const portal = (e, n, y, hex, label, to, kind) => { const g = new T.Group(); const p = warp(e, n); g.position.set(p.x, y, p.z);
     const disc = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 0.07, 24), new T.MeshBasicMaterial({ color: hex })); disc.position.y = 0.04; g.add(disc);
     const ring = new T.Mesh(new T.TorusGeometry(1.15, 0.07, 6, 28), new T.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.09; g.add(ring);
-    const col = new T.Mesh(new T.CylinderGeometry(1.05, 1.05, 2.8, 18, 1, true), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false })); col.position.y = 1.45; g.add(col);
+    if (kind !== 'ret') { const col = new T.Mesh(new T.CylinderGeometry(1.05, 1.05, 2.8, 18, 1, true), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false })); col.position.y = 1.45; g.add(col); } // return pads stay low, below the view
     grp.add(g); PORTALS.push({ e, n, y, to, kind, g }); return g; };
   run('portals', () => {
     portal(SEA.e, SEA.n, 0, 0x3de0ff, 'sea', 'room-sea', 'entry'); gnd.push([PORTALS[0].g, 0]);
@@ -116,7 +114,7 @@ export function initV152({ T, S, warp, fx, LITE }) {
     /* signs: posts at the outside portals, wall signs over the return pads */
     const post = (e, n, y, txt, bg) => { const pm = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.4, 6), new T.MeshBasicMaterial({ color: 0x3a3d42 })); const p = warp(e, n + 1.9); pm.position.set(p.x, y + 1.2, p.z); grp.add(pm); const sg = sign(txt, 3.0, 0.7, e, n + 1.9, y + 2.6, [1, 0], bg, '#ffffff'); if (y === 0) { gnd.push([pm, 1.2]); gnd.push([sg, 2.6]); } };
     post(SEA.e, SEA.n, 0, 'VIEWPOINT ROOM ▲|SEAFRONT ENTRANCE', '#0b3550'); post(DECKP[0], DECKP[1], 9.0, 'VIEWPOINT ROOM ▲|CAR PARK DECK', '#0b3550');
-    for (const [lp, txt, bg, z] of [[RET_DECK, 'BACK TO|CAR PARK DECK', '#7a4a00', -1], [RET_SEA, 'BACK TO|SEAFRONT ENTRANCE', '#0b4a3a', 1]]) { const q = L2W(-7.9, z * 2.6); sign(txt, 2.6, 0.9, q[0], q[1], FLOOR + 2.2, [1, 0], bg, '#ffffff', 0.36); }
+    for (const [lp, txt, bg] of [[RET_DECK, 'BACK TO|CAR PARK DECK', '#7a4a00'], [RET_SEA, 'BACK TO|SEAFRONT ENTRANCE', '#0b4a3a']]) { const sg=sign(txt, 1.85, 0.62, lp[0], lp[1], FLOOR + 0.09, [1, 0], bg, '#ffffff', 0.36); sg.rotation.set(-Math.PI/2,0,0); }
     info.portals = PORTALS.length; });
 
   /* walkable floor of the room */

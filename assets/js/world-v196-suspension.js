@@ -23,7 +23,7 @@ export function initV196Suspension(o) {
   /* ---- 1. Land-side historical marker on the River Bure east bank (clear of North Quay road & water) ---- */
   // Approximate historical site just north of the modern Acle New Road Bure crossing (Lawn Ave / North Quay bank)
   const plaquePos = warp(-864, 1040);
-  const clownPos = warp(-884, 1040); // nearer the plaque bank, still in open water
+  const clownPos = warp(-888, 1050); // offset north so the plaque no longer hides the illustration; sampled full/lite river polygons
   const py = Math.max(0.25, groundAt(plaquePos.x, plaquePos.z));
 
   const plaqueGrp = new T.Group();
@@ -213,14 +213,14 @@ export function initV196Suspension(o) {
     st.textContent = [
       '#v196-susp-prompt{position:fixed;left:50%;bottom:calc(31% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9400;display:none;padding:10px 16px;min-height:44px;border-radius:10px;border:1px solid #c8b48c;background:rgba(28,34,40,0.92);color:#f3ead6;font:600 13px/1.2 Georgia,serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.35);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
       '#v196-susp-modal{padding:0;position:fixed;z-index:9500;display:none;flex-direction:column;background:rgba(26,31,37,0.95);color:#f1e8d6;border:1.5px solid #c8b48c;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,0.48);font-family:Georgia,serif;overflow:hidden;box-sizing:border-box;',
-      '  right:max(18px,env(safe-area-inset-right));top:168px;bottom:max(138px,env(safe-area-inset-bottom));width:min(390px,calc(100vw - 36px));max-height:none;}',
-      '@media (max-width:760px){#v196-susp-modal{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:calc(158px + env(safe-area-inset-top));bottom:calc(188px + env(safe-area-inset-bottom));max-height:none;}}',
+      '  left:12px;top:12px;width:calc(100vw - 24px);height:calc(100dvh - 24px);max-height:none;}',
+      'body.v196-susp-reading :is(.hud,#wpanel,#minimap,#wxhud,.wpresence,.wsoc,.wchat,.wchips,#wlite,.stick,.player,#player,.ytbox,.queue,.wcredits,#v66op,#v66act,.wtrain,.wtrain-menu,.wctl70){visibility:hidden!important;pointer-events:none!important;}',
       '#v196-susp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid rgba(200,180,140,0.35);background:rgba(20,25,30,0.7);flex:0 0 auto;}',
       '#v196-susp-titles{display:flex;flex-direction:column;gap:2px;min-width:0;}',
       '#v196-susp-dates{font:600 13px/1.2 Georgia,serif;color:#e6d7b8;letter-spacing:.04em;}',
       '#v196-susp-head h3{margin:0;font:700 15px/1.25 Georgia,serif;color:#f6eedc;}',
       '#v196-susp-close{min-width:44px;min-height:44px;border-radius:8px;border:1px solid rgba(200,180,140,0.55);background:rgba(44,52,60,0.9);color:#f3ead6;font:700 18px/1 sans-serif;cursor:pointer;flex:0 0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
-      '#v196-susp-body{padding:12px 15px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font:400 14px/1.55 Georgia,serif;color:#ece3cf;user-select:text;-webkit-user-select:text;flex:1 1 auto;}',
+      '#v196-susp-body{min-height:0;padding:12px 15px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font:400 14px/1.55 Georgia,serif;color:#ece3cf;user-select:text;-webkit-user-select:text;flex:1 1 auto;}',
       '#v196-susp-body p{margin:0 0 11px;}',
       '#v196-susp-body p:last-child{margin-bottom:0;}'
     ].join('');
@@ -278,8 +278,8 @@ export function initV196Suspension(o) {
 
     // Prevent scrolling/touching inside the panel from moving the 3D camera or player
     const stopEv = (e) => e.stopPropagation();
-    for (const ev of ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'mousedown']) {
-      modal.addEventListener(ev, stopEv, { passive: true });
+    for (const ev of ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'mousedown', 'keydown']) {
+      modal.addEventListener(ev, e => { if (ev === 'keydown' && e.code === 'Escape') { e.preventDefault(); closePanel(); } else if(ev==='keydown'&&e.code==='Tab'&&info.readingMode){e.preventDefault();(document.activeElement===closeBtn?scrollBox:closeBtn).focus();} stopEv(e); }, { passive: ev !== 'keydown' });
     }
 
     modal.appendChild(head);
@@ -292,17 +292,42 @@ export function initV196Suspension(o) {
     return Math.hypot(P.pos.x - plaquePos.x, P.pos.z - plaquePos.z);
   }
 
-  function hideHints() {
-    const hint = document.querySelector('.wctl70');
-    if (hint) hint.style.display = 'none';
-    const help = document.getElementById('whelp-box');
-    if (help) help.hidden = true;
+  // Use actual visible HUD bounds, not guessed phone margins. Where the available space is too small,
+  // enter an intentional reading mode that temporarily removes the HUD (restored on Close/Escape).
+  const hudSelector='.hud,#wpanel,#minimap,#wxhud,.wpresence,.wsoc,.wchat,.wchips,#wlite,.stick,.player,#player,.ytbox,.queue,.wcredits,#v66op,#v66act,.wtrain,.wtrain-menu,.wctl70';
+  let lastLayout=-1;
+  function layoutPanel(){
+    if(!modal||!info.panelOpen)return;
+    const body=document.body;body.classList.remove('v196-susp-reading');
+    const vv=window.visualViewport, left=(vv?.offsetLeft||0)+12, top=(vv?.offsetTop||0)+12,
+      right=(vv?.offsetLeft||0)+(vv?.width||window.innerWidth)-12,bottom=(vv?.offsetTop||0)+(vv?.height||window.innerHeight)-12;
+    const blocks=[];for(const e of document.querySelectorAll(hudSelector)){
+      if(e.hidden||e.closest('[hidden]'))continue;const cs=getComputedStyle(e),r=e.getBoundingClientRect();
+      if(cs.display==='none'||cs.visibility==='hidden'||!r.width||!r.height)continue;
+      if(r.right<=left||r.left>=right||r.bottom<=top||r.top>=bottom)continue;
+      blocks.push({l:r.left-8,r:r.right+8,t:r.top-8,b:r.bottom+8});
+    }
+    const best=findPanelSlot(left,top,right,bottom,blocks);
+    const reading=!best;const r=best||{x:left,y:top,w:right-left,h:bottom-top};
+    body.classList.toggle('v196-susp-reading',reading);modal.setAttribute('aria-modal',String(reading));
+    modal.style.left=r.x+'px';modal.style.top=r.y+'px';modal.style.width=r.w+'px';modal.style.height=r.h+'px';
+    info.readingMode=reading;
   }
+  function findPanelSlot(left,top,right,bottom,blocks){
+    let best=null;const avail=right-left;
+    for(const w of [...new Set([Math.min(390,avail),Math.min(340,avail),Math.min(290,avail)])]){
+      if(w<240)continue;
+      const xs=new Set([left,right-w,(left+right-w)/2]);for(const b of blocks){xs.add(Math.min(right-w,Math.max(left,b.l-w)));xs.add(Math.min(right-w,Math.max(left,b.r)));}
+      for(const x of xs){const spans=blocks.filter(b=>b.r>x&&b.l<x+w).map(b=>[Math.max(top,b.t),Math.min(bottom,b.b)]).filter(b=>b[1]>b[0]).sort((a,b)=>a[0]-b[0]);
+        let y=top;for(const span of [...spans,[bottom,bottom]]){const h=span[0]-y;if(h>=160){const score=w*Math.min(h,550);if(!best||score>best.score)best={x,y,w,h,score};}y=Math.max(y,span[1]);}
+      }
+    }return best;
+  }
+  window.addEventListener('resize',layoutPanel);if(window.visualViewport)window.visualViewport.addEventListener('resize',layoutPanel);
 
   function openPanel() {
     if (info.panelOpen || otherModalOpen()) return;
     buildUI();
-    hideHints();
     lastFocused = document.activeElement;
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch (_) {}
@@ -310,14 +335,14 @@ export function initV196Suspension(o) {
     modal.style.display = 'flex';
     scrollBox.scrollTop = 0;
     if (promptBtn) promptBtn.style.display = 'none';
-    info.panelOpen = true;
+    info.panelOpen = true; layoutPanel();
     setTimeout(() => { try { closeBtn && closeBtn.focus(); } catch (_) {} }, 20);
   }
 
   function closePanel() {
     if (!info.panelOpen) return;
     if (modal) modal.style.display = 'none';
-    info.panelOpen = false;
+    info.panelOpen = false; document.body.classList.remove('v196-susp-reading');
     try {
       const cvEl = document.querySelector('canvas');
       if (cvEl && cvEl.focus) cvEl.focus();
@@ -380,6 +405,7 @@ export function initV196Suspension(o) {
     const d = distToPlaque();
     if (info.panelOpen) {
       if (d > 22) closePanel();
+      else if(t-lastLayout>.5){lastLayout=t;layoutPanel();}
     } else {
       const show = d < 9.5 && !otherModalOpen();
       if (show && !promptBtn) buildUI();

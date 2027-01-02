@@ -242,53 +242,10 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
   /* ---------------- 5. facades: window frames, pitched roofs ---------------- */
-  const frameMat = M(0xf2efe6, 0.7);
-  let facadesDone = false;
-  function facades() {
-    if (facadesDone || gfx() === 'neon') return;
-    const lite = gfx() === 'lite';
-    const cand = [];
-    S.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !o.material || Array.isArray(o.material)) return;
-      if (o.userData.v187) return;
-      const par = o.parent && o.parent.name || '';
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb) return;
-      o.updateWorldMatrix(true, false);
-      const wb = bb.clone().applyMatrix4(o.matrixWorld); const h = wb.max.y - wb.min.y;
-      if (h < 4.5 || h > 16) return;
-      const sx = wb.max.x - wb.min.x, sz = wb.max.z - wb.min.z; if (sx < 5 || sz < 5 || sx > 45 || sz > 45) return;
-      if (/train|bus|wheel|pier|boat|cab|screen/i.test(par + ' ' + o.name)) return;
-      cand.push({ o, wb });
-    });
-    /* window frames: thin white frames on the two long faces, instanced */
-    const spots = [];
-    for (const { o, wb } of cand) {
-      const h = wb.max.y - wb.min.y, floors = Math.max(1, Math.min(4, Math.round(h / 2.7)));
-      const sx = wb.max.x - wb.min.x, sz = wb.max.z - wb.min.z;
-      const alongX = sx >= sz, len = alongX ? sx : sz;
-      const n = Math.max(1, Math.floor(len / 3.2));
-      for (let f = 0; f < floors; f++) for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n, y = wb.min.y + (f + 0.62) * (h / floors) * (floors * 2.7 / h) * 1; const yy = wb.min.y + f * 2.7 + 1.7; if (yy > wb.max.y - 0.6) continue;
-        for (const side of [-1, 1]) {
-          if (alongX) spots.push([wb.min.x + t * sx, yy, side < 0 ? wb.min.z - 0.04 : wb.max.z + 0.04, 0]);
-          else spots.push([side < 0 ? wb.min.x - 0.04 : wb.max.x + 0.04, yy, wb.min.z + t * sz, Math.PI / 2]);
-        }
-      }
-      if (spots.length > (lite ? 2500 : 9000)) break;
-    }
-    if (spots.length) {
-      const fg = new T.Group(); fg.name = 'v187-frames';
-      const parts = [[1.1, 0.08, 0, 0.62], [1.1, 0.08, 0, -0.62], [0.08, 1.32, -0.51, 0], [0.08, 1.32, 0.51, 0], [0.05, 1.24, 0, 0]];
-      const o3 = new T.Object3D();
-      for (const [w, h, dx, dy] of parts) {
-        const im = new T.InstancedMesh(BX, frameMat, spots.length);
-        spots.forEach((s, i) => { o3.position.set(s[0], s[1] + dy, s[2]); o3.rotation.set(0, s[3], 0); o3.scale.set(s[3] ? 0.06 : w, h, s[3] ? w : 0.06); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); });
-        im.castShadow = false; fg.add(im);
-      }
-      root.add(fg); info.frames = spots.length;
-    }
-    facadesDone = true; info.facadeBuildings = cand.length;
-  }
+  // Retire the speculative AABB window-frame generator. It put decorative bars on
+  // globes, bridge decks and tower rooms, and ignored side-piece offsets. The existing
+  // OSM facade skins and authored landmark glazing remain the authoritative geometry.
+  function facades() { info.facadeBuildings = 0; info.frames = 0; }
 
   /* pitched roofs: replace 4-sided pyramid/cone roof caps on houses with tiled pitched roofs of the same footprint */
   let roofsDone = false;
@@ -318,11 +275,14 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
   }
 
   /* ---------------- 6/7. props, trees ---------------- */
-  function roadData() { return fx.v121Data && fx.v121Data.roads; }
+  function roadData() { return (fx.v121PropData || fx.v121Data)?.roads; }
   let propsDone = false;
   function props() {
     if (propsDone) return; const roads = roadData(); if (!roads) return;
-    const lvl = gfx(); if (lvl === 'neon') { propsDone = true; return; }
+    const lvl = gfx(); if (lvl === 'neon') { propsDone = true; info.propStage = 'neon: no road props'; window.__ieLampChanged?.(); return; }
+    // Avoid accepting early OSM prop positions before the building collision grid is complete.
+    if (fx.geo && fx.geo.done === false) { info.propStage = 'waiting for building collision'; return; }
+    info.propStage = 'building';
     const dens = lvl === 'lite' ? 2 : 1;
     const lamps = [], benches = [], bins = [], bollards = [], trees = [];
     /* v190c: fast spatial grids for road-carriageway clearance & prop de-stacking */
@@ -463,6 +423,7 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     const crown = new T.IcosahedronGeometry(1.9, lvl === 'lite' ? 0 : 1); crown.translate(0, 3.9, 0);
     put(crown, M(0x3f6b2a, 0.9), trees, (o, p) => { const s = 0.85 + ((Math.abs(p[0] * 13 + p[1] * 7) % 10) / 25); o.position.set(p[0], gAt(p[0], p[1]), p[1]); o.rotation.set(0, p[0], 0); o.scale.set(s, s * 1.15, s); }, 'v187-crowns');
     propsDone = true; info.props = { lamps: lamps.length, bins: bins.length, bollards: bollards.length, benches: benches.length }; info.trees = trees.length;
+    info.propStage = 'ready'; window.__ieLampChanged?.();
   }
 
   /* ---------------- 7. water ---------------- */
@@ -584,12 +545,23 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     el.style.cssText = 'position:fixed;z-index:62;right:10px;bottom:calc(var(--player-h,64px) + 22px);font:600 11px ui-monospace,monospace;color:#bff8ff;background:rgba(0,10,14,.78);border:1px solid #00e5ff44;padding:3px 8px;border-radius:6px;pointer-events:none';
     document.body.appendChild(el);
   }
-  let fpsAcc = 0, fpsN = 0, lowFor = 0;
-  function autoQuality(dt) {
-    fpsAcc += dt; fpsN++;
-    if (fpsAcc < 3) return;
-    const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; info.fps = Math.round(fps);
-    if (fps < 22) lowFor += 3; else lowFor = 0;
+  // Measure rendered-frame wall time, not the 50 ms capped simulation dt.
+  let fpsAcc=0,fpsN=0,lowFor=0,fpsLast=null;
+  const resetFPS=()=>{fpsLast=null;fpsAcc=fpsN=lowFor=0;info.fps=null;};
+  window.__resetWorldFPS=resetFPS;
+  document.addEventListener('visibilitychange',resetFPS);
+  function autoQuality() {
+    const now=performance.now();
+    if(document.hidden){resetFPS();return;}
+    if(fpsLast===null){fpsLast=now;return;}
+    const gap=(now-fpsLast)/1000;fpsLast=now;
+    // Ignore suspension-like gaps; ordinary very slow rendered frames remain in the measured window.
+    if(gap<=0)return;
+    if(gap>5){resetFPS();fpsLast=now;return;}
+    fpsAcc+=gap;fpsN++;
+    if(fpsAcc<3)return;
+    const secs=fpsAcc,fps=fpsN/secs;fpsAcc=fpsN=0;info.fps=Math.round(fps);
+    if(fps<22)lowFor+=secs;else lowFor=0;
     /* v187b: never change the user's graphics mode. On slow frames only ease the cost inside the mode: shadows off, shorter draw distance. */
     if (lowFor >= 9) { lowFor = 0; const R = fx.renderer;
       if (R && R.shadowMap.enabled) { R.shadowMap.enabled = false; info.autoDrop = 'shadows off'; }
@@ -624,12 +596,22 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     info.checks = out; window.__v187jumpCheck = out;
   }
 
+  // Do not wait for another 2.5 simulated seconds (50 ms dt cap) or the next 6/12/20/32 s timer.
+  // The callback queues once and the original propsDone guard keeps the existing single owner.
+  let propsQueued = false;
+  fx.v187RoadReady = () => {
+    if (propsDone || propsQueued) return;
+    propsQueued = true;
+    setTimeout(() => { propsQueued = false; safe('props', props); }, 0);
+  };
+  if (roadData()) fx.v187RoadReady();
+  else info.propStage = 'waiting for roads';
   let t0 = 0, slow = 0, jumpsFixed = false;
   safe('sky', sky); safe('tag', tag);
   /* jumps + periodic work also run on timers, so they happen even if the frame hook is late */
   const tick = () => { if (!jumpsFixed) { safe('jumps', fixJumps); jumpsFixed = true; } safe('cleanup', cleanup); safe('train', dressTrain); safe('props', props); safe('walkers', makeWalkers); safe('facades', facades); safe('roofs', roofs); safe('water', water); safe('neon', neonGround); safe('ground', groundFallback); safe('wet', wet); safe('shadows', shadows); safe('sun', followSun); safe('manhunt', manhuntCard); safe('hidden', keepHidden); safe('routemap', routeMap); safe('check', jumpCheck); };
   [6000, 12000, 20000, 32000].forEach(ms => setTimeout(tick, ms)); setInterval(() => { safe('cleanup', cleanup); safe('train', dressTrain); }, 4000);
-  return { info, update(t, dt) {
+  return { info, resetFPS, update(t, dt) {
     t0 += dt;
     if (!jumpsFixed && t0 > 2) { safe('jumps', fixJumps); jumpsFixed = true; }
     slow += dt; if (slow > 2.5) { slow = 0;
@@ -656,6 +638,6 @@ export function initV187({ T, S, CAM, P, warp, fx, LITE }) {
     safe('walk', () => stepWalkers(t, dt));
     safe('route', drawRoute);
     safe('blur', () => motionBlur(dt));
-    safe('fps', () => autoQuality(dt));
+    safe('fps', autoQuality);
   } };
 }

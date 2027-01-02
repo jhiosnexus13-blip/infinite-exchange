@@ -1,19 +1,20 @@
+import {grassSurface,metricSurfaceUV} from './world-surface-palette.js?v=198f';
 /* v160 (13 Dec 2026, preview only).
    Racecourse turf between the OSM rails, cemetery lawns with far fewer graves
    and more than one kind of stone, Bure Park, the academy field and the
    ground that joins it toward Fisher Avenue.
    IE_V160=false puts the old packed headstones back and removes this grass.
    Does not touch the viewpoint room. */
-export function initV160({ T, S, warp, LITE }) {
+export function initV160({ T, S, warp, LITE, fx }) {
   const info = { errs: [] }; window.__fx160 = info;
   if (window.IE_V160 === false) { info.off = true; return { info, update() {} }; }
   const grp = new T.Group(); grp.name = 'v160-grounds'; S.add(grp);
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
   const mat = (hex, off) => new T.MeshStandardMaterial({ color: hex, roughness: 0.97, metalness: 0, envMapIntensity: 0.03, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
-  const bureTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#3c7430'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 900; i++) { const x = (Math.sin(i * 12.9898) * 43758.5453) % 1; const y = (Math.sin(i * 78.233) * 43758.5453) % 1; const px = ((x + 1) % 1) * 128, py = ((y + 1) % 1) * 128; g.fillStyle = (i % 3 === 0) ? 'rgba(84,132,58,0.22)' : (i % 3 === 1 ? 'rgba(42,88,34,0.22)' : 'rgba(104,138,68,0.14)'); g.fillRect(px, py, 3 + (i % 5), 2 + (i % 4)); } const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(0.04, 0.04); tx.colorSpace = T.SRGBColorSpace; return tx; })();
-  const bureMat = mat(0xffffff, -2); bureMat.map = bureTex;
-  const GRASS = { track: mat(0x6d9440, -2), infield: mat(0x3f7a32, -3), bure: bureMat, putt: mat(0x4e8638, -3), field: mat(0x3e8a34, -3), fisher: mat(0x468038, -3), yard: mat(0x3a6b30, -2) };
+  const GRASS={track:mat(0xffffff,-2),infield:mat(0xffffff,-3),bure:mat(0xffffff,-2),putt:mat(0xffffff,-3),field:mat(0xffffff,-3),fisher:mat(0xffffff,-3),yard:mat(0xffffff,-2)};
+  const tones={track:0xd5d9bd,infield:0xc6ceb8,bure:0xbcc6b3,putt:0xc5d0b1,field:0xbacfa7,fisher:0xcbd2b5,yard:0xb6c5ad};
+  for(const key in GRASS)grassSurface(T,fx,GRASS[key],tones[key],LITE);
   const snaps = [];
   let waterHoles = [];
   function lay(pts, material, lift, cutWater) {
@@ -31,10 +32,15 @@ export function initV160({ T, S, warp, LITE }) {
     }
     let g = new T.ShapeGeometry(sh);
     if (!g.index || g.index.count < 3) { g.dispose(); const r = pts.slice().reverse(); const sh2 = new T.Shape(r.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); })); g = new T.ShapeGeometry(sh2); }
-    g.rotateX(Math.PI / 2);
-    const m = new T.Mesh(g, material); m.userData.lift = lift; grp.add(m); snaps.push(m); return m;
+    g.rotateX(Math.PI / 2);metricSurfaceUV(T,g,material===GRASS.track?10:5);
+    const m = new T.Mesh(g, material);m.name='v160-surface-'+(Object.keys(GRASS).find(k=>GRASS[k]===material)||'ground'); m.userData.lift = lift; grp.add(m); snaps.push(m); return m;
   }
-  function hug() { for (const m of snaps) { const p = m.geometry.attributes.position, lift = m.userData.lift; for (let i = 0; i < p.count; i++) p.setY(i, gAt(p.getX(i), p.getZ(i)) + lift); p.needsUpdate = true; } }
+  function hug() { for (const m of snaps) {
+    if(m.userData.terrainConformed)continue;
+    const lift=m.userData.lift,aligned=fx.earth?.conformSurface?.(m.geometry,lift);
+    if(aligned){m.geometry.dispose();m.geometry=aligned;m.userData.terrainConformed=true;continue;}
+    const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,gAt(p.getX(i),p.getZ(i))+lift);p.needsUpdate=true;
+  } }
   const dropClose = pts => (pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) ? pts.slice(0, -1) : pts;
   function grassCourse(rc) {
     const outer = dropClose(rc.outer[0]), inner = dropClose(rc.inner[0]);
@@ -128,6 +134,6 @@ export function initV160({ T, S, warp, LITE }) {
     grassNamed(D); hug();
   }).catch(e => info.errs.push('green ' + e));
   fetch(new URL('../data/v147-graves.json?v=161', import.meta.url)).then(r => r.json()).then(D => { planGraves(D); buildGraves(); hug(); }).catch(e => info.errs.push('graves ' + e));
-  let n = 0;
-  return { info, update() { hidePacked(); if (n++ < 10) hug(); } };
+  let last=-Infinity;
+  return { info, update(t) { if(t-last<1)return;last=t;if(!hid)hidePacked();if(snaps.some(m=>!m.userData.terrainConformed))hug(); } };
 }

@@ -1,3 +1,4 @@
+import {getSurfaceTexture} from './world-surface-palette.js?v=198f';
 /* v174: realism pass — real-scale vinish.dev City Bus GLB (CC BY 4.0), 
    ambientCG PBR normals/roughness on roads, grass texture on greens.
    Bus pathing, seat logic, Wherry, viewpoint, murals stay exactly as before.
@@ -7,28 +8,20 @@ export async function initV174({ T, S, warp, fx, P }) {
   window.__fx174 = info;
   if (window.IE_V174 === false) { info.off = true; return { info, update() {} }; }
 
-  const loadTex = (url, srgb = true) => {
-    const t = new T.TextureLoader().load(url);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.colorSpace = srgb ? T.SRGBColorSpace : T.LinearSRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  };
+  const loadTex = (url,srgb=true)=>getSurfaceTexture(T,fx,url,srgb);
 
-  // Upgrade roads with full PBR (normals + roughness) if v121 meshes exist
+  // Generate metric UVs from the canonical world-space surface geometry.
+  const uvOf = (geo, scale) => {
+    const pos = geo.attributes.position; if (!pos) return;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / scale; uv[i * 2 + 1] = pos.getZ(i) / scale; }
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  };
+  // Upgrade roads with full PBR (normals + roughness) after the v121 surface pass is ready
   const upgradeRoads = () => {
     const road = S.getObjectByName('v121-carriageway');
     const pave = S.getObjectByName('v121-pavement');
     if (!road || !pave) return false;
-    const uvOf = (geo, scale) => {
-      const pos = geo.attributes.position; if (!pos) return;
-      const uv = new Float32Array(pos.count * 2);
-      for (let i = 0; i < pos.count; i++) {
-        uv[i * 2] = pos.getX(i) / scale;
-        uv[i * 2 + 1] = pos.getZ(i) / scale;
-      }
-      geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    };
     try {
       uvOf(road.geometry, 8);
       uvOf(pave.geometry, 5);
@@ -53,26 +46,21 @@ export async function initV174({ T, S, warp, fx, P }) {
     } catch (e) { info.roadErr = String(e); return false; }
   };
 
-  // Soft grass on named greens if present
+  // Upgrade only the authoritative OSM grass surface. Other bespoke parks, dunes, pitches and props keep their own material.
   const upgradeGrass = () => {
-    let n = 0;
-    S.traverse(o => {
-      if (o.name && /green|pitch|turf|park|dune|marram/i.test(o.name) && o.material && o.geometry) {
-        try {
-          const gColor = loadTex('/assets/textures/cc0/grass-color.jpg');
-          const gNorm = loadTex('/assets/textures/cc0/grass-normal.jpg', false);
-          const gRough = loadTex('/assets/textures/cc0/grass-rough.jpg', false);
-          gColor.repeat.set(4, 4);
-          o.material = new T.MeshStandardMaterial({
-            map: gColor, normalMap: gNorm, roughnessMap: gRough,
-            roughness: 0.88, metalness: 0
-          });
-          n++;
-        } catch (_) {}
-      }
-    });
-    info.grass = n;
-    return n > 0;
+    const o=S.getObjectByName('fx-osm-grass');
+    if(!o || !o.geometry || !o.material)return false;
+    try {
+      uvOf(o.geometry,5);
+      const gColor=loadTex('/assets/textures/cc0/grass-color.jpg');
+      const gNorm=loadTex('/assets/textures/cc0/grass-normal.jpg',false);
+      const gRough=loadTex('/assets/textures/cc0/grass-rough.jpg',false);
+      const old=o.material;o.material=new T.MeshStandardMaterial({
+        color:0x90b078,map:gColor,normalMap:gNorm,roughnessMap:gRough,roughness:.88,metalness:0,
+        envMapIntensity:.03,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1
+      });
+      if(old&&old.dispose)old.dispose();info.grass=1;return true;
+    }catch(e){info.grassErr=String(e);return false;}
   };
 
   // Swap procedural buses for the real-scale GLB
@@ -122,15 +110,18 @@ export async function initV174({ T, S, warp, fx, P }) {
     });
   };
 
-  // Run upgrades after a short delay so other modules have built the meshes
-  setTimeout(() => {
-    upgradeRoads();
-    upgradeGrass();
-    swapBuses().then(() => { info.done = true; });
-  }, 1800);
-
+  // v121 can wait for terrain/custom structures for up to 25 s. Readiness, not a 1.8 s race, owns texture installation.
+  let surfacesDone=false, lastCheck=0;
+  // Keep the independent legacy bus fallback schedule; v175 normally owns this vehicle.
+  setTimeout(() => { swapBuses(); },1800);
   return {
     info,
-    update() {}
+    update() {
+      if(surfacesDone || performance.now()-lastCheck<500)return;lastCheck=performance.now();
+      if(!fx.v121Info || (!fx.v121Info.ready&&!fx.v121Info.off))return;
+      const roadOK=fx.v121Info.off||upgradeRoads(), grassOK=upgradeGrass();
+      // One material pass after authoritative geometry is ready, avoiding repeated texture allocations.
+      surfacesDone=true;info.done=!!roadOK;info.grassReady=grassOK;
+    }
   };
 }

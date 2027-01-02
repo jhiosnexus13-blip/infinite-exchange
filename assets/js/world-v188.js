@@ -13,6 +13,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { createPedestrianNetwork, routePose } from './world-pedestrian-routes.js?v=198f';
 
 export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   const info = {
@@ -30,7 +31,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 0. Universal Input-Action Layer (Touch / Mouse+Keyboard / Gamepad) ---------------- */
   const ieVehicles = new Map();
   const ieInput = {
-    kind: (document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches) ? 'touch' : 'key',
+    kind: (matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches) ? 'touch' : 'key',
     padStyle: 'xbox',
     get padBrand() { return this.padStyle; },
     _lastTouch: 0,
@@ -38,13 +39,14 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       const next = k || 'key';
       const now = performance.now();
       if (next === 'touch') this._lastTouch = now;
-      else if (next === 'key' && this.kind === 'touch' && (now - this._lastTouch) < 2500) return;
+      const oldKind=this.kind, oldBrand=this.padStyle;
       this.kind = next;
       if (padId) {
         if (/playstation|dualsense|dualshock|054c|ps[345]/i.test(padId)) this.padStyle = 'ps';
         else if (/nintendo|switch|pro controller|joy-con|057e/i.test(padId)) this.padStyle = 'switch';
         else this.padStyle = 'xbox';
       }
+      if(oldKind===this.kind&&oldBrand===this.padStyle)return;
       document.body.dataset.ieInput = this.kind;
       document.body.classList.toggle('touch', this.kind === 'touch');
       dispatchEvent(new CustomEvent('ie-input-change', { detail: { kind: this.kind, padBrand: this.padStyle } }));
@@ -80,9 +82,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   window.__ieInput = ieInput;
   if (Array.isArray(window.__iePendingVehicles)) { for (const [vid, vh] of window.__iePendingVehicles) ieVehicles.set(vid, vh); window.__iePendingVehicles.length = 0; }
   document.body.dataset.ieInput = ieInput.kind;
-  addEventListener('pointerdown', e => ieInput.setInput(e.pointerType === 'touch' ? 'touch' : 'key'), { capture: true, passive: true });
+  // world.js is the sole owner of pointer/key mode selection. Keep Escape handling here.
   addEventListener('keydown', e => {
-    ieInput.setInput('key');
     if (e.code === 'Escape') {
       const ae = document.activeElement;
       if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) {
@@ -808,22 +809,16 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     { key: 'man-suit',     group: 'elder', h: [1.68, 1.78], sx: [0.98, 1.08], sz: [0.98, 1.06], elder: true  },
   ];
 
-  // Fixed pavement patrol loops (all verified clear of roads & buildings)
-  const KEY_LOOPS = [
-    // Market Gates open apron & paved walkways
-    [-512, 444, -496, 444], [-510, 462, -496, 462], [-506, 434, -504, 476], [-494, 438, -494, 468],
-    // Regent Rd clear pedestrian spine (clear of #443/#446)
-    [-485, 386.4, -420, 386.4], [-455, 386.8, -395, 386.8],
-    // Seafront / Britannia Pier clear deck edges (y=1.5, clear of #598) & Marine Parade promenades (off carriageway)
-    [205, 518.5, 305, 518.5, 1.5], [215, 503.5, 295, 503.5, 1.5], [28.5, 480, 25.0, 360], [13.5, 460, 10.5, 320],
-    // Sturdee Avenue pavements (east & west kerb)
-    [-128.0, 2450, -127.6, 2530], [-136.0, 2455, -135.6, 2535], [-139.0, 2436, -148.0, 2425],
-    // Beatty Road / Madden Avenue corner
-    [-217.5, 2555, -217.5, 2635], [-227.0, 2560, -227.0, 2638], [-218.0, 2395, -218.5, 2455],
-    // Newtown Park / Youth Centre & Bure Park
-    [-98, 2396, -62, 2396], [-92, 2418, -68, 2418], [-80, 2270, -42, 2270], [-795, 2836, -772, 2836],
-    // Iron Duke / North Drive pavement
-    [152, 2665, 152, 2720], [140, 2675, 140, 2715],
+  // District seed points, NOT paths. Every actual route is selected from current OSM
+  // pedestrian/pavement data and checked against geometry. The first 16 already span town.
+  const DISTRICT_SEEDS = [
+    [-500,450], [30,510], [-880,430], [-70,-1080], // market, seafront, hall quay, south beach
+    [-550,-2585], [-1480,-3230], [-1550,-2350], [-750,900], // Gorleston, Magdalen, Beccles, Northgate
+    [26,415], [-128,2490], [-800,2836], [165,2650], // promenade, Newtown, Bure Park, North Drive
+    [-340,-2220], [-1600,-580], [-480,4600], [-675,-3000], // South Denes, Gapton, north, Lowestoft Rd
+    [-86,2404], [-218,2570], [-910,850], [-830,310], // youth centre, Beatty, north/south quay
+    [-430,386], [-60,-560], [-450,-3210], [-780,-1585],
+    [-1300,-2810], [-520,1650], [112,2123], [-870,-1935], [-100,740], [-42,2270]
   ];
 
   // Dedicated chatting pairs (e, n, facing angle) & phone idlers
@@ -980,7 +975,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const initY = w.fixY != null ? w.fixY : gAt(w.ax, w.az);
     clone.position.set(w.ax, initY, w.az);
     clone.rotation.y = w.yaw || 0;
-    clone.visible = true;
+    clone.visible = false; // only show after a valid pedestrian placement
     mixer.update(0.016);
     walkGrp.add(clone);
   }
@@ -993,12 +988,11 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     let idx = 0;
 
     // 1. Pavement walkers across diverse adult & older archetypes
-    const walkCount = Math.min(totalWalkers, KEY_LOOPS.length);
+    const walkCount = Math.min(totalWalkers, DISTRICT_SEEDS.length);
     for (let i = 0; i < walkCount; i++) {
-      const lp = KEY_LOOPS[i % KEY_LOOPS.length];
-      const [ae, an, be, bn, fixY] = lp;
+      const [ae, an] = DISTRICT_SEEDS[i];
       const [ax, az] = W(ae, an);
-      const [bx, bz] = W(be, bn);
+      const [bx, bz] = [ax,az];
       const arch = ARCHETYPES[idx % ARCHETYPES.length];
       const baseSp = arch.elder ? (0.72 + (i % 3) * 0.06) : (0.98 + (i % 5) * 0.10);
       const adult = {
@@ -1006,7 +1000,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         kind: 'walk', state: 'walk', stateT: 9.0 + (i % 7) * 2.5,
         arch, targetModel: arch.key, isKid: false,
         obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
-        ax, az, bx, bz, fixY: fixY != null ? fixY : null,
+        ax, az, bx, bz, fixY: null, home: [(ax+bx)/2,(az+bz)/2], needsRoute: true,
         t: (i * 0.23) % 1, dir: i % 2 ? 1 : -1,
         sp: baseSp, ph: i * 1.9
       };
@@ -1022,7 +1016,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
           state: 'walk', stateT: 99,
           arch: kidArch, targetModel: kidKey, isKid: true,
           obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
-          ax, az, bx, bz, fixY: fixY != null ? fixY : null,
+          ax, az, bx, bz, fixY: null,
           t: adult.t, dir: adult.dir, sp: adult.sp, ph: idx * 2.3
         });
       }
@@ -1062,7 +1056,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
       });
     }
     // 4. v193: Player-proximity pavement walker pool (recycled near player so town always feels alive without spawning hundreds)
-    const roamCount = phone ? 10 : LITE ? 14 : 18;
+    const roamCount = phone ? 3 : LITE ? 4 : 6;
     for (let r = 0; r < roamCount; r++) {
       const arch = ARCHETYPES[(idx + r) % ARCHETYPES.length];
       const baseSp = arch.elder ? (0.76 + (r % 3) * 0.06) : (1.02 + (r % 5) * 0.09);
@@ -1071,7 +1065,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         kind: 'walk', roam: true, state: 'walk', stateT: 11.0 + (r % 6) * 2.4,
         arch, targetModel: arch.key, isKid: false,
         obj: null, mixer: null, walkAct: null, idleAct: null, chatAct: null, bones: {},
-        ax: 0, az: 0, bx: 20, bz: 0, fixY: null,
+        ax: 0, az: 0, bx: 0, bz: 0, fixY: null,
         t: (r * 0.19) % 1, dir: r % 2 ? 1 : -1,
         sp: baseSp, ph: r * 2.7, needsRecycle: true
       });
@@ -1127,61 +1121,41 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
 
   let walkClock = 0;
 
-  function snapOffRoad(x, z) {
-    const D = window.__ieFx && window.__ieFx.v121Data;
-    if (!D || !D.roads) return [x, z];
-    let best = null;
-    for (const road of D.roads) {
-      const cls = road[0], width = road[1], pts = road[4];
-      if (cls < 1 || !pts) continue;
-      const hw = width / 2;
-      for (let i = 0; i < pts.length - 2; i += 2) {
-        const ax = pts[i], an = pts[i + 1], bx = pts[i + 2], bn = pts[i + 3];
-        const az = -an, bz = -bn;
-        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-        let t = ((x - ax) * dx + (z - az) * dz) / L2;
-        t = Math.max(0, Math.min(1, t));
-        const px = ax + dx * t, pz = az + dz * t;
-        const d = Math.hypot(x - px, z - pz);
-        if (d < hw + 0.15 && (!best || d < best.d)) best = { d, px, pz, dx, dz, hw, L: Math.sqrt(L2) };
+  let pedestrianNet = null, routeClaims = new Set();
+  const crowdNear = (x,z,w,d=.8) => animWalkers.some(q=>q!==w && q.obj && q.placed &&
+    Math.hypot(q.obj.position.x-x,q.obj.position.z-z)<d);
+  function pedestrianBlocked(x,z,r) {
+    if (fx.waterHit?.(x,-z)) return true;
+    // Use actor ground height, not the PLAYER's global foot height (inside/ride positions differ).
+    if (!fx.COL || !fx.inPoly) return window.__collide?.(x,z,r,true) ?? true;
+    const n=-z, y=gAt(x,z), c=fx.COLC||32, gx=Math.floor(x/c), gz=Math.floor(n/c);
+    for(let ix=gx-1;ix<=gx+1;ix++)for(let iz=gz-1;iz<=gz+1;iz++)
+      for(const b of fx.COL.get(ix+':'+iz)||[]){
+        if(b.ylo!=null&&(y+.3<b.ylo||y-.3>b.yhi))continue;
+        if(x<b.x0-r||x>b.x1+r||n<b.y0-r||n>b.y1+r)continue;
+        if(fx.inPoly(b.p,x,n))return true;
+        for(let i=0;i<8;i++)if(fx.inPoly(b.p,x+Math.cos(i*Math.PI/4)*r,n+Math.sin(i*Math.PI/4)*r))return true;
       }
-    }
-    if (!best) return [x, z];
-    let nx = -best.dz / best.L, nz = best.dx / best.L;
-    const side = ((x - best.px) * nx + (z - best.pz) * nz) >= 0 ? 1 : -1;
-    const off = best.hw + 1.35;
-    return [best.px + nx * side * off, best.pz + nz * side * off];
+    return false;
   }
-
-  function recycleRoamWalker(w, px, pz) {
-    const roads = fx.roads || [];
-    const cands = [];
-    for (let i = 0; i < roads.length; i++) {
-      const road = roads[i];
-      const cls = road[0], width = road[1], pts = road[4];
-      if (cls < 1 || !pts || pts.length < 4) continue;
-      for (let j = 0; j < pts.length - 2; j += 2) {
-        const ax = pts[j], az = -pts[j + 1], bx = pts[j + 2], bz = -pts[j + 3];
-        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
-        const d = Math.hypot(mx - px, mz - pz);
-        if (d >= 26 && d <= 115) {
-          const L = Math.hypot(bx - ax, bz - az);
-          if (L >= 10) cands.push([ax, az, bx, bz, width, L]);
-        }
-      }
-    }
-    if (!cands.length) return false;
-    const pick = cands[(w.idx * 7 + Math.floor(walkClock * 3)) % cands.length];
-    const [ax, az, bx, bz, width, L] = pick;
-    const nx = -(bz - az) / L, nz = (bx - ax) / L;
-    const side = (w.idx % 2 === 0) ? 1 : -1;
-    const off = width * 0.5 + 1.45;
-    const [sax, saz] = snapOffRoad(ax + nx * side * off, az + nz * side * off);
-    const [sbx, sbz] = snapOffRoad(bx + nx * side * off, bz + nz * side * off);
-    w.ax = sax; w.az = saz; w.bx = sbx; w.bz = sbz;
-    w.t = 0.15 + ((w.idx * 0.37) % 0.7);
-    w.dir = (w.idx % 2 === 0) ? 1 : -1;
-    w.curYaw = null; w.snap = null; w.needsRecycle = false;
+  function preparePedestrians(){
+    if(pedestrianNet)return true;
+    if(!fx.v121Data?.roads||fx.geo?.done===false||!fx.COL||!fx.inPoly)return false;
+    // Normal production loads have no window.__ieFx debug export. Use the actual fx input.
+    pedestrianNet=createPedestrianNetwork(fx.v121Data.roads,W,pedestrianBlocked,gAt);
+    info.pedestrianRoutes=pedestrianNet.routes.length;
+    return true;
+  }
+  function assignRoute(w,px,pz){
+    const home=w.roam?[px,pz]:w.home;
+    const view=w.roam&&CAM?CAM.getWorldDirection(new T.Vector3()):null;
+    const occupied=p=>{if(crowdNear(...p,w,5))return true;if(!view)return false;const dx=p[0]-px,dz=p[1]-pz,L=Math.hypot(dx,dz)||1;return (dx*view.x+dz*view.z)/L>.3;};
+    const next=pedestrianNet.choose(home,w.idx,routeClaims,occupied,!!w.roam);
+    if(!next)return false;
+    if(w.route)routeClaims.delete(w.route.id);
+    routeClaims.add(next.id);w.route=next;w.needsRoute=false;w.needsRecycle=false;
+    w.ax=next.a[0];w.az=next.a[1];w.bx=next.b[0];w.bz=next.b[1];
+    w.placed=false;w.curYaw=null;w.t=.18+hashFrac(w.idx+7)*.64;w.dir=w.idx%2?1:-1;
     return true;
   }
 
@@ -1191,19 +1165,25 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
     const show = lvl !== 'neon';
     walkGrp.visible = show;
     if (!show) return;
+    if(!preparePedestrians()){ for(const w of animWalkers)if(w.obj)w.obj.visible=false;return; }
     const px = P && P.pos ? P.pos.x : 0;
     const pz = P && P.pos ? P.pos.z : 0;
     const dStep = Math.min(dt, 0.05);
     walkClock += dStep;
+    let assignments=0, active=0;
 
     for (let i = 0; i < animWalkers.length; i++) {
       const w = animWalkers[i];
       if (!w.obj) continue;
       let x = w.ax, z = w.az, yaw = w.yaw || 0;
       if (w.kind === 'walk') {
-        if (w.roam) {
-          const md = Math.hypot((w.ax + w.bx) * 0.5 - px, (w.az + w.bz) * 0.5 - pz);
-          if (w.needsRecycle || md > 140) recycleRoamWalker(w, px, pz);
+        const far=w.roam&&w.route&&Math.hypot(w.obj.position.x-px,w.obj.position.z-pz)>240;
+        if(!w.route || far){
+          if(assignments<3 && walkClock>=(w.nextRouteTry||0)){
+            assignments++;w.nextRouteTry=walkClock+2+hashFrac(w.idx);
+            assignRoute(w,px,pz);
+          }
+          if(!w.route){w.placed=false;w.obj.visible=false;continue;}
         }
         w.stateT -= dStep;
         if (w.stateT <= 0) {
@@ -1219,15 +1199,28 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
             w.idleAct.crossFadeTo(w.walkAct, 0.4, false);
           }
         }
-        const L = Math.hypot(w.bx - w.ax, w.bz - w.az) || 1;
-        if (w.state === 'walk') {
-          w.t += w.dir * w.sp * dStep / L;
-          if (w.t > 1) { w.t = 1; w.dir = -1; }
-          else if (w.t < 0) { w.t = 0; w.dir = 1; }
+        let oldT=w.t;
+        let pose=routePose(w.route.points,w.t,w.dir);
+        if(w.state==='walk'){
+          w.t += w.dir*w.sp*dStep/pose.length;
+          if(w.t>=1 || w.t<=0){
+            const end=w.t>=1?w.route.points.at(-1):w.route.points[0];
+            // Move to the endpoint first; any continuation begins exactly there.
+            w.t=w.t>=1?1:0;
+            if(oldT===w.t){
+              const next=pedestrianNet.onward(end,w.route.id,w.idx,routeClaims);
+              if(next){routeClaims.delete(w.route.id);routeClaims.add(next.id);w.route=next;w.t=oldT=0;w.dir=1;}
+              else w.dir=-w.dir;
+            }
+          }
         }
-        x = w.ax + (w.bx - w.ax) * w.t;
-        z = w.az + (w.bz - w.az) * w.t;
-        const targetYaw = Math.atan2((w.bx - w.ax) / L * w.dir, (w.bz - w.az) / L * w.dir);
+        pose=routePose(w.route.points,w.t,w.dir);
+        if(w.placed&&crowdNear(pose.x,pose.z,w,.72)){
+          w.t=oldT;pose=routePose(w.route.points,w.t,w.dir);
+          if(w.state==='walk'){w.state='idle_stand';w.stateT=.6+hashFrac(w.idx)*.6;w.idleAct.reset().setEffectiveWeight(1).play();w.walkAct.crossFadeTo(w.idleAct,.2,false);}
+        }
+        x=pose.x;z=pose.z;
+        const targetYaw=pose.yaw;
         if (w.curYaw == null) w.curYaw = targetYaw;
         else {
           let dy = targetYaw - w.curYaw;
@@ -1238,11 +1231,15 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         w.curX = x; w.curZ = z;
       } else if (w.kind === 'kid' && w.parent) {
         const p = w.parent;
+        if(!p.route || !p.placed){w.placed=false;w.obj.visible=false;continue;}
         yaw = p.curYaw || 0;
         const fx = Math.sin(yaw), fz = Math.cos(yaw);
         const rx = fz, rz = -fx;
         x = (p.curX != null ? p.curX : p.ax) + rx * w.sideOff - fx * w.backOff;
         z = (p.curZ != null ? p.curZ : p.az) + rz * w.sideOff - fz * w.backOff;
+        if(!pedestrianNet.safe([x,z])||crowdNear(x,z,w,.48)){
+          x=p.curX-fx*.85;z=p.curZ-fz*.85;
+        }
         const wantWalk = p.state === 'walk';
         if (wantWalk && w.state !== 'walk') {
           w.state = 'walk';
@@ -1255,15 +1252,16 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
       }
       const dist = Math.hypot(x - px, z - pz);
-      w.obj.visible = true;
-      if (w.fixY == null) {
-        if (!w.snap || Math.hypot(x - w.snap.x, z - w.snap.z) > 0.45) { const sn = snapOffRoad(x, z); w.snap = { x, z, ox: sn[0], oz: sn[1] }; }
-        x = w.snap.ox; z = w.snap.oz;
+      // Never spawn or step onto an invalid path. No snap-to-nearest-road artefact.
+      if(!pedestrianNet.safe([x,z]) || (!w.placed && crowdNear(x,z,w,.65))){
+        if(w.kind==='walk'&&w.route){routeClaims.delete(w.route.id);w.route=null;}
+        w.placed=false;w.obj.visible=false;continue;
       }
-      const y = w.fixY != null ? w.fixY : gAt(x, z);
+      w.placed=true;w.obj.visible = dist <= (phone?180:320);active++;
+      const y = gAt(x,z);
       w.obj.position.set(x, y, z);
       w.obj.rotation.y = yaw;
-      if (dist > 320) continue;
+      if (!w.obj.visible) continue;
       w.mixer.update(dStep);
 
       // Subtle natural head turns & idle/phone/chat poses applied after mixer update
@@ -1296,6 +1294,7 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
         }
       }
     }
+    info.pedestrianActive=active;info.pedestrianClaimedRoutes=routeClaims.size;
   }
 
   /* ---------------- 5. Distortion & Floating Artefact Fixes ---------------- */
@@ -1351,8 +1350,8 @@ export function initV188({ T, S, CAM, P, warp, fx, LITE }) {
   /* ---------------- 6. Version badge ---------------- */
   function tagVersion() {
     const el = document.querySelector('#v187-tag, #v150-ver, .v150-ver, #wver');
-    if (el && !/v197/.test(el.textContent || '')) { /* v196h: preview label */
-      el.textContent = (el.textContent || '').replace(/v(18[78]b?|190|195[a-z]?|196[a-z]?)/i, 'v197') || 'v197';
+    if (el && !/v199b-preview/.test(el.textContent || '')) {
+      el.textContent = (el.textContent || '').replace(/v(18[78]b?|190|195[a-z]?|196[a-z]?|197|198[a-z]?(?:-preview)?|199[a-z]?(?:-preview)?)/i, 'v199b-preview') || 'v199b-preview';
     }
   }
 

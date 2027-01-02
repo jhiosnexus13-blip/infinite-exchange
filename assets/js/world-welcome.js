@@ -46,27 +46,31 @@ ${touch || small ? li('📱', `On a phone, landscape gives you more room.${lite 
   let off = false; try { off = localStorage.getItem(KEY) === '1'; } catch (_) {}
   const unlock = () => { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const c = window.__jxAC || (window.__jxAC = new AC()); c.resume && c.resume(); const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (_) {} };
   const show = () => { el.hidden = false; el.querySelector('.wwel-off').checked = off; window.__welcomeOpen = true; setTimeout(() => el.querySelector('.wwel-go').focus(), 50); };
-  const hide = () => { el.hidden = true; window.__welcomeOpen = false; const c = document.getElementById('scene'); c && c.focus({ preventScroll: true }); };
+  const hide = () => { if(!window.__ieLoadState?.ready)return; el.hidden = true; window.__ieGate?.dismissGuide(); window.__welcomeOpen = false; const c = document.getElementById('scene'); c && c.focus({ preventScroll: true }); };
   // v68 email sign-up gate (from main 42e373b): a valid email is required before roaming; posts to /api/members once per browser
   const MK = 'jx-member-ok'; let member = false; try { member = localStorage.getItem(MK) === '1'; } catch (_) {}
   const form = el.querySelector('.wwel-form'), em = form.querySelector('[name=email]'), goBtn = el.querySelector('.wwel-go'), err = el.querySelector('.wwel-err'); let fails = 0;
   const okEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim()) && em.value.length <= 120;
-  const sync = () => { window.__jxGate = !member; el.classList.toggle('gated', !member); form.style.display = member ? 'none' : 'grid'; goBtn.disabled = !member && !okEmail(); };
+  const sync = () => { window.__jxGate = !member; el.classList.toggle('gated', !member); form.style.display = member ? 'none' : 'grid'; goBtn.disabled = !window.__ieLoadState?.ready || (!member && !okEmail()); };
   em.addEventListener('input', () => { err.textContent = ''; sync(); }); form.addEventListener('submit', e => { e.preventDefault(); goBtn.click(); }); sync();
   const ctlHint = () => { try { if (localStorage.getItem('jx-ctl-hint-off72') === '1' || document.querySelector('.wctl70')) return; } catch (_) {}
     const d = document.createElement('div'); d.className = 'wctl70'; d.setAttribute('role', 'note');
     d.style.cssText = 'position:fixed;left:10px;bottom:84px;z-index:40;max-width:260px;padding:.45rem .7rem;border:1px solid #1d6b4b;border-radius:8px;background:rgba(2,22,27,.86);color:#d8fff0;font:12px/1.45 system-ui,sans-serif';
     d.innerHTML = (touch ? '🕹 Left stick moves · drag to look' : '⌨ WASD / arrows move · drag to look') + ' · T or 💬 to chat<br>🗺 ' + (touch ? 'Tap' : 'Click') + ' the minimap (top-right) or press M to open the jump map · ☾ sun / moon button switches day / night<br>🔆 Press F (or ' + (touch ? 'tap' : 'click') + ') near glowing panels to open them<br>❓ The ? button reopens the full guide <button type="button" aria-label="Dismiss controls hint" style="margin-left:.4rem;background:none;border:0;color:#7dffd0;cursor:pointer">✕</button>';
     d.querySelector('button').addEventListener('click', () => { d.remove(); try { localStorage.setItem('jx-ctl-hint-off72', '1'); } catch (_) {} }); document.body.appendChild(d); };
-  const enter = () => { unlock(); off = el.querySelector('.wwel-off').checked; try { off ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (_) {} hide(); hideHint(); ctlHint(); };
+  const enter = () => { if(!window.__ieLoadState?.ready)return; unlock(); off = el.querySelector('.wwel-off').checked; try { off ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (_) {} hide(); hideHint(); ctlHint(); };
   el.querySelector('.wwel-skip').addEventListener('click', () => enter()); // v69: visible skip (Escape already fail-opens); email stays optional
-  const skipB = el.querySelector('.wwel-skip'); const syncSkip = () => { skipB.style.display = member ? 'none' : ''; }; syncSkip();
-  el.querySelector('.wwel-go').addEventListener('click', async () => { if (member) return enter(); if (!okEmail()) { err.textContent = 'Enter a valid email to enter.'; return; }
-    goBtn.disabled = true; goBtn.textContent = 'SIGNING UP…';
+  const skipB = el.querySelector('.wwel-skip'); const syncSkip = () => { skipB.style.display = member ? 'none' : ''; skipB.disabled=!window.__ieLoadState?.ready; }; syncSkip();
+  let signing = false;
+  el.querySelector('.wwel-go').addEventListener('click', async () => { if(!window.__ieLoadState?.ready)return; if (member) return enter(); if (!okEmail()) { err.textContent = 'Enter a valid email to enter.'; return; }
+    if (signing) return; signing = true; goBtn.disabled = true; goBtn.setAttribute('aria-busy', 'true'); goBtn.textContent = 'SIGNING UP…';
     try { const r = await fetch('/api/members', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em.value.trim(), name: form.name.value.trim() }) });
-      if (r.status === 400) { err.textContent = 'That email does not look right.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; } if (!r.ok) throw 0; }
-    catch (_) { if (++fails < 2) { err.textContent = 'Could not reach the sign-up server. Try again.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; } } // after 2 server failures let them in rather than lock everyone out
-    member = true; try { localStorage.setItem(MK, '1'); } catch (_) {} goBtn.textContent = 'ENTER THE WORLD'; sync(); enter(); });
+      let body = null; try { body = await r.json(); } catch (_) {}
+      if (r.status === 400) { err.textContent = 'That email does not look right.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; }
+      if (!r.ok || !body || body.ok !== true) { err.textContent = 'Could not save the sign-up. Try again, or skip.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); return; }
+      member = true; try { localStorage.setItem(MK, '1'); } catch (_) {} goBtn.textContent = 'ENTER THE WORLD'; sync(); enter(); }
+    catch (_) { err.textContent = 'Could not reach the sign-up server. Try again, or skip.'; goBtn.textContent = 'ENTER THE WORLD'; sync(); }
+    finally { signing = false; goBtn.removeAttribute('aria-busy'); } });
   el.addEventListener('keydown', e => { if (e.key === 'Escape') { if (member) hide(); else enter(); } e.stopPropagation(); }); // v70: Escape always fail-opens
   for (const n of [el, help]) n.addEventListener('pointerdown', e => e.stopPropagation());
   const helpBox = document.createElement('div'); helpBox.id = 'whelp-box'; helpBox.className = 'wwel'; helpBox.hidden = true; helpBox.setAttribute('role', 'dialog'); helpBox.setAttribute('aria-modal', 'true');
@@ -83,6 +87,6 @@ ${touch || small ? li('📱', `On a phone, landscape gives you more room.${lite 
   // v42: the ? sits in the weather / day-night row (top right) so it never covers the playlists panel; falls back to its own corner until that row exists
   const dock = () => { const dn = document.getElementById('daynight'); if (!dn) return false; help.classList.add('docked'); dn.parentNode.appendChild(help); return true; };
   const hideHint = () => setTimeout(() => { const h = document.getElementById('hint'); if (h) h.classList.add('gone'); }, 9000); // the welcome screen covers the controls, so the top hint fades out
-  const mount = () => { document.body.append(el, help); let n = 0; const iv = setInterval(() => { if (dock() || ++n > 60) clearInterval(iv); }, 250); if (member && (off || /[?&]nowelcome=1/.test(location.search))) { el.hidden = true; window.__welcomeOpen = false; hideHint(); } else show(); };
+  const mount = () => { document.body.append(help); if(window.__ieGate){window.__ieGate.attachGuide(el,()=>{sync();syncSkip();});}else document.body.append(el); let n = 0; const iv = setInterval(() => { if (dock() || ++n > 60) clearInterval(iv); }, 250); if (off || (member && /[?&]nowelcome=1/.test(location.search))) { el.hidden = true; window.__welcomeOpen = false; hideHint(); window.__ieGate?.dismissGuide(); } else show(); };
   document.body ? mount() : addEventListener('DOMContentLoaded', mount);
 })();

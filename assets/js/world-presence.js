@@ -36,14 +36,23 @@ export function initPresence(o) {
   /* v122: SOLID/REAL visitors were too faint at distance: brighter emissive body, never fogged, plus the glow shell on L1 too.
      IE_V122_FIGS=false restores the v120 materials. */
   const BRIGHT = window.IE_V122_FIGS !== false, shell = () => mk(geo.clone().scale(1.05, 1.02, 1.05), mat);
-  const bodyMat = () => new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
+  const bodyMat = () => new T.ShaderMaterial({ toneMapped: false, fog: false,
+    vertexShader: `varying vec3 vCol; void main(){
+      #ifdef USE_INSTANCING_COLOR
+        vCol = instanceColor;
+      #else
+        vCol = vec3(0.45, 0.78, 0.86);
+      #endif
+      vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vCol; void main(){ gl_FragColor = vec4(vCol, 1.0); }` });
   const setFor = t => SETS[t] || (SETS[t] = t === 0 ? [mk(geo, mat)]
     : t === 1 ? [mk(geo, bodyMat(), true)]
     : [mk(build(true, true), bodyMat(), true)]);
   let DET = tierNow(), meshes = setFor(DET), mesh = meshes[0];
   const PAL = [0x5f8fd8, 0xd8566a, 0x6fbf6a, 0xe8e2d4, 0x9a7ad8, 0xf08a4a, 0x5ac8e8, 0xf0d050, 0x6fe8f0, 0xff8fc8], col = new T.Color();
   const tint = k => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return PAL[Math.abs(h) % PAL.length]; };
-  const groundY = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
+  const groundY = (x, z) => { const parts = window.__groundParts; if (!parts || !parts.length) return null; for (const f of parts) { const v = f(x, z, 2); if (v != null && v === v) return v; } return null; };
   // ---- HUD counter ----
   const hud = document.createElement('div'); hud.className = 'wpresence'; hud.hidden = true; hud.setAttribute('role', 'status'); hud.setAttribute('aria-live', 'polite');
   const css = document.createElement('style'); css.textContent = `.wpresence{position:fixed;z-index:21;right:calc(.5rem + env(safe-area-inset-right));top:calc(166px + env(safe-area-inset-top));font:600 .68rem ui-monospace,monospace;color:#9ff3ff;background:rgba(0,10,14,.75);border:1px solid rgba(110,230,255,.55);border-radius:12px;padding:.2rem .55rem;pointer-events:none;box-shadow:0 0 8px rgba(110,230,255,.35)}.wpresence[hidden]{display:none}
@@ -82,7 +91,7 @@ export function initPresence(o) {
     for (const [key, v] of others) { if (i >= MAX) break; v.x += (v.tx - v.x) * k; v.z += (v.tz - v.z) * k; let dh = v.th - v.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); v.h += dh * k;
       if (window.__mhBlind && window.__mhBlind(v)) continue;
       if (C && C(v.x, v.z, 0.4)) { if (v.gx != null) { v.x = v.gx; v.z = v.gz; } else continue; } else { v.gx = v.x; v.gz = v.z; }
-      v.y = groundY(v.x, v.z); o3.position.set(v.x, v.y, v.z); o3.rotation.set(0, v.h, 0); o3.updateMatrix();
+      const gy = groundY(v.x, v.z); if (gy == null) continue; v.y = gy; o3.position.set(v.x, v.y, v.z); o3.rotation.set(0, v.h, 0); o3.updateMatrix();
       for (const m of meshes) { m.setMatrixAt(i, o3.matrix); if (m.instanceColor) m.setColorAt(i, col.setHex(v.c ?? (v.c = tint(key)))); } i++; }
     for (const m of meshes) { m.count = i; if (i) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
   const api = { get info() { return { ok: fx.presence.ok, count: fx.presence.count, total, text: hud.textContent, shown: mesh.count, tier: DET, meshes: meshes.length, vis: meshes.map(m => [m.visible, m.count, !!m.parent]), sid }; }, _apply: apply }; if (/[?&]dbg=1/.test(location.search)) window.__iePres = api;

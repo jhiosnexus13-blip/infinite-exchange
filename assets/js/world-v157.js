@@ -16,6 +16,8 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   const P = () => window.__world && window.__world.player;
   const gAt = (x, z) => { for (const f of window.__groundParts || []) { const v = f(x, z, 2); if (v != null) return v; } return 0; };
   const W = (e, n) => { const p = warp(e, n); return [p.x, p.z]; };
+  // Ground and rendered terrain share the same triangle sampler. Reproject small airfield surfaces exactly where available.
+  const drape=(g,lift)=>{const out=fx.earth?.conformSurface?.(g,lift);if(out){g.dispose();return out;}const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,gAt(p.getX(i),p.getZ(i))+lift);g.computeVertexNormals();return g;};
   const canvasTex = (draw, w = 256, h = 256, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.repeat.set(rx, ry); return t; };
   const surf = map => new T.MeshBasicMaterial({ map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -32,13 +34,15 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     const pos = [], uv = [], idx = []; let s = 0;
     S2.forEach((p, i) => { const q = S2[Math.min(i + 1, S2.length - 1)], o = S2[Math.max(i - 1, 0)]; const dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * wd / 2, ny = dx / L * wd / 2;
       if (i) s += Math.hypot(p[0] - S2[i - 1][0], p[1] - S2[i - 1][1]);
-      for (const sg of [1, -1]) { const [x, z] = W(p[0] + nx * sg, p[1] + ny * sg); pos.push(x, gAt(x, z) + lift, z); uv.push(sg > 0 ? 0 : wd / tile, s / tile); }
+      for (const sg of [1, -1]) { const [x, z] = W(p[0] + nx * sg, p[1] + ny * sg); pos.push(x, gAt(x, z) + lift, z); uv.push(...(mat===CONC?[x/tile,z/tile]:[sg > 0 ? 0 : wd / tile, s / tile])); }
       if (i) { const b = i * 2; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = new T.Mesh(g, mat); m.material.side = T.DoubleSide; grp.add(m); return m; }
-  function poly(pts, mat, tile, lift = 0.06) { const sh = new T.Shape(pts.map(([e, n]) => { const [x, z] = W(e, n); return new T.Vector2(x, z); })); const g = new T.ShapeGeometry(sh); g.rotateX(Math.PI / 2);
-    const p = g.attributes.position, uv = g.attributes.uv; let y = 0, c = 0; for (const [e, n] of pts) { const [x, z] = W(e, n); y += gAt(x, z); c++; } y /= c;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, p.getZ(i) / tile); const m = new T.Mesh(g, mat); m.material.side = T.DoubleSide; m.position.y = y + lift; grp.add(m); return m; }
+    const m = new T.Mesh(drape(g,lift), mat); m.material.side = T.DoubleSide; grp.add(m); return m; }
+  function poly(pts, mat, tile, lift = .09) { const sh=new T.Shape(pts.map(([e,n])=>{const [x,z]=W(e,n);return new T.Vector2(x,z);}));const g=new T.ShapeGeometry(sh);g.rotateX(Math.PI/2);
+    const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/tile,p.getZ(i)/tile);
+    const m=new T.Mesh(drape(g,lift),mat);m.material.side=T.DoubleSide;grp.add(m);return m;
+  }
+  function mark(x,z,w,d,ry=0,mat=WHITE,lift=.125){const g=new T.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);g.rotateY(ry);g.translate(x,0,z);const m=new T.Mesh(drape(g,lift),mat);m.material.side=T.DoubleSide;grp.add(m);return m;}
   const box = (mat, x, y, z, w, h, d, ry = 0, par = grp) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; };
 
   /* ---- OSM geometry (e/n metres from 52.6035N 1.7365E) ---- */
@@ -52,13 +56,13 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   function buildSurfaces() {
     run('runway-0927', () => { ribbon(RW0927, 30, MOWN, 12);
       for (const [a, b] of [[RW0927[0], RW0927[1]], [RW0927[4], RW0927[3]]]) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
-        for (let i = -3; i <= 3; i++) { if (!i) continue; const e = a[0] + ux * 6 - uy * i * 3.6, n = a[1] + uy * 6 + ux * i * 3.6, [x, z] = W(e, n); box(WHITE, x, gAt(x, z) + 0.12, z, 1.2, 0.1, 9, -Math.atan2(uy, ux) + Math.PI / 2); } } });
+        for (let i = -3; i <= 3; i++) { if (!i) continue; const e = a[0] + ux * 6 - uy * i * 3.6, n = a[1] + uy * 6 + ux * i * 3.6, [x, z] = W(e, n); mark(x,z,1.2,9,-Math.atan2(uy,ux)+Math.PI/2,WHITE,.125); } } });
     run('runway-1836', () => ribbon(RW1836, 25, MOWN, 12, 0.05));
-    run('taxiways', () => { for (const t of TW_G) ribbon(t, 10, MOWN, 12, 0.06); for (const t of TW_C) ribbon(t, 6, CONC, 6, 0.09);
+    run('taxiways', () => { ribbon(TW_G[0],10,MOWN,12,.06); /* the east taxiway is concrete; the infield supplies its grass shoulders */ for (const t of TW_C) ribbon(t, 6, CONC, 6, 0.09);
       ribbon([[-899.2, 3622.9], [-888.2, 3599.7], [-804.6, 3433.4]], 6, CONC, 6, 0.09); /* satellite: a concrete strip runs down this one */ });
-    run('apron', () => poly(APRON, CONC, 7));
-    run('helipads', () => { for (const [e, n, r] of PADS) { const [x, z] = W(e, n), y = gAt(x, z) + 0.13; const ring = new T.Mesh(new T.RingGeometry(r * 0.82, r * 0.9, 48), YEL); ring.rotation.x = -Math.PI / 2; ring.position.set(x, y, z); grp.add(ring);
-      const s = r * 0.42; box(WHITE, x - s * 0.45, y, z, s * 0.18, 0.04, s); box(WHITE, x + s * 0.45, y, z, s * 0.18, 0.04, s); box(WHITE, x, y, z, s * 0.9, 0.04, s * 0.16); } });
+    run('apron', () => poly(APRON, CONC, 6, .09));
+    run('helipads', () => {for(const [e,n,r] of PADS){const [x,z]=W(e,n),g=new T.RingGeometry(r*.82,r*.9,48);g.rotateX(-Math.PI/2);g.translate(x,0,z);grp.add(new T.Mesh(drape(g,.13),YEL));
+      const d=r*.42;mark(x-d*.45,z,d*.18,d,0,WHITE,.135);mark(x+d*.45,z,d*.18,d,0,WHITE,.135);mark(x,z,d*.9,d*.16,0,WHITE,.135);}});
     built.surf = true;
   }
 
@@ -85,7 +89,7 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     box(grey, 0, 2.75, -0.5, 0.18, 0.5, 0.18, 0, g); const rot = new T.Group(); rot.position.set(0, 3.02, -0.5); g.add(rot); box(dark, 0, 0, 0, 10.0, 0.05, 0.28, 0, rot); box(dark, 0, 0, 0, 0.28, 0.05, 10.0, 0, rot);
     const tr = new T.Group(); tr.position.set(0.18, 2.4, 5.75); g.add(tr); box(dark, 0, 0, 0, 0.04, 1.4, 0.16, 0, tr);
     g.userData.spin = [[rot, 'y', 30], [tr, 'x', 50]]; g.userData.kind = 'heli'; return g; }
-  const PARK = { plane: { e: -955, n: 3632, yaw: -Math.PI / 2 }, heli: { e: PADS[0][0], n: PADS[0][1], yaw: Math.PI } };
+  const PARK = { plane: { e: -955, n: 3632, yaw: Math.atan2(21,-16) }, heli: { e: PADS[0][0], n: PADS[0][1], yaw: Math.PI } };
   const craft = {};
   run('aircraft', () => { craft.plane = makePlane(); craft.heli = makeHeli(); for (const k of ['plane', 'heli']) { craft[k].name = 'v157-' + k; grp.add(craft[k]); } });
   function parkAll() { for (const k of ['plane', 'heli']) { const c = craft[k]; if (!c) continue; const [x, z] = W(PARK[k].e, PARK[k].n); c.position.set(x, gAt(x, z) + 0.1, z); c.rotation.set(0, PARK[k].yaw, 0); } }
@@ -94,13 +98,16 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   const V3 = (e, n, a) => { const [x, z] = W(e, n); return new T.Vector3(x, a, z); }; /* a = height above ground, resolved per frame */
   const TOUR = [[-1180, 3560, 70], [-1050, 3740, 110], [-500, 3760, 120], [-130, 3593, 120], [-90, 3000, 120], [-108, 2417, 110], [150, 1700, 120], [207, 600, 110], [190, 0, 110], [82, -471, 110],
     [-450, -350, 120], [-947, 0, 110], [-947, 332, 100], [-642, 619, 105], [-656, 851, 105], [-600, 1700, 120], [-380, 2900, 120], [-250, 3380, 100]];
+  // Use the existing western grass taxiway TW_G[0], not the path through the occupied eastern helipad.
+  // Simulation pacing only: quicker taxi and a continuous eastbound runway roll/climb, no real flight instruction.
+  const TAXI_WEST=[[-955,3632,0],[-976,3616,0],[-993.5,3597.2,0],[-992.8,3590.7,0],[-1010,3520,0],[-1025,3460,0],[-1028.8,3446.3,0],[-1017,3445.6,0]];
+  const RUN_CLIMB=[[-1017,3445.6,0],[-970,3442.9,0],[-940,3441.2,2],[-870,3437.2,12],[-800,3433.1,35],[-730,3429,57]];
   const legs = {
     plane: {
-      takeoff: [{ v: 9, pts: [[-955, 3632, 0], [-930, 3628, 0], [-899, 3623, 0], [-888.2, 3599.7, 0], [-840, 3505, 0], [-806, 3440, 0], [-812, 3434, 0]] },
-        { v: 30, pts: [[-812, 3434, 0], [-900, 3439, 0], [-980, 3443.5, 0]] }, { v: 40, pts: [[-980, 3443.5, 0], [-1060, 3448, 14], [-1150, 3470, 40], [-1180, 3560, 70]] }],
-      land: [{ v: 42, pts: [['@'], [-350, 3405, 80], [-560, 3418, 30], [-690, 3426, 4], [-760, 3430, 0]] }, { v: 16, pts: [[-760, 3430, 0], [-806, 3433.5, 0]] },
-        { v: 9, pts: [[-806, 3433.5, 0], [-840, 3505, 0], [-888.2, 3599.7, 0], [-899, 3623, 0], [-930, 3628, 0], [-955, 3632, 0]] }],
-      tourV: 45 },
+      takeoff:[{v0:11,v:22,ramp:30,pts:TAXI_WEST},{v0:20,v:42,ramp:85,pts:RUN_CLIMB}],
+      land:[{v:42,pts:[['@'],[-350,3405,80],[-560,3418,30],[-690,3426,4],[-760,3430,0]]},
+        {v:22,pts:[[-760,3430,0],[-900,3439,0],[-1017,3445.6,0]]},{v:14,pts:TAXI_WEST.slice().reverse()}],
+      tourV:45 },
     heli: {
       takeoff: [{ v: 5, pts: [[PADS[0][0], PADS[0][1], 0], [PADS[0][0], PADS[0][1], 25]] }, { v: 18, pts: [[PADS[0][0], PADS[0][1], 25], [-980, 3600, 50], [-1180, 3560, 70]] }],
       land: [{ v: 32, pts: [['@'], [-750, 3560, 80]] }, { v: 18, pts: [[-750, 3560, 80], [PADS[0][0] + 20, PADS[0][1], 25], [PADS[0][0], PADS[0][1], 14]] }, { v: 4, pts: [[PADS[0][0], PADS[0][1], 14], [PADS[0][0], PADS[0][1], 0]] }],
@@ -108,16 +115,16 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
   const st = { mode: 'parked', k: null, q: [], leg: null, s: 0, yaw: 0, spd: 0, vy: 0, x: 0, y: 0, z: 0, keys: {}, done: null, t: 0 };
   info.st = st;
   function curveOf(leg) { const pts = leg.pts.map(p => p[0] === '@' ? new T.Vector3(st.x, st.y - gAt(st.x, st.z), st.z) : V3(p[0], p[1], p[2]));
-    const c = new T.CatmullRomCurve3(pts, false, 'centripetal'); return { c, L: c.getLength(), v: leg.v, low: pts.some(p => p.y < 30) }; }
+    const c = new T.CatmullRomCurve3(pts, false, 'centripetal'); return { c, L: Math.max(1e-6,c.getLength()), v: leg.v, v0:leg.v0, ramp:leg.ramp, low: pts.some(p => p.y < 30) }; }
   function queue(list, done) { st.q = list.slice(); st.leg = null; st.s = 0; st.done = done; st.mode = 'auto'; }
   function nextLeg() { const l = st.q.shift(); if (!l) { st.leg = null; const d = st.done; st.done = null; d && d(); return false; } st.leg = curveOf(l); st.s = 0; return true; }
   const FLOOR = 50, CEIL = 400;
   function land() { const L = legs[st.k]; if (!L) return; queue(L.land, () => { st.mode = 'parked'; info.state = 'parked'; putDown(); hud(false); }); info.state = 'landing'; nextLeg(); }
   function putDown() { const p = P(); const pk = PARK[st.k]; const [x, z] = W(pk.e, pk.n - (st.k === 'heli' ? 9 : 8)); window.__trainRiding = false; p.pos.set(x, 1.7 + gAt(x, z), z); p.pitch = 0; p.yaw = st.k === 'heli' ? 0 : 0; parkOne(st.k); st.k = null; }
   function parkOne(k) { const c = craft[k], [x, z] = W(PARK[k].e, PARK[k].n); c.position.set(x, gAt(x, z) + 0.1, z); c.rotation.set(0, PARK[k].yaw, 0); }
-  function start(k, how) { st.k = k; const c = craft[k]; st.x = c.position.x; st.y = c.position.y; st.z = c.position.z; st.yaw = PARK[k].yaw; hud(true, how);
+  function start(k, how) { if(st.mode!=='parked'||!craft[k])return;st.k=k;st.keys={};st.bank=0;st.spd=0;const c=craft[k]; st.x = c.position.x; st.y = c.position.y; st.z = c.position.z; st.yaw = PARK[k].yaw; hud(true, how);
     const L = legs[k]; info.state = 'takeoff';
-    queue(L.takeoff, () => { if (how === 'tour') { info.state = 'tour'; queue([{ v: L.tourV, pts: TOUR }], land); nextLeg(); } else { info.state = 'free'; st.mode = 'free'; st.spd = k === 'heli' ? 25 : 40; st.vy = 0; } }); nextLeg(); }
+    queue(L.takeoff,()=>{if(how==='tour'){info.state='tour';const first=V3(...TOUR[0]);const near=Math.hypot(st.x-first.x,st.z-first.z)<1;queue([{v:L.tourV,pts:near?TOUR:[['@'],...TOUR]}],land);nextLeg();}else{info.state='free';st.mode='free';st.spd=k==='heli'?25:Math.max(25,st.spd);st.vy=0;}});nextLeg();}
   info.start = start; info.land = () => st.k && land();
   const h157 = {
     isActive: () => st.mode !== 'parked',
@@ -182,8 +189,8 @@ export function initV157({ T, S, CAM, warp, fx, LITE }) {
     if (st.mode === 'parked') { if ((checkT -= dt) > 0) return; checkT = 0.25; const p = P(); if (!p) return; let nk = null;
       for (const k of ['plane', 'heli']) { const c = craft[k]; if (c && Math.hypot(p.pos.x - c.position.x, p.pos.z - c.position.z) < (k === 'heli' ? 9 : 10)) nk = k; }
       if (nk !== near) { near = nk; if (nk) showPrompt(nk); else { ui.style.display = 'none'; menu = false; } } return; }
-    if (st.mode === 'auto') { if (!st.leg && !nextLeg()) return; const L = st.leg; const spd = L.v; st.s += spd * dt; let u = Math.min(1, st.s / L.L);
-      L.c.getPointAt(u, tmp); L.c.getTangentAt(u, tmp2); const g = gAt(tmp.x, tmp.z), want = g + (st.k === 'plane' ? 0.1 : 0.1) + tmp.y; const prevY = st.y;
+    if (st.mode === 'auto') { if (!st.leg && !nextLeg()) return; const L = st.leg; const spd=L.v0==null?L.v:L.v0+(L.v-L.v0)*Math.min(1,st.s/(L.ramp||1)); st.s += spd * dt; let u = Math.min(1, st.s / L.L);
+      L.c.getPointAt(u, tmp); L.c.getTangentAt(u, tmp2); const g = gAt(tmp.x, tmp.z), want = g + 0.1 + Math.max(0,tmp.y); const prevY = st.y;
       st.x = tmp.x; st.z = tmp.z; st.y = L.low ? want : Math.max(want, g + FLOOR); st.vy = (st.y - prevY) / dt; st.spd = spd;
       if (Math.hypot(tmp2.x, tmp2.z) > 0.2) { const ny = Math.atan2(-tmp2.x, -tmp2.z); let d = ny - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.bank = st.k === 'plane' && !L.low ? Math.max(-0.5, Math.min(0.5, d * 6)) : 0; st.yaw += d * Math.min(1, dt * (L.low && st.k === 'heli' ? 1.5 : 6)); }
       if (u >= 1) nextLeg(); }

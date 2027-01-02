@@ -161,20 +161,22 @@ export function initV114Arcade(o) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && openKind) close(); });
 
   /* v194: cabinets open Grok Build's new JHIOS Arcade (/arcade/, own three 0.187, loaded only when opened) in a full-screen overlay. IE_V194_ARCADE=false restores the old 2D panel. */
-  let ov = null;
+  let ov = null, activeFrame = null;
   function closeArcade() {
-    if (!ov) return;
-    ov.remove(); ov = null;
-    try { window.__ieWorldLoop && window.__ieWorldLoop(true); } catch {}
+    const frame = activeFrame; activeFrame = null;
+    if (frame) { try { frame.src = 'about:blank'; } catch (_) {} }
+    if (ov) { ov.remove(); ov = null; }
+    const scene = document.getElementById('scene'); if (scene) scene.focus({ preventScroll: true });
+    try { if (window.__ieWorldLoop) window.__ieWorldLoop(true); } catch (_) {}
   }
-  addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'jhios-arcade-close') closeArcade(); });
+  addEventListener('message', e => { if (activeFrame && e.source === activeFrame.contentWindow && e.origin === location.origin && e.data && e.data.type === 'jhios-arcade-close') closeArcade(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ov) closeArcade(); });
   function openArcade(kind) {
     closeArcade();
     if (openKind) close();
     ov = document.createElement('div'); ov.id = 'v194arcade';
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#070b10';
-    const f = document.createElement('iframe'); f.title = 'JHIOS Arcade'; f.allow = 'gamepad; fullscreen';
+    const f = document.createElement('iframe'); activeFrame=f; f.title = 'JHIOS Arcade'; f.allow = 'gamepad; fullscreen';
     f.src = '/arcade/' + (GAMES[kind] ? '?game=' + encodeURIComponent(kind) : '');
     f.style.cssText = 'border:0;width:100%;height:100%;display:block';
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕ World'; x.setAttribute('aria-label', 'Close arcade and return to the world');
