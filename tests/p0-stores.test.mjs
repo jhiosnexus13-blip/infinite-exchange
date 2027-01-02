@@ -202,3 +202,28 @@ test('a legacy numeric marker is already counted and is not rewritten', async ()
   assert.equal(await s.get('total', { type: 'json' }).then(t => t.n), 7);
 });
 
+test('a paused claim does not count again after a stale takeover', async () => {
+  const { countVisitor } = await import('../netlify/functions/visitors.mjs?pause');
+  const s = fakeStore();
+  const vid = 'pausevid00001';
+  await s.setJSON('total', { n: 66, seen: [], open: [] });
+  const real = s.setJSON.bind(s);
+  let handed = false;
+  s.setJSON = async (k, val, opts) => {
+    const r = await real(k, val, opts);
+    if (!handed && String(k) === 'v/' + vid && val && val.state === 'pending') {
+      handed = true;
+      const take = await countVisitor(s, vid, 1000 + 16000);
+      assert.equal(take.status, 'counted');
+      assert.equal(take.total, 67);
+    }
+    return r;
+  };
+  const original = await countVisitor(s, vid, 1000);
+  assert.notEqual(original.status, 'counted');
+  assert.equal(original.total, 67);
+  assert.equal((await s.get('total', { type: 'json' })).n, 67);
+  assert.equal((await s.get('v/' + vid, { type: 'json' })).state, 'credited');
+});
+
+

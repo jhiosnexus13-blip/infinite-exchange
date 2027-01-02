@@ -72,18 +72,20 @@ export async function countVisitor(store, vid, now = Date.now()) {
 
   const claim = await claimVisitor(store, vid, now);
   if (claim === 'credited') return finishCredited(store, vid);
-  if (claim === 'credited') return finishCredited(store, vid);
   if (claim !== 'mine') {
     const tot = await readTotal(store);
     if (hasReceipt(tot, vid)) return finishMarker(store, key, now, tot.n);
+    const late = await store.getWithMetadata(key, { type: 'json' });
+    if (late && marked(late.data)) return finishCredited(store, vid);
     return { status: 'busy', total: tot.n };
   }
 
-  const held = await readTotal(store);
-  if (hasReceipt(held, vid)) return finishMarker(store, key, now, held.n);
-
+  // A takeover may have finished and cleared the receipt while this claim was paused.
+  // Recheck the marker after every fresh total read, before any conditional increment.
   for (let i = 0; i < 8; i++) {
     const tot = await readTotal(store);
+    const mark = await store.getWithMetadata(key, { type: 'json' });
+    if (mark && marked(mark.data)) return finishCredited(store, vid);
     if (hasReceipt(tot, vid)) return finishMarker(store, key, now, tot.n);
     const open = tot.open.concat(vid);
     const r = await store.setJSON('total', { n: tot.n + 1, seen: tot.seen, open }, tot.etag ? { onlyIfMatch: tot.etag } : { onlyIfNew: true });
